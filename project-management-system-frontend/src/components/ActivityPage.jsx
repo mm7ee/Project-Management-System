@@ -316,6 +316,13 @@ export function describe(e, users, systems) {
     case "assistant_action":
       // A change Ask AI proposed, confirmed by this person: what it was and how it went.
       return `Confirmed ${BRAND.assistantName}'s proposal "${str(d.title)}"${d.outcome === "done" ? "" : d.outcome === "partly_done" ? `: ${str(d.done)} of ${str(d.steps)} steps done` : ": it didn't work"}`;
+    case "ai_settings_changed": {
+      const changed = /** @type {string[]} */ (Array.isArray(d.changed) ? d.changed : []);
+      if (changed.includes("enabled")) return d.enabled ? `Switched ${BRAND.assistantName} back on for the organisation` : `Switched ${BRAND.assistantName} off for the organisation`;
+      if (changed.includes("allowExternal")) return d.allowExternal ? `Allowed ${BRAND.assistantName} to use models outside Cloudflare` : `Kept ${BRAND.assistantName} to models on Cloudflare`;
+      const what = { modelsOff: "models", roleModels: "who may use which model", orgTokens: "budgets", orgCost: "budgets", userTokens: "budgets", userCost: "budgets", rateLimit: "the rate limit", rateMinutes: "the rate limit" };
+      return `Changed ${BRAND.assistantName}'s ${[...new Set(changed.map((k) => /** @type {Record<string, string>} */ (what)[k] ?? k))].join(", ") || "settings"}`;
+    }
     case "project_notified":
       return `Notified the people on ${name}: "${str(d.title)}" (${str(d.people)} ${Number(d.people) === 1 ? "person" : "people"})`;
     case "documents_indexed":

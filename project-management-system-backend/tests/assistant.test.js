@@ -180,9 +180,10 @@ describe("the assistant", () => {
   }, SLOW);
 
   it(`the limit (${ASSISTANT_LIMIT} in 10 minutes) is counted in the database, per person`, async () => {
-    const recent = await db`SELECT COUNT(*)::int AS n FROM activity WHERE action = 'assistant_asked' AND user_id = ${id("tom")}`;
-    await db`INSERT INTO activity (at, user_id, actor, action, target, detail, organization_id)
-             SELECT ${new Date().toISOString()}, ${id("tom")}, 'tom', 'assistant_asked', NULL, '{}', ${orgs.a.id} FROM generate_series(1, ${ASSISTANT_LIMIT - recent[0].n})`;
+    // Counted in ai_runs (migration 0033), one row a request, across the organisation's workspaces.
+    const recent = await db`SELECT COUNT(*)::int AS n FROM ai_runs WHERE user_id = ${id("tom")}`;
+    await db`INSERT INTO ai_runs (organization_id, id, user_id, at, outcome)
+             SELECT ${orgs.a.id}, ${`limit-${tag}-`} || g, ${id("tom")}, ${new Date().toISOString()}, 'answered' FROM generate_series(1, ${ASSISTANT_LIMIT - recent[0].n}) g`;
     model(() => ({ response: "ok" }));
     const r = await ask("tom", { question: "One more?" });
     expect(r.status).toBe(429);

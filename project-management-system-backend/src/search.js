@@ -21,6 +21,7 @@ import { GADGETS, shareLabel } from "../../project-management-system-frontend/sr
 import { TYPE_META, WORK_PRIORITY_META } from "../../project-management-system-frontend/src/data/workitems";
 import { daysLeft } from "../../project-management-system-frontend/src/data/sprints";
 import { workspacesRow } from "./settings";
+import { aiSwitchedOff, switchedOffError } from "./governance";
 /** @type {ShareScope[]} */ const SCOPES = ["private", "role", "workspace", "everyone"];
 const MAX_PAGE = 100;
 /**
@@ -670,6 +671,7 @@ export async function searchApi(c, env, path, method) {
   // ----- a question in plain English, as PQL -----
   if (path === "/api/ask/pql" && method === "POST") {
     if (!env.AI) throw new HttpError(503, `${BRAND.assistantName} isn't switched on for this server`);
+    if (await aiSwitchedOff(c.db)) throw switchedOffError();
     const question = String((await /** @type {Promise<{ question?: unknown; }>} */ (/** @type {unknown} */ (body(req)))).question ?? "")
       .trim()
       .slice(0, 400);

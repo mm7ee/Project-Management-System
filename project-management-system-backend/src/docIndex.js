@@ -10,6 +10,7 @@
 /** @typedef {import("./workitems").ItemContext} ItemContext */
 import { HttpError, json } from "./http";
 import { itemAccess } from "./access";
+import { aiSwitchedOff, switchedOffError } from "./governance";
 import { KITS } from "../../project-management-system-frontend/src/data/documentKits";
 import { kitText, splitPassages } from "../../project-management-system-frontend/src/data/passages";
 
@@ -136,7 +137,8 @@ export async function indexDocument(c, ai, documentId) {
  */
 export function indexLater(c, documentId) {
   const ai = /** @type {Env | undefined} */ (c.env)?.AI;
-  if (ai && c.defer) c.defer(indexDocument(c, ai, documentId));
+  // Not while the organisation has switched Ask AI off (the backfill reads it later).
+  if (ai && c.defer) c.defer((async () => (await aiSwitchedOff(c.db)) ? undefined : indexDocument(c, ai, documentId))());
 }
 
 /** The visibility rule for a passage's document: its project (row-level security) and, for an attachment, its item. */
@@ -282,6 +284,7 @@ export async function docIndexApi(c, path, method) {
   if (path === "/api/assistant/documents/index" && method === "POST") {
     const ai = /** @type {Env | undefined} */ (c.env)?.AI;
     if (!ai) throw new HttpError(503, "Ask AI isn't switched on for this server", "assistant_off");
+    if (await aiSwitchedOff(c.db)) throw switchedOffError();
     // A few at a time, inside one request's time: the page asks again until none are waiting.
     const started = Date.now();
     const waiting = /** @type {{ id: string }[]} */ (

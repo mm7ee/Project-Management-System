@@ -22,6 +22,7 @@ const POLL_MS = 60000;
   sla: AlarmClock,
   chat: MessagesSquare,
   approval: Stamp,
+  ai: Sparkles,
 };
 /**
  * @param {string} iso

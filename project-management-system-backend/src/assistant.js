@@ -13,6 +13,7 @@ import { HttpError, body } from "./http";
 import { ToolError, nameMap, projectHref, projectRef } from "./toolkit";
 import { WRITE_TOOLS } from "./actions";
 import { FALLBACK_MODEL, chooseModels, costOf, modelRunner, usableModels } from "./models";
+import { gate, recordRun } from "./governance";
 /** @typedef {import("../../project-management-system-frontend/src/data/models").ModelEntry} ModelEntry */
 const WRITE_NAMES = new Set(WRITE_TOOLS.map((t) => t.name));
 import { newToken } from "./auth";
@@ -33,8 +34,6 @@ import { parseFilters } from "../../project-management-system-frontend/src/data/
 import { riskRating, testSummary } from "../../project-management-system-frontend/src/data/lifecycle";
 import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 import {
-  ASSISTANT_LIMIT,
-  ASSISTANT_WINDOW_MS,
   MAX_QUESTION_CHARS,
   MAX_TOOL_CALLS,
   RUN_MS,
@@ -677,13 +676,15 @@ export async function assistantApi(c, path, method) {
   const question = String(b.question ?? "").trim() || (skill ? skillQuestion(skill, page) : "");
   if (!question) throw new HttpError(400, "Type a question");
   if (question.length > MAX_QUESTION_CHARS) throw new HttpError(400, `Keep questions under ${MAX_QUESTION_CHARS} characters`);
-  // The limit, counted in the activity log so it holds whichever Worker answers.
-  const since = new Date(Date.parse(c.now) - ASSISTANT_WINDOW_MS).toISOString();
-  const recent = /** @type {{ n: number } | null} */ (await c.db.prepare("SELECT COUNT(*) AS n FROM activity WHERE user_id = ? AND action = 'assistant_asked' AND at > ?").bind(c.me.id, since).first());
-  if (Number(recent?.n ?? 0) >= ASSISTANT_LIMIT) throw new HttpError(429, "You've asked a lot in a short time. Try again in a few minutes.", "assistant_limit");
+  // The organisation's rules (src/governance.js): Ask AI on, the rate limit (counted in ai_runs, so it holds
+  // whichever Worker answers), this month's budgets.
+  const { warn } = await gate(c);
   const history = (Array.isArray(b.history) ? b.history : []).filter((h) => h && typeof h.q === "string" && typeof h.a === "string").slice(-4);
   // Which models: the person's pick (Auto, a slot or a model), among those they may use.
-  const route = chooseModels(await usableModels(c), str(b.model, 60), { question, skill, section: context.section, document: !!page.doc });
+  const allowedModels = await usableModels(c);
+  if (!allowedModels.length) throw new HttpError(403, `Your organisation hasn't opened any ${BRAND.assistantName} model to your role`, "no_model");
+  const route = chooseModels(allowedModels, str(b.model, 60), { question, skill, section: context.section, document: !!page.doc });
+  const runId = newToken().slice(0, 16);
   // A comparison (the same question, another model) proposes no changes: the first answer may already have.
   const compare = b.compare === true;
   const stream = new TransformStream();
@@ -695,13 +696,29 @@ export async function assistantApi(c, path, method) {
     /** @type {any} */ let r = null;
     try {
       r = await runAssistant(c, { question, history, context, skill }, send, { ai: modelRunner(/** @type {Env} */ (c.env)), page, chain: route.chain, noWrite: compare });
-      send({ type: "answer", text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, model: r.model, modelId: r.modelId, modelLabel: r.modelLabel, route: { pick: route.pick, slot: route.slot, reason: route.reason }, ...(r.failed.length ? { failed: r.failed } : {}), tools: r.tools, ms: r.ms, ...(skill ? { skill: skill.label } : {}), ...(compare ? { compare: true } : {}) });
+      send({ type: "answer", runId, ...(warn ? { budget: warn } : {}), text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, model: r.model, modelId: r.modelId, modelLabel: r.modelLabel, route: { pick: route.pick, slot: route.slot, reason: route.reason }, ...(r.failed.length ? { failed: r.failed } : {}), tools: r.tools, ms: r.ms, ...(skill ? { skill: skill.label } : {}), ...(compare ? { compare: true } : {}) });
     } catch (e) {
       outcome = e instanceof HttpError && e.status === 504 ? "timed_out" : "failed";
       console.error("assistant failed", e);
       // The panel falls back to the earlier answer (the snapshot) when the agent can't run.
       send({ type: "error", code: "agent_failed", message: e instanceof HttpError ? e.message : "The assistant couldn't answer that." });
     } finally {
+      // The record the budgets and the dashboard count (the question isn't kept).
+      await recordRun(c, {
+        id: runId,
+        model: r?.model ?? route.chain[0]?.model ?? null,
+        pick: route.pick,
+        slot: route.slot,
+        skill: skill?.id ?? null,
+        tools: r?.tools ?? [],
+        calls: r?.calls ?? 0,
+        tokensIn: r?.usage.input ?? 0,
+        tokensOut: r?.usage.output ?? 0,
+        cost: r?.cost ?? null,
+        ms: r?.ms ?? null,
+        outcome: /** @type {"answered" | "failed" | "timed_out"} */ (outcome),
+        compare,
+      }).catch((e) => console.error("recording an Ask AI request failed", e));
       await c
         .audit("assistant_asked", page.project?.id ?? null, { model: r?.model ?? route.chain[0]?.model ?? ASSISTANT_MODEL, pick: route.pick, ...(route.slot ? { slot: route.slot } : {}), ...(r?.failed?.length ? { failedModels: r.failed } : {}), ...(compare ? { compare: true } : {}), ...(skill ? { skill: skill.id } : {}), tools: r?.tools ?? [], calls: r?.calls ?? 0, tables: r?.tables?.length ?? 0, proposed: r?.actions?.length ?? 0, outcome, ms: r?.ms ?? null, unverified: r?.unverified?.length ?? 0, tokens: r ? r.usage.input + r.usage.output : 0, ...(r?.cost !== null && r?.cost !== undefined ? { cost: r.cost } : {}) })
         .catch(() => undefined);

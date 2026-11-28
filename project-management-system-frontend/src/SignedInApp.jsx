@@ -54,6 +54,7 @@ import ChatPage, { useChatUnread } from "./components/ChatPage";
 import ServiceDeskSettings from "./components/ServiceDeskSettings";
 import AskAiDocuments from "./components/AskAiDocuments";
 import AskAiSkills from "./components/AskAiSkills";
+import AiSettings from "./components/AiSettings";
 import { CustomFieldsSection, IntegrationsSection, NotificationSchemesSection, SecurityLevelsSection } from "./components/AdminSettings";
 import WorkflowsSettings from "./components/WorkflowsSettings";
 import ItemTypesSettings from "./components/ItemTypesSettings";
@@ -746,6 +747,7 @@ export default function Dashboard({ data, reload }) {
                       ...(can("manage_users") ? [{ group: ORG, key: "roles", label: "Roles & permissions", icon: ShieldCheck, content: <UsersPage section="roles" {...usersPageProps} /> }] : []),
                       { group: ORG, key: "org-templates", label: "Templates", icon: LayoutTemplate, content: <OrgAdmin me={me} section="templates" /> },
                       { group: ORG, key: "org-lifecycle", label: "Project Lifecycle", icon: Milestone, content: <LifecycleSettings users={users} /> },
+                      { group: ORG, key: "org-ai", label: BRAND.assistantName, icon: Sparkles, content: <AiSettings /> },
                       { group: ORG, key: "org-audit", label: "Audit log", icon: ScrollText, content: <OrgAdmin me={me} section="audit" /> },
                     ]
                   : []),

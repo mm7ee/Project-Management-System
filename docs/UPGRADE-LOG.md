@@ -1607,3 +1607,20 @@ Screenshots: `docs/design/assistant/compare-*.png`.
   phase).
 - **Migration 0032** (`ai_models`). API: `docs/API.md`. Tests: `tests/models.test.js` (frontend, 4; backend, 5).
   `npm test`: 466 passed (230 frontend, 236 backend).
+
+## Ask AI, phase (f): your organisation's control over Ask AI (2026-11-29)
+
+Screenshots: `docs/design/assistant/ai-settings-1440.png`, `ai-usage-*.png`, `ai-feedback-1440.png`.
+
+- **Settings → Organisation → Ask AI** (organisation administrators):
+  - Ask AI on or off for everyone at once.
+  - Models outside Cloudflare (Claude, GPT, Gemini): off unless you allow them.
+  - Which models you use, and which roles may use each.
+  - Monthly budgets in tokens or dollars, for the organisation and for each person, and the rate limit.
+- **Usage:** this month or an earlier one: requests and people, tokens and cost against the budgets, by model, by
+  person, the most used skills, and satisfaction with the reasons people gave.
+- **Warnings:** at 80% of a budget, people see it under the answer and administrators get a notification; at 100%
+  Ask AI stops until next month or until the budget is raised.
+- **Rate the answers:** thumbs up, or down with a reason, under every answer.
+- **Migration 0033** (`ai_settings`, `ai_runs`, `ai_feedback`). API: `docs/API.md`. Tests:
+  `tests/governance.test.js` (frontend, 5; backend, 5). `npm test`: 477 passed (235 frontend, 242 backend).

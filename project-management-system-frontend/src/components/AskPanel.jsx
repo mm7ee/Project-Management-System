@@ -4,7 +4,7 @@
 /** @import { User } from '../data/roles' */
 import { BRAND } from "../data/brand";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, Plus, RotateCcw, Sparkles, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, Plus, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, X, Zap } from "lucide-react";
 import { tableToProposal } from "../data/actions";
 import { ApiError, api, shareToken } from "../data/api";
 import { isLate, isOpen } from "../data/features";
@@ -13,6 +13,51 @@ import { toCsv } from "../data/extraction";
 import { CONTEXT_LABELS } from "../data/skills";
 /** @type {Record<string, string>} */
 const SKILL_HEADINGS = { ...CONTEXT_LABELS, document: "For this project's documents", project: "For this project", item: "For this work item", request: "For this request" };
+/** Why an answer wasn't good: kept with the rating, for the dashboard and the evaluation. */
+const FEEDBACK_REASONS = ["Wrong or made up", "Missed something", "Not what I asked", "Too slow", "Other"];
+/**
+ * Thumbs up or down on an answer; down asks why.
+ * @param {{ runId: string }} props
+ */
+function Feedback({ runId }) {
+  const [state, setState] = useState(/** @type {"" | "asking" | "sent" | "error"} */ (""));
+  const [rated, setRated] = useState(0);
+  /** @param {1 | -1} rating @param {string} [reason] */
+  const send = async (rating, reason) => {
+    try {
+      await api("/assistant/feedback", "POST", { runId, rating, ...(reason ? { reason } : {}) });
+      setRated(rating);
+      setState("sent");
+    } catch {
+      setState("error");
+    }
+  };
+  if (state === "sent") return <p className="ask-feedback muted">{rated === 1 ? "Thanks: glad it helped." : "Thanks: that helps us improve it."}</p>;
+  return (
+    <div className="ask-feedback">
+      {state === "asking" ? (
+        <>
+          <span className="muted">What was wrong?</span>
+          {FEEDBACK_REASONS.map((r) => (
+            <button key={r} type="button" onClick={() => send(-1, r)}>
+              {r}
+            </button>
+          ))}
+        </>
+      ) : (
+        <>
+          <button type="button" aria-label="A good answer" title="A good answer" onClick={() => send(1)}>
+            <ThumbsUp size={14} />
+          </button>
+          <button type="button" aria-label="Not a good answer" title="Not a good answer" onClick={() => setState("asking")}>
+            <ThumbsDown size={14} />
+          </button>
+          {state === "error" && <span className="muted">Couldn&apos;t save that.</span>}
+        </>
+      )}
+    </div>
+  );
+}
 /**
  * A change Ask AI proposes: what it would do, and Confirm / Cancel. Nothing happens until the person confirms; then
  * the server runs it with their own session and says how each step went.
@@ -382,6 +427,8 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
     actions: event.actions ?? [],
     unverified: event.unverified ?? [],
     meta: { model: String(event.modelLabel ?? modelLabel(String(event.model))), tools: (event.tools ?? []).length, ms: Number(event.ms), route: event.route, failed: event.failed ?? [] },
+    ...(event.runId ? { runId: String(event.runId) } : {}),
+    ...(event.budget ? { budget: /** @type {{ who: string; share: number }} */ (event.budget) } : {}),
   });
   /**
    * The same question again with another model, shown beside the first answer. It proposes no changes.
@@ -713,6 +760,12 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
                     </label>
                   )}
                   {t.snapshot && !busy && <p className="ask-meta">Answered from a snapshot of the data.</p>}
+                  {t.budget && (
+                    <p className="ask-action-warn">
+                      <AlertTriangle size={13} /> {t.budget.who === "you" ? `You've used ${Math.round(t.budget.share * 100)}% of your ${BRAND.assistantName} allowance for this month.` : `Your organisation has used ${Math.round(t.budget.share * 100)}% of this month's ${BRAND.assistantName} budget.`}
+                    </p>
+                  )}
+                  {t.runId && !shareToken && (!busy || i < turns.length - 1) && <Feedback runId={t.runId} />}
                   {(!busy || i < turns.length - 1) && <CopyAnswer text={t.a.replace(/\s?\[S\d+\]/g, "")} />}
                   {onSearch && !shareToken && (!busy || i < turns.length - 1) && <AskToPql question={t.q} onSearch={onSearch} />}
                 </div>
@@ -819,6 +872,8 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
  * @property {import("../data/extraction").AnswerTable[]} [tables]  extractions and checks, shown under the answer
  * @property {string} [skill]  the skill that asked
  * @property {string} [skillId]
+ * @property {string} [runId]  the request, for feedback
+ * @property {{ who: string; share: number }} [budget]  a budget at 80% or more
  * @property {{ label: string; a?: string; sources?: Source[]; meta?: Turn["meta"]; unverified?: string[]; error?: string }} [alt]  the same question with another model
  * @property {import("../data/actions").ActionCard[]} [actions]  changes proposed, waiting for the person to confirm
  */

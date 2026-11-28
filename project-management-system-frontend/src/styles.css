@@ -4667,3 +4667,23 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
 .platform-chip { display: inline-flex; align-items: center; gap: 3px; margin: 0 8px 2px 0; font-size: 12px; white-space: nowrap; }
 .platform-wide + .platform-wide { margin-top: 32px; }
 .ask-compare:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+/* Ask AI: rating an answer. */
+.ask-feedback { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0 8px; font-size: 12.5px; vertical-align: middle; }
+.ask-feedback button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border: 1px solid var(--border); border-radius: 99px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.ask-feedback button:hover { color: var(--heading); border-color: var(--cyan); }
+p.ask-feedback { display: block; }
+/* Settings → Organisation → Ask AI. */
+.aiset-switches { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 4px; }
+.aiset-switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.aiset-switch input { margin-top: 3px; }
+.aiset-switch span { display: flex; flex-direction: column; gap: 2px; }
+.aiset-switch small { color: var(--muted); font-size: 12.5px; }
+.aiset-h { margin: 18px 0 8px; font-size: 14px; }
+.aiset-note { font-size: 12.5px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+.aiset-chip { display: inline-flex; align-items: center; gap: 3px; margin: 0 10px 2px 0; font-size: 12.5px; white-space: nowrap; }
+.aiset-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; }
+.aiset-rate input { width: 80px; padding: 6px 8px; border: 1px solid var(--input-line, var(--border)); border-radius: 6px; background: var(--input-bg, var(--card)); color: var(--text); font: inherit; }
+.aiset-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
+.aiset-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 10px; }
+.aiset-caption { caption-side: top; text-align: left; font-weight: 700; color: var(--heading); padding: 0 0 6px; }
+@media (max-width: 900px) { .aiset-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

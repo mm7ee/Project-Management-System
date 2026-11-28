@@ -12835,6 +12835,76 @@
           }
         },
         {
+          "name": "Assistant governance: the organisation's settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 for an organisation administrator, 403 otherwise\", () => pm.expect([200, 403]).to.include(pm.response.code));",
+                  "if (pm.response.code === 200) pm.test(\"the settings and the models\", () => { const d = pm.response.json(); pm.expect(d.settings.enabled).to.be.a(\"boolean\"); pm.expect(d.settings.rateLimit).to.be.a(\"number\"); pm.expect(d.models).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "omni_session={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assistant/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assistant",
+                "settings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Assistant governance: this month's usage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 for an organisation administrator, 403 otherwise\", () => pm.expect([200, 403]).to.include(pm.response.code));",
+                  "if (pm.response.code === 200) pm.test(\"totals, by model, satisfaction\", () => { const d = pm.response.json(); pm.expect(d.totals.requests).to.be.a(\"number\"); pm.expect(d.byModel).to.be.an(\"array\"); pm.expect(d.satisfaction).to.have.property(\"up\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "omni_session={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assistant/usage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assistant",
+                "usage"
+              ]
+            }
+          }
+        },
+        {
           "name": "Overview: the summary",
           "event": [
             {

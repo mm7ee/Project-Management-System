@@ -11,6 +11,8 @@
 /** @typedef {import("../../project-management-system-frontend/src/data/models").Slot} Slot */
 import { HttpError, body, json } from "./http";
 import { PICKS, SLOTS, SLOT_INFO, chainFor, routeSlot, usable } from "../../project-management-system-frontend/src/data/models";
+import { modelAllowed } from "../../project-management-system-frontend/src/data/governance";
+import { loadSettings } from "./governance";
 
 /** The model when the registry can't be read (and the one before it existed). */
 export const FALLBACK_MODEL = /** @type {ModelEntry} */ ({ id: "llama-4-scout", provider: "workers-ai", model: "@cf/meta/llama-4-scout-17b-16e-instruct", label: "Llama 4 Scout", strengths: ["balanced", "extraction"], context: 131000, costIn: 0.27, costOut: 0.85, toolCalling: true, onCloudflare: true, enabled: true, position: 10 });
@@ -41,20 +43,23 @@ export async function loadModels(db) {
 }
 
 /**
- * Whether this person's organisation lets data go to providers outside Cloudflare. Off until its administrators
- * allow it (Settings → AI, phase f); until then, external models are never used.
- * @param {ItemContext} _c
+ * Whether this person's organisation lets data go to providers outside Cloudflare: off until its administrators
+ * allow it (Settings → AI).
+ * @param {ItemContext} c
  */
-export async function externalAllowed(_c) {
-  return false;
+export async function externalAllowed(c) {
+  return (await loadSettings(c.db)).allowExternal;
 }
 
-/** The models this person may use. @param {ItemContext} c */
+/**
+ * The models this person may use: on for the platform, calling tools, on Cloudflare unless the organisation allows
+ * others, not switched off by the organisation, and open to their role.
+ * @param {ItemContext} c
+ */
 export async function usableModels(c) {
-  const all = await loadModels(c.db);
-  const ok = { externalAllowed: await externalAllowed(c) };
-  const list = all.filter((m) => usable(m, ok));
-  return list.length ? list : [FALLBACK_MODEL];
+  const [all, s] = await Promise.all([loadModels(c.db), loadSettings(c.db)]);
+  // Empty when the organisation leaves this role no model: the request is refused, not answered by another.
+  return all.filter((m) => usable(m, { externalAllowed: s.allowExternal }) && modelAllowed(s, m.id, c.me.role));
 }
 
 /**

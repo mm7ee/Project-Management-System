@@ -1515,3 +1515,22 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   proposed the change), and shows both side by side.
 - **Cost:** with prices in the registry, each request's cost is recorded with its activity entry, for phase (f)'s
   budgets.
+
+## Ask AI, phase (f): the organisation's control, budgets and usage (2026-11-29)
+
+- **The organisation decides, per organisation (not per workspace):** Ask AI on or off (the kill switch, which also
+  stops the earlier answer, question-to-PQL and document reading), whether data may go outside Cloudflare (off until
+  an administrator allows it, with a confirmation that says what it means), which models it uses and which roles may
+  use each, monthly budgets, and the rate limit. Settings → Organisation → Ask AI, organisation administrators only.
+- **A request is refused, never quietly downgraded:** with no model open to someone's role, they're told so; a
+  model the organisation switched off is never used as a fallback.
+- **Budgets:** tokens or US dollars a month (UTC), for the organisation and per person. At 80% the answer says so and
+  the administrators are told once a month; at 100% requests stop until the month turns or the budget is raised.
+  Cost comes from the registry's prices; a model without prices counts its tokens only.
+- **Every request is a row in `ai_runs`** (who, model, slot, skill, tools, tokens, cost, time, outcome), counted
+  for the rate limit, the budgets and the dashboard across the organisation's workspaces (row-level security by
+  organisation). The question is never stored; the app may add runs, never change or remove them.
+- **Feedback** (thumbs up, or down with a reason) on one's own answers, for the dashboard now and the evaluation in
+  phase (g).
+- **Not counted yet:** the extraction model's tokens and document reading (embeddings, conversion): phase (g) brings
+  them into `ai_runs`.

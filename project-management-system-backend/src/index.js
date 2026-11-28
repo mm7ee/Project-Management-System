@@ -61,6 +61,7 @@ import { docIndexApi, indexLater } from "./docIndex";
 import { skillsApi } from "./skills";
 import { actionsApi } from "./actions";
 import { assistantModelsApi } from "./models";
+import { aiSwitchedOff, governanceApi, switchedOffError } from "./governance";
 import { afterSignoff, askLifecycleLines, lifecycleApi, runLifecycleClock, startLifecycle } from "./lifecycle";
 import { projectDocsApi } from "./projectDocs";
 import { overviewApi } from "./overview";
@@ -1385,7 +1386,8 @@ async function api(req, env, path, ctx) {
     (await docIndexApi(itemCtx, path, method)) ??
     (await skillsApi(itemCtx, path, method)) ??
     (await actionsApi(itemCtx, path, method)) ??
-    (await assistantModelsApi(itemCtx, path, method));
+    (await assistantModelsApi(itemCtx, path, method)) ??
+    (await governanceApi(itemCtx, path, method));
   if (itemsResponse) return itemsResponse;
   /**
    * After a project changes workspace: it takes the new workspace's workflow, unless some of its work
@@ -2281,6 +2283,8 @@ async function api(req, env, path, ctx) {
   // Ask AI: a plain-English question answered from the data every signed-in user can see.
   if (path === "/api/ask" && method === "POST") {
     if (!env.AI) throw new HttpError(503, `${BRAND.assistantName} isn't switched on for this server`);
+    // The organisation's kill switch (Settings → AI) covers the earlier answer too.
+    if (await aiSwitchedOff(db)) throw switchedOffError();
     const b = await /** @type {Promise<{ question?: string; history?: AskTurn[]; }>} */ (/** @type {unknown} */ (body(req)));
     const question = String(b.question ?? "").trim();
     if (!question) throw new HttpError(400, "Type a question");

@@ -485,6 +485,30 @@ organisation until phase f adds the setting).
   position?, enabled?, note? }` → `201` (a Workers AI id starts `@cf/`; an external one is `provider/model`);
   `PATCH /api/platform/ai/models/:id` (any of those). Logged in the platform activity.
 
+### Governance (phase f)
+
+An organisation's control over Ask AI (`src/governance.js`, migration 0033), for its administrators (others
+`403 org_admin_only`):
+
+- `GET /api/assistant/settings` → `{ settings: { enabled, allowExternal, modelsOff, roleModels, orgTokens, orgCost,
+  userTokens, userCost, rateLimit, rateMinutes }, roles, warnAt, models: [{ id, label, provider, onCloudflare,
+  offeredByPlatform, note? }] }`. Without a saved row: on, Cloudflare only, every model, no budgets, 20 in 10
+  minutes. `PUT` the same `settings` (checked: known models and roles, positive budgets, 1–1,000 questions in
+  1–1,440 minutes; `400` with the reason). Logged as `ai_settings_changed`.
+- `GET /api/assistant/usage?month=YYYY-MM` (this month by default) → `{ totals: { requests, people, tokensIn,
+  tokensOut, tokens, cost, failed, avgSeconds }, budgets, byModel, topSkills, byPerson, byDay, satisfaction: { up,
+  down, share, reasons } }`, across the organisation's workspaces.
+- **Before every request:** switched off → `503 assistant_disabled` (also `/api/ask`, `/api/ask/pql` and reading
+  documents); over the rate limit → `429 assistant_limit`; a budget used up (the organisation's, or the person's)
+  → `429 budget_reached`; no model open to the person's role → `403 no_model`. From 80% of a budget the answer
+  carries `budget: { who: "organisation" | "you", share }`, and the organisation's administrators are told once a
+  month (an in-app notification, kind `ai`).
+- **After every request:** a row in `ai_runs` (who, model, pick, slot, skill, tools, calls, tokens, cost, time,
+  outcome; never the question). The answer event carries `runId`.
+- `POST /api/assistant/feedback { runId, rating: 1 | -1, reason? }` on one's own answer (another's `404`; again
+  replaces it).
+- Tokens counted are the answering model's; extraction and document reading aren't counted yet.
+
 ## Project lifecycle
 
 Each organisation has lifecycle templates (phases, stages and their gates); each project is on one version of one
