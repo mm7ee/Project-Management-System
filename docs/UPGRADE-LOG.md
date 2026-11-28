@@ -1590,3 +1590,20 @@ GIF: `docs/design/assistant/brs-to-work-items.gif`. Screenshots: `docs/design/as
   criteria or milestones, "Create N work items"; under risks, "Add N risks to the register".
 - **Migration 0031** (`ai_actions`). API: `docs/API.md`. Tests: `tests/actions.test.js` (frontend, 6; backend, 8).
   `npm test`: 457 passed (226 frontend, 231 backend).
+
+## Ask AI, phase (e): choose the model, or let Auto (2026-11-28)
+
+Screenshots: `docs/design/assistant/compare-*.png`.
+
+- **Auto picks the model for each question:** a fast one for quick lookups, a reasoning one for analysis and
+  forecasts, one with a long context for documents, the steady one for the rest. Under each answer: which model
+  answered, and why.
+- **Or choose:** Model under the question box: Auto, Fast, Balanced, Deep reasoning, Long documents, or a model by
+  name. Remembered in this browser.
+- **If a model fails, the next answers** and the answer says so.
+- **Compare:** "Compare with…" under an answer asks the same question of another model and shows both side by side.
+- **Platform console:** Ask AI models: turn models on or off, what each is good at, its position. Models outside
+  Cloudflare (Claude, GPT, Gemini) are listed but off, and organisations will choose whether to allow them (next
+  phase).
+- **Migration 0032** (`ai_models`). API: `docs/API.md`. Tests: `tests/models.test.js` (frontend, 4; backend, 5).
+  `npm test`: 466 passed (230 frontend, 236 backend).

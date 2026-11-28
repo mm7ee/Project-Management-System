@@ -209,6 +209,8 @@ function AnswerTableView({ table, canWrite }) {
 }
 import AskToPql from "./AskToPql";
 /** Source links the app can open (a project and its tabs, a chat, reports). */
+/** Where the panel remembers the model picked (this browser only). */
+const MODEL_STORE = "pms:ask-model";
 const OPENABLE = /^#\/(projects|chat|reports)(\/|$)/;
 /**
  * Sends a question. A view-only link carries its token.
@@ -346,6 +348,77 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
       live = false;
     };
   }, [open, where]);
+  // Which model: Auto, a slot or a model (remembered in this browser), from those this person may use.
+  const [models, setModels] = useState(/** @type {{ picks: { id: string; label: string; hint: string }[]; models: { id: string; label: string; onCloudflare: boolean }[] } | null} */ (null));
+  const [pick, setPick] = useState(() => {
+    try {
+      return localStorage.getItem(MODEL_STORE) || "auto";
+    } catch {
+      return "auto";
+    }
+  });
+  useEffect(() => {
+    if (!open || models) return;
+    api("/assistant/models")
+      .then((r) => setModels(/** @type {NonNullable<typeof models>} */ (r)))
+      .catch(() => setModels({ picks: [], models: [] }));
+  }, [open]);
+  const choices = models ? [...models.picks.map((p) => ({ id: p.id, label: p.label })), ...models.models.map((m) => ({ id: m.id, label: m.label }))] : [];
+  const picked = choices.some((c) => c.id === pick) ? pick : "auto";
+  /** @param {string} v */
+  const choose = (v) => {
+    setPick(v);
+    try {
+      localStorage.setItem(MODEL_STORE, v);
+    } catch {
+      // Remembering the choice is only a convenience.
+    }
+  };
+  /** The answer event as a turn's fields. @param {any} event */
+  const answerOf = (event) => ({
+    a: String(event.text),
+    sources: event.sources ?? [],
+    tables: event.tables ?? [],
+    actions: event.actions ?? [],
+    unverified: event.unverified ?? [],
+    meta: { model: String(event.modelLabel ?? modelLabel(String(event.model))), tools: (event.tools ?? []).length, ms: Number(event.ms), route: event.route, failed: event.failed ?? [] },
+  });
+  /**
+   * The same question again with another model, shown beside the first answer. It proposes no changes.
+   * @param {number} index  the turn
+   * @param {string} other  a pick or model id
+   */
+  const compareWith = async (index, other) => {
+    const t = turns[index];
+    if (!t || busy) return;
+    const history = turns
+      .slice(0, index)
+      .filter((x) => x.a)
+      .slice(-4)
+      .map((x) => ({ q: x.q, a: /** @type {string} */ (x.a) }));
+    /** @param {Partial<NonNullable<Turn["alt"]>>} p */
+    const set = (p) => setTurns((all) => all.map((x, i) => (i === index ? { ...x, alt: { ...(x.alt ?? { label: "" }), ...p } } : x)));
+    set({ label: choices.find((c) => c.id === other)?.label ?? other, a: undefined, error: undefined });
+    setBusy(true);
+    try {
+      const res = await post("/api/assistant", { ...(t.skillId ? { skill: t.skillId } : { question: t.q }), history, context, model: other, compare: true });
+      if (!res.ok || !res.body) throw await failure(res);
+      let done = false;
+      await readEvents(res.body, (event) => {
+        if (event.type === "answer") {
+          done = true;
+          const { a, sources, meta, unverified } = answerOf(event);
+          set({ a, sources, meta, unverified });
+        }
+        if (event.type === "error") set({ error: String(event.message) });
+      });
+      if (!done) set({ error: "No answer came back." });
+    } catch (e) {
+      set({ error: e instanceof ApiError ? e.message : "Couldn't reach the server." });
+    } finally {
+      setBusy(false);
+    }
+  };
   /** @param {string} question @param {SkillButton} [skill] */
   const ask = async (question, skill) => {
     const q = (skill ? skill.prompt : question).trim();
@@ -355,14 +428,14 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
       .filter((t) => t.a)
       .slice(-4)
       .map((t) => ({ q: t.q, a: /** @type {NonNullable<typeof t.a>} */ (t.a) }));
-    setTurns((t) => [...t, { q, steps: [], ...(skill ? { skill: skill.label } : {}) }]);
+    setTurns((t) => [...t, { q, steps: [], ...(skill ? { skill: skill.label, skillId: skill.id } : {}) }]);
     setBusy(true);
     /** @param {(t: Turn) => Partial<Turn>} f */
     const patch = (f) => setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, ...f(x) } : x)));
     try {
       // The assistant looks things up with tools, as the person asking, and cites what it found.
       // A skill sends only its id: the server builds its question and decides its tools.
-      const res = await post("/api/assistant", skill ? { skill: skill.id, history, context } : { question: q, history, context });
+      const res = await post("/api/assistant", { ...(skill ? { skill: skill.id } : { question: q }), history, context, model: picked });
       let answered = false;
       // An older server (404) or the assistant off (503): the snapshot answer below says why, or answers.
       if (res.ok && res.body) {
@@ -370,7 +443,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
           if (event.type === "step") patch((t) => ({ steps: [...(t.steps ?? []), String(event.label)] }));
           if (event.type === "answer") {
             answered = true;
-            patch(() => ({ a: String(event.text), sources: event.sources ?? [], tables: event.tables ?? [], actions: event.actions ?? [], unverified: event.unverified ?? [], meta:{ model: String(event.model), tools: (event.tools ?? []).length, ms: Number(event.ms) } }));
+            patch(() => answerOf(event));
           }
         });
       } else if (![404, 405, 503].includes(res.status)) throw await failure(res);
@@ -562,7 +635,28 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
               </div>
               {t.a && (
                 <div className="ask-a">
-                  {render(t.a, t.sources)}
+                  {/* Compared with another model: the two answers side by side, in the answer's place. */}
+                  {!t.alt && render(t.a, t.sources)}
+                  {t.alt && (
+                    <div className="ask-compare" aria-label="The same question, two models">
+                      <div>
+                        <p className="ask-compare-h">{t.meta?.model}</p>
+                        {render(t.a, t.sources)}
+                      </div>
+                      <div>
+                        <p className="ask-compare-h">{t.alt.meta?.model ?? t.alt.label}</p>
+                        {t.alt.a ? render(t.alt.a, t.alt.sources) : <p className="muted">{t.alt.error ?? "Asking…"}</p>}
+                        {t.alt.meta && (
+                          <p className="ask-meta">
+                            {t.alt.unverified?.length ? <span className="ask-unverified">Check {t.alt.unverified.slice(0, 4).join(", ")}</span> : <span className="ask-verified">Figures checked</span>}
+                            <span>
+                              {t.alt.meta.tools} {t.alt.meta.tools === 1 ? "lookup" : "lookups"} · {(t.alt.meta.ms / 1000).toFixed(1)} s
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   {t.tables?.map((tb, n) => <AnswerTableView key={n} table={tb} canWrite={!shareToken} />)}
                   {t.actions?.map((card) => <ActionCardView key={card.id} card={card} />)}
                   {!!t.sources?.length && (
@@ -591,10 +685,32 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
                           <CircleCheck size={13} /> Figures checked against the data
                         </span>
                       )}
-                      <span>
-                        {modelLabel(t.meta.model)} · {t.meta.tools} {t.meta.tools === 1 ? "lookup" : "lookups"} · {(t.meta.ms / 1000).toFixed(1)} s
+                      <span title={t.meta.route ? (t.meta.route.pick === "auto" ? `Auto chose ${t.meta.model} for ${t.meta.route.reason}` : "The model you chose") : undefined}>
+                        {t.meta.route?.pick === "auto" ? "Auto · " : ""}
+                        {t.meta.model} · {t.meta.tools} {t.meta.tools === 1 ? "lookup" : "lookups"} · {(t.meta.ms / 1000).toFixed(1)} s
                       </span>
+                      {!!t.meta.failed?.length && <span className="ask-unverified">{t.meta.failed.join(", ")} didn't answer</span>}
                     </p>
+                  )}
+                  {t.meta && !t.snapshot && choices.length > 1 && !busy && (
+                    <label className="ask-compare-pick">
+                      Compare with
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          if (e.target.value) compareWith(i, e.target.value);
+                        }}
+                      >
+                        <option value="">another model…</option>
+                        {choices
+                          .filter((c) => c.id !== "auto" && c.label !== t.meta?.model)
+                          .map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.label}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
                   )}
                   {t.snapshot && !busy && <p className="ask-meta">Answered from a snapshot of the data.</p>}
                   {(!busy || i < turns.length - 1) && <CopyAnswer text={t.a.replace(/\s?\[S\d+\]/g, "")} />}
@@ -661,7 +777,31 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
             <ArrowUp size={18} strokeWidth={2.5} />
           </button>
         </form>
-        <p className="ask-note">AI answers can be wrong. Check the project page before acting on them.</p>
+        <div className="ask-foot">
+          {choices.length > 1 && (
+            <label className="ask-model">
+              Model
+              <select value={picked} onChange={(e) => choose(e.target.value)} disabled={busy}>
+                {models?.picks.map((p) => (
+                  <option key={p.id} value={p.id} title={p.hint}>
+                    {p.label}
+                  </option>
+                ))}
+                {!!models?.models.length && (
+                  <optgroup label="Models">
+                    {models.models.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                        {m.onCloudflare ? "" : " (outside Cloudflare)"}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
+          )}
+          <p className="ask-note">AI answers can be wrong. Check the project page before acting on them.</p>
+        </div>
       </aside>
     </div>
   );
@@ -674,10 +814,12 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
  * @property {string[]} [steps]  what the assistant looked up, as it goes
  * @property {Source[]} [sources]  what the answer cites
  * @property {string[]} [unverified]  figures in the answer that nothing looked up contains
- * @property {{ model: string; tools: number; ms: number }} [meta]
+ * @property {{ model: string; tools: number; ms: number; route?: { pick: string; slot: string | null; reason: string }; failed?: string[] }} [meta]  model: its name
  * @property {boolean} [snapshot]  answered the earlier way, from one snapshot
  * @property {import("../data/extraction").AnswerTable[]} [tables]  extractions and checks, shown under the answer
  * @property {string} [skill]  the skill that asked
+ * @property {string} [skillId]
+ * @property {{ label: string; a?: string; sources?: Source[]; meta?: Turn["meta"]; unverified?: string[]; error?: string }} [alt]  the same question with another model
  * @property {import("../data/actions").ActionCard[]} [actions]  changes proposed, waiting for the person to confirm
  */
 /**

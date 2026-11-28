@@ -12,6 +12,8 @@
 import { HttpError, body } from "./http";
 import { ToolError, nameMap, projectHref, projectRef } from "./toolkit";
 import { WRITE_TOOLS } from "./actions";
+import { FALLBACK_MODEL, chooseModels, costOf, modelRunner, usableModels } from "./models";
+/** @typedef {import("../../project-management-system-frontend/src/data/models").ModelEntry} ModelEntry */
 const WRITE_NAMES = new Set(WRITE_TOOLS.map((t) => t.name));
 import { newToken } from "./auth";
 import { runQuery } from "./search";
@@ -521,16 +523,20 @@ export async function pageContext(c, at) {
  * @param {ItemContext} c
  * @param {{ question: string; history: { q: string; a: string }[]; context: AssistantContext; skill?: import("../../project-management-system-frontend/src/data/skills").Skill | null }} input
  * @param {(event: Record<string, unknown>) => void} send
- * @param {{ ai: Ai; model?: string; page?: Awaited<ReturnType<typeof pageContext>> }} o
+ * @param {{ ai: Ai; chain?: ModelEntry[]; page?: Awaited<ReturnType<typeof pageContext>>; noWrite?: boolean }} o
+ *   `chain`: the models to try, in order (src/models.js chooseModels); `noWrite`: no write tools (a comparison)
  */
 export async function runAssistant(c, input, send, o) {
   const started = Date.now();
-  const model = o.model ?? ASSISTANT_MODEL;
+  const chain = o.chain?.length ? o.chain : [FALLBACK_MODEL];
+  let at = 0;
+  /** Models that failed, and why, before one answered. */
+  /** @type {string[]} */ const failed = [];
   const nonce = newToken().slice(0, 10);
   const deadline = started + RUN_MS;
   // A skill may narrow the tools; never widen them past what the person may use.
   const allowed = input.skill?.tools?.length ? new Set(input.skill.tools) : null;
-  const offered = TOOLS.filter((t) => t.available(c) && (!allowed || allowed.has(t.name)));
+  const offered = TOOLS.filter((t) => t.available(c) && (!allowed || allowed.has(t.name)) && !(o.noWrite && WRITE_NAMES.has(t.name)));
   const byName = new Map(offered.map((t) => [t.name, t]));
   const page = o.page ?? (await pageContext(c, input.context));
   const context = page.text;
@@ -561,16 +567,30 @@ export async function runAssistant(c, input, send, o) {
   const usage = { input: 0, output: 0 };
   /** @param {any[]} msgs @param {boolean} withTools */
   const ask = async (msgs, withTools) => {
-    const left = deadline - Date.now();
-    if (left < 1500) throw new HttpError(504, "The assistant ran out of time.");
-    const out = await Promise.race([
-      o.ai.run(model, { messages: msgs, ...(withTools ? { tools } : {}), max_tokens: 1200, temperature: 0.2 }),
-      new Promise((_, reject) => setTimeout(() => reject(new HttpError(504, "The assistant took too long to answer.")), left)),
-    ]);
-    const u = parseUsage(out);
-    usage.input += u.input;
-    usage.output += u.output;
-    return out;
+    for (;;) {
+      const left = deadline - Date.now();
+      if (left < 1500) throw new HttpError(504, "The assistant ran out of time.");
+      const m = chain[at];
+      // With another model to fall back on, one model may take at most 25 seconds a turn.
+      const limit = at < chain.length - 1 ? Math.min(left, 25_000) : left;
+      try {
+        const out = await Promise.race([
+          o.ai.run(m.model, { messages: msgs, ...(withTools ? { tools } : {}), max_tokens: 1200, temperature: 0.2 }),
+          new Promise((_, reject) => setTimeout(() => reject(new HttpError(504, "The assistant took too long to answer.")), limit)),
+        ]);
+        const u = parseUsage(out);
+        usage.input += u.input;
+        usage.output += u.output;
+        return out;
+      } catch (e) {
+        // The next model in the chain takes over, with the conversation so far.
+        if (at >= chain.length - 1) throw e;
+        console.error(`assistant model ${m.id} failed`, e);
+        failed.push(m.label);
+        at++;
+        send({ type: "step", tool: "model", label: `${m.label} didn't answer: ${chain[at].label} is taking over` });
+      }
+    }
   };
   for (let round = 0; round < MAX_TOOL_CALLS + 1; round++) {
     const out = await ask(messages, calls < MAX_TOOL_CALLS);
@@ -594,7 +614,7 @@ export async function runAssistant(c, input, send, o) {
           used.push(tool.name);
           try {
             if (WRITE_NAMES.has(tool.name) && actions.length >= 3) throw new ToolError("Three proposals is the most for one question: ask the person to confirm those first.");
-            const r = await tool.run(c, v.value, { ai: o.ai, model, nonce, seen });
+            const r = await tool.run(c, v.value, { ai: o.ai, model: chain[at].model, nonce, seen });
             if ("action" in r && r.action) actions.push(r.action);
             const ids = r.sources.map((s) => {
               const id = `S${sources.length + 1}`;
@@ -632,7 +652,8 @@ export async function runAssistant(c, input, send, o) {
   const ms = Date.now() - started;
   // A table's own document is always among the sources shown, even if the answer doesn't cite it.
   const shown = sources.filter((s) => cited.used.includes(s.id) || withTable.has(s.id));
-  return { text: cited.text, sources: shown, allSources: sources, tables, actions, unverified, model, tools: used, calls, ms, usage };
+  const m = chain[at];
+  return { text: cited.text, sources: shown, allSources: sources, tables, actions, unverified, model: m.model, modelId: m.id, modelLabel: m.label, failed, cost: costOf(m, usage), tools: used, calls, ms, usage };
 }
 
 /**
@@ -646,7 +667,7 @@ export async function assistantApi(c, path, method) {
   if (method !== "POST") throw new HttpError(405, "Method not allowed");
   const ai = /** @type {Env | undefined} */ (c.env)?.AI;
   if (!ai) throw new HttpError(503, `${BRAND.assistantName} isn't switched on for this server`, "assistant_off");
-  const b = /** @type {{ question?: unknown; history?: unknown; context?: any; skill?: unknown }} */ (await body(c.req));
+  const b = /** @type {{ question?: unknown; history?: unknown; context?: any; skill?: unknown; model?: unknown; compare?: unknown }} */ (await body(c.req));
   const str = (/** @type {unknown} */ v, /** @type {number} */ n) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
   /** @type {AssistantContext} */ const context = { projectId: str(b.context?.projectId, 64), section: str(b.context?.section, 20), itemKey: str(b.context?.itemKey, 20)?.toUpperCase(), document: str(b.context?.document, 40), page: str(b.context?.page, 30) };
   // A skill: its prompt (filled with what's open) is the question, unless the person typed one.
@@ -661,6 +682,10 @@ export async function assistantApi(c, path, method) {
   const recent = /** @type {{ n: number } | null} */ (await c.db.prepare("SELECT COUNT(*) AS n FROM activity WHERE user_id = ? AND action = 'assistant_asked' AND at > ?").bind(c.me.id, since).first());
   if (Number(recent?.n ?? 0) >= ASSISTANT_LIMIT) throw new HttpError(429, "You've asked a lot in a short time. Try again in a few minutes.", "assistant_limit");
   const history = (Array.isArray(b.history) ? b.history : []).filter((h) => h && typeof h.q === "string" && typeof h.a === "string").slice(-4);
+  // Which models: the person's pick (Auto, a slot or a model), among those they may use.
+  const route = chooseModels(await usableModels(c), str(b.model, 60), { question, skill, section: context.section, document: !!page.doc });
+  // A comparison (the same question, another model) proposes no changes: the first answer may already have.
+  const compare = b.compare === true;
   const stream = new TransformStream();
   const writer = stream.writable.getWriter();
   const enc = new TextEncoder();
@@ -669,8 +694,8 @@ export async function assistantApi(c, path, method) {
     let outcome = "answered";
     /** @type {any} */ let r = null;
     try {
-      r = await runAssistant(c, { question, history, context, skill }, send, { ai, page });
-      send({ type: "answer", text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, model: r.model, tools: r.tools, ms: r.ms, ...(skill ? { skill: skill.label } : {}) });
+      r = await runAssistant(c, { question, history, context, skill }, send, { ai: modelRunner(/** @type {Env} */ (c.env)), page, chain: route.chain, noWrite: compare });
+      send({ type: "answer", text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, model: r.model, modelId: r.modelId, modelLabel: r.modelLabel, route: { pick: route.pick, slot: route.slot, reason: route.reason }, ...(r.failed.length ? { failed: r.failed } : {}), tools: r.tools, ms: r.ms, ...(skill ? { skill: skill.label } : {}), ...(compare ? { compare: true } : {}) });
     } catch (e) {
       outcome = e instanceof HttpError && e.status === 504 ? "timed_out" : "failed";
       console.error("assistant failed", e);
@@ -678,7 +703,7 @@ export async function assistantApi(c, path, method) {
       send({ type: "error", code: "agent_failed", message: e instanceof HttpError ? e.message : "The assistant couldn't answer that." });
     } finally {
       await c
-        .audit("assistant_asked", page.project?.id ?? null, { model: r?.model ?? ASSISTANT_MODEL, ...(skill ? { skill: skill.id } : {}), tools: r?.tools ?? [], calls: r?.calls ?? 0, tables: r?.tables?.length ?? 0, proposed: r?.actions?.length ?? 0, outcome, ms: r?.ms ?? null, unverified: r?.unverified?.length ?? 0, tokens: r ? r.usage.input + r.usage.output : 0 })
+        .audit("assistant_asked", page.project?.id ?? null, { model: r?.model ?? route.chain[0]?.model ?? ASSISTANT_MODEL, pick: route.pick, ...(route.slot ? { slot: route.slot } : {}), ...(r?.failed?.length ? { failedModels: r.failed } : {}), ...(compare ? { compare: true } : {}), ...(skill ? { skill: skill.id } : {}), tools: r?.tools ?? [], calls: r?.calls ?? 0, tables: r?.tables?.length ?? 0, proposed: r?.actions?.length ?? 0, outcome, ms: r?.ms ?? null, unverified: r?.unverified?.length ?? 0, tokens: r ? r.usage.input + r.usage.output : 0, ...(r?.cost !== null && r?.cost !== undefined ? { cost: r.cost } : {}) })
         .catch(() => undefined);
       // Not awaited: closing waits for the reader, and the events are already queued.
       writer.close().catch(() => undefined);

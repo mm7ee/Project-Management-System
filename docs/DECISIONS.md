@@ -1490,3 +1490,28 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   organisation-wide.
 - **One confirmation for many:** an extracted table's rows become work items (or risks) through one card, up to 50.
 - **Not for** view-only links, Readers or Viewers; each tool only for those with its permission.
+
+## Ask AI, phase (e): the model registry, the picker and Auto (2026-11-28)
+
+- **A registry, not code:** `ai_models` (migration 0032) is platform-wide and changed by Platform Administrators
+  from the platform console: a model's id at its provider, what it's good at (fast, balanced, reasoning, long,
+  extraction), its context, prices, whether it calls tools, whether data stays on Cloudflare, its position, on or off.
+- **Starting set** (checked 2026-11-28): Llama 4 Scout (balanced, extraction: the model Ask AI has used), GLM 4.7
+  Flash (fast), Gemma 4 26B (long documents, reasoning) on. GLM 5.2 (seen only in Cloudflare's changelog), Claude
+  Sonnet 5.5, Claude Haiku 5.5, GPT-5.5 and Gemini 3.6 Flash off: each has a note on what to check first (tool
+  calling through the gateway, the price, Google's provider prefix).
+- **External providers through AI Gateway on the same binding** (`env.AI.run(model, input, { gateway })`, Unified
+  Billing): no provider keys stored in PMS. Cloudflare's pages don't document tool calling on that path, so an
+  external model stays off until it's been tried. An organisation's own keys (bring your own key) are a later option.
+- **External models need two yeses:** the platform turns a model on, and the organisation allows data to leave
+  Cloudflare. Until phase (f) adds the organisation's switch, no organisation allows it.
+- **Auto is rules, not another model call:** the skill (extraction, reading documents, analysis), the page (a
+  document open, the Documents tab), then the question (analysis words or a long question → reasoning; document
+  words → long; a short lookup → fast; else balanced). Cheap and predictable; phase (g)'s evaluation tunes them.
+- **Fallback:** each slot has a chain (its own models by position, then the balanced ones, then any; three at most).
+  A model that fails, or takes over 25 seconds when another can follow, hands over with the conversation so far;
+  the panel says which didn't answer and which did.
+- **Comparing** runs the same question with another model, without write tools (the first answer may already have
+  proposed the change), and shows both side by side.
+- **Cost:** with prices in the registry, each request's cost is recorded with its activity entry, for phase (f)'s
+  budgets.

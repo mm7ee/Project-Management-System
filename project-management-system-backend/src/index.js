@@ -60,6 +60,7 @@ import { assistantApi } from "./assistant";
 import { docIndexApi, indexLater } from "./docIndex";
 import { skillsApi } from "./skills";
 import { actionsApi } from "./actions";
+import { assistantModelsApi } from "./models";
 import { afterSignoff, askLifecycleLines, lifecycleApi, runLifecycleClock, startLifecycle } from "./lifecycle";
 import { projectDocsApi } from "./projectDocs";
 import { overviewApi } from "./overview";
@@ -1210,6 +1211,7 @@ async function api(req, env, path, ctx) {
         path === "/api/backlog" ||
         path === "/api/timeline" ||
         path === "/api/assistant/skills" ||
+        path === "/api/assistant/models" ||
         path.startsWith("/api/reports/agile/") ||
         /^\/api\/items\/[A-Z]{2,10}-\d{1,7}(\/comments)?$/.test(path))) ||
     (method === "POST" && (path === "/api/ask" || path === "/api/assistant" || path === "/api/requests")) ||
@@ -1382,7 +1384,8 @@ async function api(req, env, path, ctx) {
     (await assistantApi(itemCtx, path, method)) ??
     (await docIndexApi(itemCtx, path, method)) ??
     (await skillsApi(itemCtx, path, method)) ??
-    (await actionsApi(itemCtx, path, method));
+    (await actionsApi(itemCtx, path, method)) ??
+    (await assistantModelsApi(itemCtx, path, method));
   if (itemsResponse) return itemsResponse;
   /**
    * After a project changes workspace: it takes the new workspace's workflow, unless some of its work

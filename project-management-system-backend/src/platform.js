@@ -6,6 +6,7 @@
 // every tenant, and pulse_app can't read them.
 import { brandingFor, saveBranding } from "./branding";
 import { themeApi } from "./theme";
+import { platformModelsApi } from "./models";
 import { hashPassword, newToken, newTotpSecret, openSecret, sealSecret, tempPassword, tokenHash, totpUri, verifyPassword, verifyTotp } from "./auth";
 import { HttpError, body, json } from "./http";
 import { passwordProblem } from "../../project-management-system-frontend/src/data/password";
@@ -244,6 +245,9 @@ export async function platformApi(env, req, path) {
     return json({ ok: true });
   }
   if (me.must_change_password) throw new HttpError(403, "Choose your own password first", "password_change_required");
+  // Ask AI's model registry (src/models.js).
+  const models = await platformModelsApi(db, req, path, method, (action, target, detail) => log(db, req, me, action, target, detail), me.id);
+  if (models) return models;
 
   // ---------- organisations ----------
   if (path === "/api/platform/organizations" && method === "GET") {

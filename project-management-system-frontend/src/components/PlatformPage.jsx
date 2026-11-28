@@ -3,7 +3,7 @@
 // many workspaces and people it has; never anything inside it. Signing in always needs an authenticator app.
 import { BRAND, tabTitle } from "../data/brand";
 import { useEffect, useState } from "react";
-import { Building2, KeyRound, LogOut, Plus, ShieldCheck } from "lucide-react";
+import { Building2, KeyRound, LogOut, Plus, ShieldCheck, Sparkles } from "lucide-react";
 import { ApiError, api } from "../data/api";
 import { QrCode } from "./MfaSetup";
 import { ToastProvider, useConfirm } from "./AdminKit";
@@ -54,7 +54,12 @@ export default function PlatformPage() {
           </button>
         )}
       </header>
-      <main className="platform-main">{me === undefined ? <p className="platform-muted">Loading…</p> : !me ? <SignIn onDone={load} /> : me.mustChangePassword ? <ChoosePassword onDone={load} /> : <Organisations />}</main>
+      <main className="platform-main">{me === undefined ? <p className="platform-muted">Loading…</p> : !me ? <SignIn onDone={load} /> : me.mustChangePassword ? <ChoosePassword onDone={load} /> : (
+          <>
+            <Organisations />
+            <AiModels />
+          </>
+        )}</main>
     </div>
   );
 }
@@ -498,5 +503,99 @@ function NewOrganisation({ onCancel, onMade }) {
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Ask AI's models (the registry, src/models.js in the Worker): which the platform offers, what each is for and costs.
+ * Turning an external model on here isn't enough for it to be used: an organisation must also allow data to leave
+ * Cloudflare.
+ */
+function AiModels() {
+  const [data, setData] = useState(/** @type {{ models: import("../data/models").ModelEntry[]; slots: string[] } | null} */ (null));
+  const [error, setError] = useState("");
+  const reload = async () => {
+    try {
+      setData(/** @type {NonNullable<typeof data>} */ (await api("/platform/ai/models")));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't load the models");
+    }
+  };
+  useEffect(() => {
+    reload();
+  }, []);
+  /** @param {string} id @param {Record<string, unknown>} patch */
+  const change = async (id, patch) => {
+    setError("");
+    try {
+      await api(`/platform/ai/models/${id}`, "PATCH", patch);
+      await reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't change it");
+    }
+  };
+  const price = (/** @type {number | null} */ n) => (n === null ? "—" : `$${n}`);
+  return (
+    <div className="platform-wide">
+      <div className="platform-head">
+        <h1>
+          <Sparkles size={20} aria-hidden="true" /> {BRAND.assistantName} models
+        </h1>
+      </div>
+      <p className="platform-muted">
+        Auto picks a model for each question from those switched on here, by what it&apos;s good at (fast, balanced, deep reasoning, long documents, extraction) and its position; if one fails, the next takes over. Models outside Cloudflare are used only by organisations that allow it.
+      </p>
+      {error && (
+        <p className="platform-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!data ? (
+        <p className="platform-muted">Loading…</p>
+      ) : (
+        <div className="platform-table-wrap">
+          <table className="platform-table">
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Good at</th>
+                <th scope="col">Price (in / out per M tokens)</th>
+                <th scope="col">Data</th>
+                <th scope="col">Position</th>
+                <th scope="col">On</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.models.map((m) => (
+                <tr key={m.id}>
+                  <th scope="row" title={m.note}>
+                    {m.label}
+                    <div className="platform-muted">{m.model}</div>
+                  </th>
+                  <td>
+                    {data.slots.map((s) => (
+                      <label key={s} className="platform-chip">
+                        <input type="checkbox" checked={m.strengths.includes(/** @type {any} */ (s))} onChange={(e) => change(m.id, { strengths: e.target.checked ? [...m.strengths, s] : m.strengths.filter((x) => x !== s) })} /> {s}
+                      </label>
+                    ))}
+                  </td>
+                  <td>
+                    {price(m.costIn)} / {price(m.costOut)}
+                  </td>
+                  <td>{m.onCloudflare ? "Stays on Cloudflare" : "Leaves Cloudflare (AI Gateway)"}</td>
+                  <td>
+                    <input type="number" min={0} max={10000} defaultValue={m.position} aria-label={`${m.label} position`} style={{ width: 70 }} onBlur={(e) => Number(e.target.value) !== m.position && change(m.id, { position: Number(e.target.value) })} />
+                  </td>
+                  <td>
+                    <input type="checkbox" checked={m.enabled} aria-label={`${m.label} is on`} onChange={(e) => change(m.id, { enabled: e.target.checked })} />
+                    {m.note && <div className="platform-muted">{m.note}</div>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }

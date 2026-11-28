@@ -12799,6 +12799,42 @@
           }
         },
         {
+          "name": "Assistant models: the picker's choices",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Auto and the slots, and models on Cloudflare only\", () => { pm.expect(d.picks.map((p) => p.id)).to.eql([\"auto\", \"fast\", \"balanced\", \"reasoning\", \"long\"]); pm.expect(d.models.length).to.be.above(0); if (!d.externalAllowed) pm.expect(d.models.every((m) => m.onCloudflare)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "omni_session={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assistant/models",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assistant",
+                "models"
+              ]
+            }
+          }
+        },
+        {
           "name": "Overview: the summary",
           "event": [
             {

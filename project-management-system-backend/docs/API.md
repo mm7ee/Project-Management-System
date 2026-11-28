@@ -462,6 +462,29 @@ Readers or Viewers, and each only to those with its permission.
   `project_notified`.
 - Proposals are kept 90 days (`src/retention.js`).
 
+### Models (phase e)
+
+The registry (`ai_models`, migration 0032; `src/models.js`) lists the models Ask AI may use: Workers AI models on the
+AI binding, and external ones (Anthropic, OpenAI, Google) through Cloudflare AI Gateway on the same binding (`env.AI_GATEWAY`,
+default `default`; Unified Billing, no provider keys in PMS). External models are used only when a Platform
+Administrator has turned them on **and** the organisation allows data to leave Cloudflare (off for every
+organisation until phase f adds the setting).
+
+- `POST /api/assistant` also takes `model`: `auto` (the default), a slot (`fast`, `balanced`, `reasoning`, `long`),
+  or a model id from `GET /api/assistant/models`; and `compare: true` (the same question for a comparison: no write
+  tools). Auto picks the slot from the request (`src/data/models.js` `routeSlot`: a skill, the page, the question);
+  each slot has a chain of up to 3 models, and a model that fails or takes over 25 seconds hands over to the next
+  (a `step` event says so). The answer event gains `modelId`, `modelLabel`, `route: { pick, slot, reason }`,
+  `failed` (models that didn't answer) and `compare`. The activity entry records the pick, the slot, failed models
+  and the cost, when the model has prices.
+- `GET /api/assistant/models` → `{ picks: [{ id, label, hint }], models: [{ id, label, provider, onCloudflare,
+  strengths, context, costIn, costOut }], externalAllowed }`: the models this person may use. View-only links may
+  read it.
+- Platform Administrators (their own session): `GET /api/platform/ai/models` → `{ models, slots, providers }`;
+  `POST /api/platform/ai/models` `{ id, provider, model, label, strengths, context?, costIn?, costOut?, toolCalling?,
+  position?, enabled?, note? }` → `201` (a Workers AI id starts `@cf/`; an external one is `provider/model`);
+  `PATCH /api/platform/ai/models/:id` (any of those). Logged in the platform activity.
+
 ## Project lifecycle
 
 Each organisation has lifecycle templates (phases, stages and their gates); each project is on one version of one

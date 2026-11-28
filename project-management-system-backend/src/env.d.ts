@@ -42,7 +42,8 @@ interface Fetcher {
 /** Workers AI: runs a model on Cloudflare's network. */
 interface Ai {
   // A { response } object, or a ReadableStream of server-sent events when called with stream: true.
-  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+  // `gateway`: through Cloudflare AI Gateway, for an external provider's model (provider/model).
+  run(model: string, input: Record<string, unknown>, options?: { gateway?: { id: string } }): Promise<unknown>;
   // Documents (PDF, Office, HTML…) as Markdown, on Cloudflare (Ask AI reads uploads with it).
   toMarkdown?(files: { name: string; blob: Blob }[]): Promise<{ name: string; mimeType?: string; format: "markdown" | "error"; data?: string; error?: string; tokens?: number }[]>;
 }
@@ -61,6 +62,7 @@ interface Env {
   DATABASE?: "postgres" | "d1"; // must be "postgres"; "d1" is refused since multi-tenancy
   ASSETS: Fetcher;
   AI?: Ai; // Workers AI binding, for the assistant (Ask AI)
+  AI_GATEWAY?: string; // the AI Gateway for external models (src/models.js); "default" when not set
   BRANDING_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> }; // per-address limit on the public branding lookup
   MFA_KEY?: string; // encrypts two-step verification secrets; a Worker secret (.dev.vars locally)
   PUBLIC_URL?: string; // the system's address, for links in emails and Teams posts

@@ -4655,3 +4655,15 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
 .ask-action-buttons { display: flex; gap: 8px; }
 .ask-copy.ask-make { border-color: var(--cyan); color: var(--heading); }
 @media (max-width: 480px) { .ask-action dl { grid-template-columns: 1fr; } .ask-action dt { margin-top: 4px; } }
+/* Ask AI: the model picker, and two models' answers side by side. */
+.ask-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 22px 14px; }
+.ask-foot .ask-note { padding: 0; text-align: left; flex: 1 1 220px; }
+.ask-model, .ask-compare-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ask-model select, .ask-compare-pick select { padding: 3px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg, var(--card)); color: var(--text); font: inherit; font-weight: 500; }
+.ask-compare-pick { margin-top: 8px; margin-left: 8px; }
+.ask-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 13.5px; }
+.ask-compare > div { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.ask-a p.ask-compare-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--heading); margin-bottom: 6px; }
+.platform-chip { display: inline-flex; align-items: center; gap: 3px; margin: 0 8px 2px 0; font-size: 12px; white-space: nowrap; }
+.platform-wide + .platform-wide { margin-top: 32px; }
+.ask-compare:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
