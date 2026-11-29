@@ -14,6 +14,7 @@ import { formatDate, plural } from "../time";
 import { useHistoryTab } from "../history";
 import MfaSetup, { RecoveryCodes } from "./MfaSetup";
 import PasswordRules from "./PasswordRules";
+import AiMemorySettings from "./AiMemorySettings";
 import { PASSWORD_MIN, passwordProblem } from "../data/password";
 import { initials } from "../data/systems";
 import { PERMISSIONS, ROLE_LABEL } from "../data/roles";
@@ -54,6 +55,7 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
           // (When two-step is required but missing, PMS shows its setup screen instead of Settings.)
           alert: twoStep.app && recoveryCodesLeft < 3 ? "You're running low on recovery codes" : undefined,
         },
+        { key: "ai-memory", label: `${BRAND.assistantName} memory`, icon: Sparkles },
         { key: "phone", label: "Phone app", icon: Smartphone },
       ];
   const everyPage = [...pages, ...adminPages];
@@ -408,6 +410,7 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
           )}
 
           {shown === "phone" && <InstallSection />}
+          {shown === "ai-memory" && <AiMemorySettings prefs={prefs} setPref={setPref} />}
 
           {shown === "link" && viewOnly && (
             <Section icon={<Eye size={18} />} title="About this link" sub="You're browsing this workspace through a view-only link.">

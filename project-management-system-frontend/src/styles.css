@@ -4687,3 +4687,26 @@ p.ask-feedback { display: block; }
 .aiset-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 10px; }
 .aiset-caption { caption-side: top; text-align: left; font-weight: 700; color: var(--heading); padding: 0 0 6px; }
 @media (max-width: 900px) { .aiset-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Ask AI: saved conversations, and more to do with an answer. */
+.ask-head .ask-history { right: 100px; }
+.ask-clear.on { background: var(--tint-cyan); color: var(--heading); }
+.ask-threads ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ask-threads li { position: relative; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; }
+.ask-threads li.on { border-color: var(--cyan); }
+.ask-thread-open { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 0 110px 0 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ask-thread-open b { font-size: 14px; color: var(--heading); }
+.ask-thread-open .muted { font-size: 12px; }
+.ask-thread-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; }
+.ask-thread-tools button { padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.ask-thread-tools button:hover { color: var(--heading); background: var(--tint-cyan); }
+.ask-thread-share { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.ask-thread-people { display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 140px; overflow: auto; }
+.ask-threads-empty { font-size: 13.5px; }
+.ask-extras { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 6px; vertical-align: middle; }
+.ask-extras form { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.ask-extras input { padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg, var(--card)); color: var(--text); font: inherit; font-size: 12.5px; width: 190px; }
+.ask-head { padding-right: 150px; }
+.aimem-list { list-style: none; margin: 12px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.aimem-list li { display: flex; gap: 6px; align-items: center; }
+.aimem-list input, .aimem-add input { flex: 1; padding: 7px 10px; border: 1px solid var(--input-line, var(--border)); border-radius: 8px; background: var(--input-bg, var(--card)); color: var(--text); font: inherit; font-size: 13.5px; }
+.aimem-add { display: flex; gap: 6px; margin-bottom: 6px; }

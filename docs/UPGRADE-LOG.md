@@ -1624,3 +1624,21 @@ Screenshots: `docs/design/assistant/ai-settings-1440.png`, `ai-usage-*.png`, `ai
 - **Rate the answers:** thumbs up, or down with a reason, under every answer.
 - **Migration 0033** (`ai_settings`, `ai_runs`, `ai_feedback`). API: `docs/API.md`. Tests:
   `tests/governance.test.js` (frontend, 5; backend, 5). `npm test`: 477 passed (235 frontend, 242 backend).
+
+## Ask AI, phase (g): conversations that stay, memory, and the evaluation (2026-11-29)
+
+Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
+
+- **Your conversations are kept:** the clock button in Ask AI lists them (pinned first). Open one to read it again or
+  carry on; rename, pin, delete, or share it with people in the workspace (only those who can see everything it drew
+  on). Kept 180 days after the last message.
+- **Memory, if you want it:** Settings → Ask AI memory. Turn it on and Ask AI remembers how you work ("I report to the
+  steering committee on Mondays", "use bullet summaries"); say "remember that…" and confirm. Never passwords or other
+  people's details; turning it off forgets everything.
+- **More to do with an answer:** add it to a work item as a comment (confirmed on a card), or print it or save it as a
+  PDF.
+- **The evaluation:** 102 questions and tasks, sample data and a runner that compares the models, built and tested;
+  the comparison itself needs Workers AI on this machine (`docs/ai-evaluation.md`).
+- **Migration 0034** (`ai_threads`, `ai_messages`, `ai_memories`). API: `docs/API.md`. Tests:
+  `tests/threads.test.js` (backend, 4), `tests/evalCases.test.js` (backend, 4), `tests/evaluation.test.js`
+  (frontend, 7). `npm test`: 492 passed (242 frontend, 250 backend).

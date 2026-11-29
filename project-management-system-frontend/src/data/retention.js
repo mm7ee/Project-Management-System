@@ -50,7 +50,27 @@ export const API_USAGE_HOURS = 24;
  * @type {24}
  */
 export const SIGNIN_FAILURE_HOURS = 24;
+/**
+ * Ask AI conversations, after their last message (unless deleted sooner).
+ * @type {180}
+ */
+export const AI_THREAD_DAYS = 180;
+/**
+ * Ask AI usage records (who asked, which model, tokens, cost; never the question), for the budgets and the dashboard.
+ * @type {400}
+ */
+export const AI_RUN_DAYS = 400;
+/**
+ * Ask AI proposals (the changes it prepared), confirmed or not.
+ * @type {90}
+ */
+export const AI_ACTION_DAYS = 90;
 /** @type {RetentionRule[]} */ export const RETENTION = [
+  { what: "Ask AI conversations (your questions and its answers)", kept: `Until you delete them, or ${AI_THREAD_DAYS} days after the last message` },
+  { what: "Ask AI memories", kept: "Until you delete them or turn memory off" },
+  { what: "Ask AI usage records (who asked, which model, tokens, cost; never the question) and ratings", kept: `${AI_RUN_DAYS} days` },
+  { what: "Ask AI proposals (changes it prepared for you to confirm)", kept: `${AI_ACTION_DAYS} days` },
+  { what: "Ask AI's searchable text of documents", kept: "With the document" },
   { what: "Projects, features, documents, blockers and concept notes", kept: "For the life of the project, until someone with permission deletes it" },
   {
     what: "Work items, with their comments, attachments, links, time logs and status history",

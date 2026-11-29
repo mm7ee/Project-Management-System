@@ -14,6 +14,8 @@ import { ToolError, nameMap, projectHref, projectRef } from "./toolkit";
 import { WRITE_TOOLS } from "./actions";
 import { FALLBACK_MODEL, chooseModels, costOf, modelRunner, usableModels } from "./models";
 import { gate, recordRun } from "./governance";
+import { keysIn, memoriesOf, memoryOn, saveTurn, threadHistory } from "./threads";
+import { memoryRules } from "../../project-management-system-frontend/src/data/memory";
 /** @typedef {import("../../project-management-system-frontend/src/data/models").ModelEntry} ModelEntry */
 const WRITE_NAMES = new Set(WRITE_TOOLS.map((t) => t.name));
 import { newToken } from "./auth";
@@ -522,7 +524,7 @@ export async function pageContext(c, at) {
  * @param {ItemContext} c
  * @param {{ question: string; history: { q: string; a: string }[]; context: AssistantContext; skill?: import("../../project-management-system-frontend/src/data/skills").Skill | null }} input
  * @param {(event: Record<string, unknown>) => void} send
- * @param {{ ai: Ai; chain?: ModelEntry[]; page?: Awaited<ReturnType<typeof pageContext>>; noWrite?: boolean }} o
+ * @param {{ ai: Ai; chain?: ModelEntry[]; page?: Awaited<ReturnType<typeof pageContext>>; noWrite?: boolean; memoryOn?: boolean; memories?: string }} o
  *   `chain`: the models to try, in order (src/models.js chooseModels); `noWrite`: no write tools (a comparison)
  */
 export async function runAssistant(c, input, send, o) {
@@ -535,14 +537,15 @@ export async function runAssistant(c, input, send, o) {
   const deadline = started + RUN_MS;
   // A skill may narrow the tools; never widen them past what the person may use.
   const allowed = input.skill?.tools?.length ? new Set(input.skill.tools) : null;
-  const offered = TOOLS.filter((t) => t.available(c) && (!allowed || allowed.has(t.name)) && !(o.noWrite && WRITE_NAMES.has(t.name)));
+  // `remember` only for someone who has turned memory on.
+  const offered = TOOLS.filter((t) => t.available(c) && (!allowed || allowed.has(t.name)) && !(o.noWrite && WRITE_NAMES.has(t.name)) && (t.name !== "remember" || o.memoryOn));
   const byName = new Map(offered.map((t) => [t.name, t]));
   const page = o.page ?? (await pageContext(c, input.context));
   const context = page.text;
   const ws = await currentWorkspace(c.db).catch(() => ({ name: "" }));
   const org = /** @type {{ name: string } | null} */ (c.scope ? await c.db.prepare("SELECT name FROM organizations WHERE id = ?").bind(c.scope.orgId).first().catch(() => null) : null);
   /** @type {any[]} */ const messages = [
-    { role: "system", content: RULES({ org: org?.name ?? "the organisation", workspace: ws.name, me: c.me, today: c.now.slice(0, 10), context, skill: input.skill?.instructions }) },
+    { role: "system", content: RULES({ org: org?.name ?? "the organisation", workspace: ws.name, me: c.me, today: c.now.slice(0, 10), context, skill: input.skill?.instructions }) + (o.memories ? `\n${o.memories}` : "") },
     ...input.history.slice(-4).flatMap((h) => [
       { role: "user", content: stripSecrets(h.q).slice(0, MAX_QUESTION_CHARS) },
       { role: "assistant", content: stripSecrets(h.a).slice(0, 3000) },
@@ -561,6 +564,7 @@ export async function runAssistant(c, input, send, o) {
   // What lookups returned (and the page, and the question): the only ids a write tool may name.
   let seenText = `${input.question}\n${context}`.toUpperCase();
   const seen = (/** @type {string} */ id) => seenText.includes(String(id).toUpperCase());
+  /** @type {Set<string>} */ const touched = new Set();
   let calls = 0;
   let answer = "";
   const usage = { input: 0, output: 0 };
@@ -635,7 +639,11 @@ export async function runAssistant(c, input, send, o) {
       }
       const text = stripSecrets(JSON.stringify(result)).slice(0, TOOL_RESULT_CHARS);
       // A proposal's own result isn't a lookup: its ids don't count as seen.
-      if (!WRITE_NAMES.has(w.name)) seenText += `\n${JSON.stringify(result).toUpperCase()}`;
+      if (!WRITE_NAMES.has(w.name)) {
+        seenText += `\n${JSON.stringify(result).toUpperCase()}`;
+        // The work items this answer drew on: sharing the conversation checks them (src/threads.js).
+        for (const k of keysIn(JSON.stringify(result))) touched.add(k);
+      }
       evidence += `\n${text}`;
       messages.push({ role: "tool", tool_call_id: w.id, name: w.name, content: fence(text, nonce) });
     }
@@ -652,7 +660,7 @@ export async function runAssistant(c, input, send, o) {
   // A table's own document is always among the sources shown, even if the answer doesn't cite it.
   const shown = sources.filter((s) => cited.used.includes(s.id) || withTable.has(s.id));
   const m = chain[at];
-  return { text: cited.text, sources: shown, allSources: sources, tables, actions, unverified, model: m.model, modelId: m.id, modelLabel: m.label, failed, cost: costOf(m, usage), tools: used, calls, ms, usage };
+  return { text: cited.text, touched: [...touched], sources: shown, allSources: sources, tables, actions, unverified, model: m.model, modelId: m.id, modelLabel: m.label, failed, cost: costOf(m, usage), tools: used, calls, ms, usage };
 }
 
 /**
@@ -666,7 +674,7 @@ export async function assistantApi(c, path, method) {
   if (method !== "POST") throw new HttpError(405, "Method not allowed");
   const ai = /** @type {Env | undefined} */ (c.env)?.AI;
   if (!ai) throw new HttpError(503, `${BRAND.assistantName} isn't switched on for this server`, "assistant_off");
-  const b = /** @type {{ question?: unknown; history?: unknown; context?: any; skill?: unknown; model?: unknown; compare?: unknown }} */ (await body(c.req));
+  const b = /** @type {{ question?: unknown; history?: unknown; context?: any; skill?: unknown; model?: unknown; compare?: unknown; threadId?: unknown }} */ (await body(c.req));
   const str = (/** @type {unknown} */ v, /** @type {number} */ n) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
   /** @type {AssistantContext} */ const context = { projectId: str(b.context?.projectId, 64), section: str(b.context?.section, 20), itemKey: str(b.context?.itemKey, 20)?.toUpperCase(), document: str(b.context?.document, 40), page: str(b.context?.page, 30) };
   // A skill: its prompt (filled with what's open) is the question, unless the person typed one.
@@ -679,7 +687,13 @@ export async function assistantApi(c, path, method) {
   // The organisation's rules (src/governance.js): Ask AI on, the rate limit (counted in ai_runs, so it holds
   // whichever Worker answers), this month's budgets.
   const { warn } = await gate(c);
-  const history = (Array.isArray(b.history) ? b.history : []).filter((h) => h && typeof h.q === "string" && typeof h.a === "string").slice(-4);
+  // A saved conversation of the person's own continues from what was saved; otherwise what the browser sends.
+  const saved = typeof b.threadId === "string" && /^[a-f0-9]{16}$/.test(b.threadId) ? await threadHistory(c, b.threadId) : null;
+  const threadId = saved ? /** @type {string} */ (b.threadId) : newToken().slice(0, 16);
+  const history = saved ?? (Array.isArray(b.history) ? b.history : []).filter((h) => h && typeof h.q === "string" && typeof h.a === "string").slice(-4);
+  // Memory, when the person has turned it on.
+  const remembering = await memoryOn(c);
+  const memories = remembering ? memoryRules(c.me.name, (await memoriesOf(c)).map((x) => x.text)) : "";
   // Which models: the person's pick (Auto, a slot or a model), among those they may use.
   const allowedModels = await usableModels(c);
   if (!allowedModels.length) throw new HttpError(403, `Your organisation hasn't opened any ${BRAND.assistantName} model to your role`, "no_model");
@@ -695,8 +709,16 @@ export async function assistantApi(c, path, method) {
     let outcome = "answered";
     /** @type {any} */ let r = null;
     try {
-      r = await runAssistant(c, { question, history, context, skill }, send, { ai: modelRunner(/** @type {Env} */ (c.env)), page, chain: route.chain, noWrite: compare });
-      send({ type: "answer", runId, ...(warn ? { budget: warn } : {}), text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, model: r.model, modelId: r.modelId, modelLabel: r.modelLabel, route: { pick: route.pick, slot: route.slot, reason: route.reason }, ...(r.failed.length ? { failed: r.failed } : {}), tools: r.tools, ms: r.ms, ...(skill ? { skill: skill.label } : {}), ...(compare ? { compare: true } : {}) });
+      r = await runAssistant(c, { question, history, context, skill }, send, { ai: modelRunner(/** @type {Env} */ (c.env)), page, chain: route.chain, noWrite: compare, memoryOn: remembering, memories });
+      // Saved before it's sent, so the thread is there when the panel asks for it (comparisons aren't saved).
+      const answer = { text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, modelLabel: r.modelLabel, route: { pick: route.pick, slot: route.slot, reason: route.reason }, tools: r.tools, ms: r.ms };
+      const kept = compare
+        ? null
+        : await saveTurn(c, { threadId, create: !saved, question, answer, touched: r.touched, runId, context: { ...context }, skill: skill?.label ?? null }).catch((e) => {
+            console.error("saving the conversation failed", e);
+            return null;
+          });
+      send({ type: "answer", runId, ...(kept ? { threadId: kept } : {}), ...(warn ? { budget: warn } : {}), text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, model: r.model, modelId: r.modelId, modelLabel: r.modelLabel, route: { pick: route.pick, slot: route.slot, reason: route.reason }, ...(r.failed.length ? { failed: r.failed } : {}), tools: r.tools, ms: r.ms, ...(r.cost !== null ? { cost: r.cost } : {}), ...(skill ? { skill: skill.label } : {}), ...(compare ? { compare: true } : {}) });
     } catch (e) {
       outcome = e instanceof HttpError && e.status === 504 ? "timed_out" : "failed";
       console.error("assistant failed", e);

@@ -509,6 +509,33 @@ An organisation's control over Ask AI (`src/governance.js`, migration 0033), for
   replaces it).
 - Tokens counted are the answering model's; extraction and document reading aren't counted yet.
 
+### Conversations and memory (phase g)
+
+Conversations (`src/threads.js`, migration 0034), a person's own in each workspace, not for view-only links:
+
+- Every answer is saved: `POST /api/assistant` without `threadId` starts a conversation (titled with the question or
+  skill); with the person's own `threadId` it continues it, and the model is given the saved turns (the browser's
+  `history` is then ignored). The answer event carries `threadId`. Comparisons aren't saved.
+- `GET /api/assistant/threads` → `{ threads: [{ id, title, pinned, updatedAt, own, sharedWith? | owner? }] }`: one's
+  own (pinned first) and those shared with one. `GET /api/assistant/threads/:id` → `{ id, title, pinned, own, owner?,
+  context, messages: [{ role, content, sources?, tables?, actions?, unverified?, modelLabel?, route?, runId?, at }] }`.
+- `PATCH /api/assistant/threads/:id { title?, pinned? }` and `DELETE` (the owner; shared readers `403`).
+- `POST /api/assistant/threads/:id/share { with: [userId] }` (`[]` stops sharing): workspace members only (`400`), and
+  only those who can see every work item the answers drew on (`409 share_refused`, naming who). Someone it's shared
+  with opens it only while that's still so (`403 thread_hidden`). Logged as `assistant_thread_shared`.
+- Kept for 180 days after the last message (`src/data/retention.js`).
+
+Memory, the person's own across the organisation, off until they turn it on (`aiMemory: "on"` in
+`PUT /api/me/prefs`; turning it off deletes it):
+
+- `GET /api/me/ai-memory` → `{ on, memories: [{ id, text, updatedAt }] }`; `POST { text }` (memory on, or
+  `409 memory_off`; up to 30, 300 characters), `PATCH /:id { text }`, `DELETE /:id`. Passwords, keys, email addresses
+  and phone numbers are refused (`400 memory_refused`).
+- What's remembered is given to the model as the person's preferences, within its rules. With memory on, the
+  assistant has a `remember` tool: a proposal, saved only when confirmed.
+- `POST /api/assistant/actions` also takes `add_comment` (an answer added to a work item as a comment, confirmed on a
+  card).
+
 ## Project lifecycle
 
 Each organisation has lifecycle templates (phases, stages and their gates); each project is on one version of one

@@ -323,6 +323,10 @@ export function describe(e, users, systems) {
       const what = { modelsOff: "models", roleModels: "who may use which model", orgTokens: "budgets", orgCost: "budgets", userTokens: "budgets", userCost: "budgets", rateLimit: "the rate limit", rateMinutes: "the rate limit" };
       return `Changed ${BRAND.assistantName}'s ${[...new Set(changed.map((k) => /** @type {Record<string, string>} */ (what)[k] ?? k))].join(", ") || "settings"}`;
     }
+    case "assistant_thread_shared": {
+      const people = /** @type {string[]} */ (Array.isArray(d.with) ? d.with : []);
+      return people.length ? `Shared the ${BRAND.assistantName} conversation "${str(d.title)}" with ${people.join(", ")}` : `Stopped sharing the ${BRAND.assistantName} conversation "${str(d.title)}"`;
+    }
     case "project_notified":
       return `Notified the people on ${name}: "${str(d.title)}" (${str(d.people)} ${Number(d.people) === 1 ? "person" : "people"})`;
     case "documents_indexed":

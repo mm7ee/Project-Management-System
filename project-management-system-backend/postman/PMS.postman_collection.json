@@ -12905,6 +12905,118 @@
           }
         },
         {
+          "name": "Assistant conversations: mine and those shared with me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"a list of threads\", () => { const t = pm.response.json().threads; pm.expect(t).to.be.an(\"array\"); if (t.length) pm.expect(t[0]).to.have.keys([\"id\", \"title\", \"pinned\", \"updatedAt\", \"own\", ...(t[0].own ? [\"sharedWith\"] : [\"owner\"])]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "omni_session={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assistant/threads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assistant",
+                "threads"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Assistant memory: what it remembers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"on or off, and the notes\", () => { const d = pm.response.json(); pm.expect(d.on).to.be.a(\"boolean\"); pm.expect(d.memories).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "omni_session={{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/ai-memory",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "ai-memory"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Assistant memory: a password is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 memory_refused, or 409 memory_off while memory is off\", () => { pm.expect([400, 409]).to.include(pm.response.code); pm.expect([\"memory_refused\", \"memory_off\"]).to.include(pm.response.json().code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "omni_session={{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\":\"My password is hunter2hunter\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/ai-memory",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "ai-memory"
+              ]
+            }
+          }
+        },
+        {
           "name": "Overview: the summary",
           "event": [
             {

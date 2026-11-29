@@ -4,7 +4,7 @@
 /** @import { User } from '../data/roles' */
 import { BRAND } from "../data/brand";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, Plus, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, History, MessageSquarePlus, Plus, Printer, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X, Zap } from "lucide-react";
 import { tableToProposal } from "../data/actions";
 import { ApiError, api, shareToken } from "../data/api";
 import { isLate, isOpen } from "../data/features";
@@ -13,6 +13,75 @@ import { toCsv } from "../data/extraction";
 import { CONTEXT_LABELS } from "../data/skills";
 /** @type {Record<string, string>} */
 const SKILL_HEADINGS = { ...CONTEXT_LABELS, document: "For this project's documents", project: "For this project", item: "For this work item", request: "For this request" };
+/**
+ * More to do with an answer: add it to a work item as a comment (proposed, then confirmed on a card), or print it
+ * (Save as PDF from the print dialog).
+ * @param {{ turn: Turn }} props
+ */
+function AnswerExtras({ turn }) {
+  const [asking, setAsking] = useState(false);
+  const [key, setKey] = useState("");
+  const [card, setCard] = useState(/** @type {import("../data/actions").ActionCard | null} */ (null));
+  const [error, setError] = useState("");
+  const text = String(turn.a ?? "").replace(/\s?\[S\d+\]/g, "");
+  const print = () => {
+    const w = window.open("", "_blank", "noopener,width=800,height=900");
+    if (!w) return setError("Allow pop-ups to print the answer");
+    const esc = (/** @type {string} */ x) => x.replace(/[&<>"]/g, (ch) => /** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+    const body = esc(text)
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .split(/\n{2,}/)
+      .map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)
+      .join("");
+    const sources = (turn.sources ?? []).map((s, i) => `<li>${i + 1}. ${esc(s.label)}</li>`).join("");
+    w.document.write(
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(BRAND.assistantName)} answer</title><style>body{font:15px/1.55 system-ui,sans-serif;color:#111;max-width:680px;margin:32px auto;padding:0 16px}h1{font-size:18px}.q{color:#444;font-style:italic}ol{list-style:none;padding:0;color:#555;font-size:13px}small{color:#777}</style></head><body><h1>${esc(BRAND.assistantName)}</h1><p class="q">${esc(turn.q)}</p>${body}${sources ? `<h2 style="font-size:14px">Sources</h2><ol>${sources}</ol>` : ""}<small>${esc(turn.meta?.model ?? "")} · ${new Date().toLocaleString("en-GB")} · AI answers can be wrong: check before acting on them.</small></body></html>`,
+    );
+    w.document.close();
+    w.focus();
+    w.print();
+  };
+  return (
+    <>
+      {!card && (
+        <span className="ask-extras">
+          {asking ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setError("");
+                try {
+                  setCard(/** @type {import("../data/actions").ActionCard} */ (await api("/assistant/actions", "POST", { tool: "add_comment", args: { key: key.trim().toUpperCase(), text: text.slice(0, 5000) } })));
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "That didn't work");
+                }
+              }}
+            >
+              <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="Work item key, e.g. WCC-23" aria-label="Work item key" autoFocus pattern="[A-Za-z]{2,10}-\d{1,7}" required />
+              <button type="submit" className="ask-copy">
+                Prepare
+              </button>
+              <button type="button" className="ask-copy" onClick={() => setAsking(false)}>
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <>
+              <button type="button" className="ask-copy" onClick={() => setAsking(true)}>
+                <MessageSquarePlus size={13} /> Add as a comment
+              </button>
+              <button type="button" className="ask-copy" onClick={print}>
+                <Printer size={13} /> Print or save as PDF
+              </button>
+            </>
+          )}
+        </span>
+      )}
+      {error && <p className="ask-action-warn">{error}</p>}
+      {card && <ActionCardView card={card} />}
+    </>
+  );
+}
 /** Why an answer wasn't good: kept with the rating, for the dashboard and the evaluation. */
 const FEEDBACK_REASONS = ["Wrong or made up", "Missed something", "Not what I asked", "Too slow", "Other"];
 /**
@@ -253,6 +322,7 @@ function AnswerTableView({ table, canWrite }) {
   );
 }
 import AskToPql from "./AskToPql";
+import AskThreads from "./AskThreads";
 /** Source links the app can open (a project and its tabs, a chat, reports). */
 /** Where the panel remembers the model picked (this browser only). */
 const MODEL_STORE = "pms:ask-model";
@@ -335,6 +405,52 @@ const escapeRe =
  */
 export default function AskPanel({ open, onClose, systems, users, features, me, developer, onOpenProject, onSearch, context }) {
   const [turns, setTurns] = useState(/** @type {Turn[] | (() => Turn[])} */ ([]));
+  // The saved conversation the next question continues (src/threads.js); a shared one is read only.
+  const [threadId, setThreadId] = useState(/** @type {string | null} */ (null));
+  const [sharedBy, setSharedBy] = useState("");
+  const [showThreads, setShowThreads] = useState(false);
+  /** Opens a saved conversation: its turns, as they were answered. @param {string} id */
+  const openThread = async (id) => {
+    try {
+      const t = /** @type {{ own: boolean; messages: any[] }} */ (await api(`/assistant/threads/${id}`));
+      const owner = /** @type {any} */ (t).owner;
+      /** @type {Turn[]} */ const next = [];
+      for (const m of t.messages) {
+        if (m.role === "user") next.push({ q: m.content });
+        else if (next.length) {
+          const last = next[next.length - 1];
+          Object.assign(last, {
+            a: m.content,
+            sources: m.sources ?? [],
+            tables: m.tables ?? [],
+            unverified: m.unverified ?? [],
+            meta: { model: m.modelLabel ?? "", tools: Number(m.tools ?? 0), ms: Number(m.ms ?? 0), route: m.route },
+            ...(m.runId && t.own ? { runId: m.runId } : {}),
+            ...(m.skill ? { skill: m.skill } : {}),
+          });
+        }
+      }
+      // Proposals come back as their cards, in the state they're in now (one's own only).
+      if (t.own) {
+        await Promise.all(
+          t.messages.map(async (m, idx) => {
+            const ids = /** @type {{ id: string }[]} */ (m.actions ?? []).map((a) => a.id);
+            if (!ids.length) return;
+            const cards = await Promise.all(ids.map((x) => api(`/assistant/actions/${x}`).catch(() => null)));
+            const turn = next[t.messages.slice(0, idx + 1).filter((x) => x.role === "user").length - 1];
+            if (turn) turn.actions = /** @type {any[]} */ (cards.filter(Boolean));
+          }),
+        );
+      }
+      setTurns(next);
+      setThreadId(t.own ? id : null);
+      setSharedBy(t.own ? "" : String(owner ?? "someone"));
+      setShowThreads(false);
+    } catch (e) {
+      setTurns([{ q: "", error: e instanceof Error ? e.message : "Couldn't open that conversation" }]);
+      setShowThreads(false);
+    }
+  };
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
@@ -482,7 +598,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
     try {
       // The assistant looks things up with tools, as the person asking, and cites what it found.
       // A skill sends only its id: the server builds its question and decides its tools.
-      const res = await post("/api/assistant", { ...(skill ? { skill: skill.id } : { question: q }), history, context, model: picked });
+      const res = await post("/api/assistant", { ...(skill ? { skill: skill.id } : { question: q }), history, context, model: picked, ...(threadId ? { threadId } : {}) });
       let answered = false;
       // An older server (404) or the assistant off (503): the snapshot answer below says why, or answers.
       if (res.ok && res.body) {
@@ -491,6 +607,11 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
           if (event.type === "answer") {
             answered = true;
             patch(() => answerOf(event));
+            // The conversation is saved: the next question continues it.
+            if (event.threadId) {
+              setThreadId(String(event.threadId));
+              setSharedBy("");
+            }
           }
         });
       } else if (![404, 405, 503].includes(res.status)) throw await failure(res);
@@ -626,8 +747,23 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
             <h2>{BRAND.assistantName}</h2>
             <p>{developer ? "Your work assistant: priorities, drafts, task breakdowns and tech help." : "Plain-English answers from the live project data."}</p>
           </div>
+          {!shareToken && (
+            <button className={`ask-clear ask-history${showThreads ? " on" : ""}`} onClick={() => setShowThreads(!showThreads)} title="Your conversations" aria-label="Your conversations" aria-pressed={showThreads}>
+              <History size={16} />
+            </button>
+          )}
           {turns.length > 0 && (
-            <button className="ask-clear" onClick={() => setTurns([])} title="Start a new conversation" aria-label="Start a new conversation">
+            <button
+              className="ask-clear"
+              onClick={() => {
+                setTurns([]);
+                setThreadId(null);
+                setSharedBy("");
+                setShowThreads(false);
+              }}
+              title="Start a new conversation"
+              aria-label="Start a new conversation"
+            >
               <RotateCcw size={16} />
             </button>
           )}
@@ -637,7 +773,26 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
         </header>
 
         <div className="ask-body">
-          {turns.length === 0 && (
+          {showThreads && (
+            <AskThreads
+              users={users}
+              me={me}
+              current={threadId}
+              onOpen={openThread}
+              onDeleted={(id) => {
+                if (id === threadId) {
+                  setTurns([]);
+                  setThreadId(null);
+                }
+              }}
+            />
+          )}
+          {!showThreads && sharedBy && (
+            <p className="ask-action-warn">
+              <Users size={13} /> Shared with you by {sharedBy}. Your questions start a conversation of your own.
+            </p>
+          )}
+          {!showThreads && turns.length === 0 && (
             <div className="ask-empty">
               {skills.length > 0 ? (
                 // Skills for where the person is: the first context's first (a project, a document, an item…).
@@ -670,7 +825,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
               )}
             </div>
           )}
-          {turns.map((t, i) => (
+          {!showThreads && turns.map((t, i) => (
             <div key={i} className="ask-turn">
               <div className="ask-q">
                 {t.skill && (
@@ -767,6 +922,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
                   )}
                   {t.runId && !shareToken && (!busy || i < turns.length - 1) && <Feedback runId={t.runId} />}
                   {(!busy || i < turns.length - 1) && <CopyAnswer text={t.a.replace(/\s?\[S\d+\]/g, "")} />}
+                  {(!busy || i < turns.length - 1) && !shareToken && <AnswerExtras turn={t} />}
                   {onSearch && !shareToken && (!busy || i < turns.length - 1) && <AskToPql question={t.q} onSearch={onSearch} />}
                 </div>
               )}

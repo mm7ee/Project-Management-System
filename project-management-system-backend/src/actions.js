@@ -23,6 +23,7 @@ import { runQuery } from "./search";
 import { KITS } from "../../project-management-system-frontend/src/data/documentKits";
 import { ACTION_TTL_MS, MAX_BULK, WORK_PRIORITIES, WORK_TYPES, fillPlaceholders } from "../../project-management-system-frontend/src/data/actions";
 import { validateArgs } from "../../project-management-system-frontend/src/data/assistant";
+import { memoryProblem } from "../../project-management-system-frontend/src/data/memory";
 
 const DATE = "^\\d{4}-\\d{2}-\\d{2}$";
 const KEY = "^[A-Za-z]{2,10}-\\d{1,7}$";
@@ -474,10 +475,23 @@ export const WRITE_TOOLS = [
       );
     },
   },
+  {
+    name: "remember",
+    description: "Propose remembering a preference about how the person works, in their words (e.g. \"I report to the steering committee on Mondays\", \"Use bullet summaries\"). Only when they ask you to remember something. Never passwords, keys, or other people's contact details. The person confirms on a card.",
+    schema: { type: "object", properties: { text: { type: "string", maxLength: 300 } }, required: ["text"] },
+    label: () => "Preparing something to remember",
+    // Offered only when the person has turned memory on (src/assistant.js checks).
+    available: (c) => !c.guest,
+    run: async (c, a) => {
+      const why = memoryProblem(String(a.text));
+      if (why) throw new ToolError(why);
+      return proposed(await propose(c, { tool: "remember", title: "Remember this about how you work", preview: { fields: [["Remember", String(a.text)]], warnings: ["You can see, change or delete what Ask AI remembers in Settings → Ask AI memory."] }, requests: [{ method: "POST", path: "/api/me/ai-memory", body: { text: a.text }, label: "Remember it" }] }));
+    },
+  },
 ];
 
-/** Proposals the panel may make itself (from an extracted table). */
-const FROM_PANEL = new Set(["create_work_items", "create_risks"]);
+/** Proposals the panel may make itself: from an extracted table, and an answer added as a comment. */
+const FROM_PANEL = new Set(["create_work_items", "create_risks", "add_comment"]);
 
 /** A stored proposal as its card. @param {any} r @param {Partial<ActionCard>} [over] @returns {ActionCard} */
 const cardOf = (r, over = {}) => ({ id: r.id, tool: r.tool, title: r.title, preview: JSON.parse(r.preview), status: r.status, expiresAt: r.expires_at, ...(r.result ? { results: JSON.parse(r.result) } : {}), ...over });
@@ -502,7 +516,7 @@ export async function actionsApi(c, path, method) {
     const v = validateArgs(tool.schema, /** @type {Record<string, unknown>} */ (b.args && typeof b.args === "object" ? b.args : {}));
     if (!v.ok) throw new HttpError(400, v.error);
     try {
-      const card = tool.name === "create_risks" ? await createRisks(c, {}, v.value) : await createItems(c, {}, v.value);
+      const card = tool.name === "create_risks" ? await createRisks(c, {}, v.value) : tool.name === "add_comment" ? (await tool.run(c, v.value, {})).action : await createItems(c, {}, v.value);
       return json(card, 201);
     } catch (e) {
       if (e instanceof ToolError) throw new HttpError(400, e.message);

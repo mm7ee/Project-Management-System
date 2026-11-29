@@ -62,6 +62,7 @@ import { skillsApi } from "./skills";
 import { actionsApi } from "./actions";
 import { assistantModelsApi } from "./models";
 import { aiSwitchedOff, governanceApi, switchedOffError } from "./governance";
+import { threadsApi } from "./threads";
 import { afterSignoff, askLifecycleLines, lifecycleApi, runLifecycleClock, startLifecycle } from "./lifecycle";
 import { projectDocsApi } from "./projectDocs";
 import { overviewApi } from "./overview";
@@ -1387,7 +1388,8 @@ async function api(req, env, path, ctx) {
     (await skillsApi(itemCtx, path, method)) ??
     (await actionsApi(itemCtx, path, method)) ??
     (await assistantModelsApi(itemCtx, path, method)) ??
-    (await governanceApi(itemCtx, path, method));
+    (await governanceApi(itemCtx, path, method)) ??
+    (await threadsApi(itemCtx, path, method));
   if (itemsResponse) return itemsResponse;
   /**
    * After a project changes workspace: it takes the new workspace's workflow, unless some of its work
@@ -2403,6 +2405,8 @@ async function api(req, env, path, ctx) {
   if (path === "/api/me/prefs" && method === "PUT") {
     const prefs = cleanPrefs(await /** @type {Promise<unknown>} */ (/** @type {unknown} */ (body(req))), START_KEYS);
     await db.prepare("UPDATE users SET prefs = ? WHERE id = ?").bind(JSON.stringify(prefs), me.id).run();
+    // Turning Ask AI memory off forgets what it remembered.
+    if (prefs.aiMemory === "off") await db.prepare("DELETE FROM ai_memories WHERE user_id = ?").bind(me.id).run();
     return json(prefs);
   }
   // Everyone may keep their own contact details current (they feed the lead contact buttons).

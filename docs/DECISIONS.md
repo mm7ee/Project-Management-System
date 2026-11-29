@@ -1534,3 +1534,26 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   phase (g).
 - **Not counted yet:** the extraction model's tokens and document reading (embeddings, conversion): phase (g) brings
   them into `ai_runs`.
+
+## Ask AI, phase (g): conversations, memory and the evaluation (2026-11-29)
+
+- **Conversations are kept on the server** (`ai_threads`, `ai_messages`, migration 0034), one's own per workspace,
+  for 180 days after the last message. Continuing one reads its turns back on the server, so the model never takes
+  history from the browser for a saved conversation.
+- **Sharing follows access, not trust:** each answer records the work items its lookups returned (`touched`); a
+  conversation can be shared only with workspace members who can see all of them, and is checked again whenever a
+  recipient opens it (an item restricted later hides it). A shared conversation is read only: a recipient's questions
+  start their own.
+- **The visibility rule can't simply be negated:** it picks what someone can see, and an item with no assignee makes
+  part of it NULL, so `NOT (rule)` let a hidden item through in the sharing check. "Can't see" is
+  `NOT COALESCE(rule, FALSE)`. The test caught it.
+- **Memory is opt-in and the person's own** (`ai_memories`, across the organisation): off by default, editable,
+  forgotten when turned off. Notes are refused when they hold passwords, keys, email addresses or phone numbers. The
+  model reads them as preferences within its rules, and can only propose a new one (`remember`, confirmed on a card).
+- **An answer can become a comment** (proposed and confirmed like any change) **or a PDF** (printed from a plain page
+  of its own: no app chrome, the question, the answer, its sources, the model and the date).
+- **The evaluation is built but hasn't been run against real models:** 102 cases (`tests/eval/cases.json`) in the
+  plan's ten categories, sample data (`scripts/demo-assistant.mjs`), a runner (`scripts/ai-eval.mjs`) that scores
+  each model and suggests what each Auto slot should lead with, and the scoring's own tests. Running it needs Workers
+  AI from this machine (`npx wrangler login`); running it against live would put its data in the live database, so it
+  waits for that. `docs/ai-evaluation.md` says so until it's run.

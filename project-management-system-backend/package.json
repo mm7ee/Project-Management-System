@@ -17,7 +17,9 @@
     "demo:seed": "node scripts/demo-data.mjs seed > demo-data.sql && node scripts/db.mjs exec main demo-data.sql",
     "demo:remove": "node scripts/demo-data.mjs remove > demo-data.sql && node scripts/db.mjs exec main demo-data.sql",
     "demo:org": "vite-node scripts/demo-org-cli.mjs --",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ai:demo": "node scripts/demo-assistant.mjs",
+    "ai:eval": "node scripts/ai-eval.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.14.0",

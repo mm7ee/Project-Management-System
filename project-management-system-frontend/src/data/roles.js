@@ -106,7 +106,7 @@ export const assignable = (role) => role !== "viewer" && role !== "reader";
 export function isAssigned(user, system) {
   return system.lead === user.id || !!user.projectIds?.includes(system.id);
 }
-/** @type {Prefs} */ export const DEFAULT_PREFS = { theme: "light", motion: "full", density: "comfortable", start: "DASHBOARD", projectsView: "grid", glass: "2", emailAlerts: "on", emailSummaries: "on" };
+/** @type {Prefs} */ export const DEFAULT_PREFS = { theme: "light", motion: "full", density: "comfortable", start: "DASHBOARD", projectsView: "grid", glass: "2", emailAlerts: "on", emailSummaries: "on", aiMemory: "off" };
 /** @type {{ [K in Exclude<keyof Prefs, keyof PagePrefs>]: readonly string[] | null }} */ const PREF_CHOICES = {
   theme: ["light", "futuristic", "system"],
   motion: ["full", "reduced"],
@@ -116,6 +116,7 @@ export function isAssigned(user, system) {
   glass: ["1", "2", "3", "4", "5"],
   emailAlerts: ["on", "off"],
   emailSummaries: ["on", "off"],
+  aiMemory: ["off", "on"],
 };
 /**
  * Keeps only known keys with allowed values; anything else falls back to the default.
@@ -211,6 +212,7 @@ export const START_KEYS = /** @type {const} */ (["DASHBOARD", "ALL", "MINE", "BL
  * @property {"1" | "2" | "3" | "4" | "5"} glass
  * @property {"on" | "off"} emailAlerts
  * @property {"on" | "off"} emailSummaries
+ * @property {"on" | "off"} aiMemory  Ask AI may remember preferences (Settings → Ask AI memory)
  * @property {PagePrefs["workViews"]} [workViews] Saved views on projects' Work tabs.
  * @property {PagePrefs["workFilters"]} [workFilters] The filters last chosen on each project's Work tab.
  * @property {PagePrefs["lastTabs"]} [lastTabs] The tab last open on each project.

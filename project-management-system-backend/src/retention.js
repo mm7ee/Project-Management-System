@@ -1,6 +1,6 @@
 // The clean-up that enforces the retention policy in src/data/retention.ts. Runs each weekday morning
 // with the daily-digest cron; deletes are by date, so a missed run just catches up the next time.
-import { API_USAGE_HOURS, AUDIT_DAYS, AUTOMATION_RUN_DAYS, EXPIRED_TOKEN_DAYS, MFA_HELP_DAYS, NOTIFICATION_DAYS, SHARE_LINK_DAYS, SIGNIN_FAILURE_HOURS, WEBHOOK_DELIVERY_DAYS } from "../../project-management-system-frontend/src/data/retention";
+import { AI_ACTION_DAYS, AI_RUN_DAYS, AI_THREAD_DAYS, API_USAGE_HOURS, AUDIT_DAYS, AUTOMATION_RUN_DAYS, EXPIRED_TOKEN_DAYS, MFA_HELP_DAYS, NOTIFICATION_DAYS, SHARE_LINK_DAYS, SIGNIN_FAILURE_HOURS, WEBHOOK_DELIVERY_DAYS } from "../../project-management-system-frontend/src/data/retention";
 import { RESET_KEEP_HOURS } from "../../project-management-system-frontend/src/data/passwordReset";
 const DAY = 86_400_000;
 /**
@@ -37,7 +37,11 @@ export async function purgeExpired(db, now = Date.now()) {
     // Chat files uploaded but never sent (the composer was closed): gone after a day. Chunks follow by cascade.
     ["chat_files (never sent)", db.prepare("DELETE FROM chat_files WHERE message_id IS NULL AND uploaded_at < ?").bind(before(1))],
     // Ask AI's proposals: after 90 days (what was confirmed is in the records it made and in the activity log).
-    ["ai_actions", db.prepare("DELETE FROM ai_actions WHERE created_at < ?").bind(before(90))],
+    ["ai_actions", db.prepare("DELETE FROM ai_actions WHERE created_at < ?").bind(before(AI_ACTION_DAYS))],
+    // Ask AI conversations untouched for 180 days (their messages go with them), and usage records after 400 days
+    // (their ratings go with them).
+    ["ai_threads", db.prepare("DELETE FROM ai_threads WHERE updated_at < ?").bind(before(AI_THREAD_DAYS))],
+    ["ai_runs", db.prepare("DELETE FROM ai_runs WHERE at < ?").bind(before(AI_RUN_DAYS))],
   ];
   const results = await db.batch(steps.map(([, s]) => s));
   return Object.fromEntries(steps.map(([name], i) => [name, results[i].meta.changes ?? 0]));
