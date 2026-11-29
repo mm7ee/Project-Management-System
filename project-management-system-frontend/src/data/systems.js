@@ -92,3 +92,12 @@ export function initials(name) {
  * @property {Pcn} [pcn]
  * @property {string} [pcnBy]
  */
+/**
+ * A project's address as typed, made a link: empty stays empty (it's optional), and one without a scheme
+ * ("192.168.198.160:8087", "pms.example.com") gets http:// so it opens.
+ * @param {string} raw
+ */
+export const withScheme = (raw) => {
+  const v = raw.trim();
+  return !v || /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `http://${v}`;
+};

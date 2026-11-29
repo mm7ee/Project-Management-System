@@ -10,6 +10,8 @@ import DeveloperPicker from "./DeveloperPicker";
 import { emptyPcn, pcnMissing } from "../data/pcn";
 import { PcnForm } from "./Pcn";
 import { KEY_PATTERN, suggestKey } from "../data/workitems";
+import { withScheme } from "../data/systems";
+
 /**
  * @returns {string}
  */
@@ -230,7 +232,7 @@ export default function AddSystemModal({ workspaces, initialWorkspace = "", user
             name: name.trim(),
             ...(key ? { key } : {}),
             description: description.trim(),
-            url: url.trim(),
+            url: withScheme(url),
             ...(workspace ? { workspace } : {}),
             ...(lead ? { lead } : {}),
             developers,
@@ -372,8 +374,11 @@ export default function AddSystemModal({ workspaces, initialWorkspace = "", user
 
         <div className="field-row">
           <label className="field">
-            <span>Address (URL)</span>
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://192.168.198.160:8087" />
+            <span>
+              Address (URL) <span className="muted">optional</span>
+            </span>
+            {/* Plain text, not type="url": the browser would refuse an address typed without http:// and block the form. */}
+            <input type="text" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://192.168.198.160:8087" />
           </label>
           {delivered && (
             <label className="field">
