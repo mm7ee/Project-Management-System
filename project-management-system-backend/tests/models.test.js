@@ -125,6 +125,28 @@ describe("which model answers", () => {
     expect(JSON.parse(typeof row.detail === "string" ? row.detail : JSON.stringify(row.detail))).toMatchObject({ model: MODELS.scout, pick: "auto", slot: "fast", failedModels: ["GLM 4.7 Flash"] });
   }, SLOW);
 
+  it("Workers AI's daily limit: no other model is tried, and people are told plainly, not 'try again'", async () => {
+    const run = api.env.AI.run;
+    api.env.AI.run = async (/** @type {string} */ model, /** @type {any} */ input) => {
+      calls.push([model, input, undefined]);
+      throw new Error("InferenceUpstreamError: 4006: you have used up your daily free allocation of 10,000 neurons");
+    };
+    calls = [];
+    const r = await api.call("/api/assistant", { method: "POST", body: { question: "Which projects are blocked?" }, cookie });
+    const ev = events(r.data);
+    expect(calls).toHaveLength(1);
+    expect(ev.filter((e) => e.type === "step")).toEqual([]);
+    expect(ev.at(-1)).toMatchObject({ type: "error", code: "ai_quota", message: expect.stringContaining("today's usage limit") });
+    // The earlier answer shares the limit: it says the same.
+    api.env.AI.run = async () => {
+      throw new Error("4006: you have used up your daily free allocation of 10,000 neurons");
+    };
+    const old = await api.call("/api/ask", { method: "POST", body: { question: "Hi" }, cookie });
+    expect(old.status).toBe(503);
+    expect(old.data.code).toBe("ai_quota");
+    api.env.AI.run = run;
+  }, SLOW);
+
   it("a comparison is offered no write tools", async () => {
     await ask({ question: "Which projects are blocked?" });
     expect(calls[0][1].tools.map((/** @type {any} */ t) => t.function.name)).toContain("create_work_items");

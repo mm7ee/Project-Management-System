@@ -63,6 +63,7 @@ import { actionsApi } from "./actions";
 import { assistantModelsApi } from "./models";
 import { aiSwitchedOff, governanceApi, switchedOffError } from "./governance";
 import { threadsApi } from "./threads";
+import { QUOTA_MESSAGE, isQuotaError } from "../../project-management-system-frontend/src/data/assistant";
 import { afterSignoff, askLifecycleLines, lifecycleApi, runLifecycleClock, startLifecycle } from "./lifecycle";
 import { projectDocsApi } from "./projectDocs";
 import { overviewApi } from "./overview";
@@ -2387,6 +2388,8 @@ async function api(req, env, path, ctx) {
       return new Response(stream, { headers: { "content-type": "text/event-stream", "cache-control": "no-store" } });
     } catch (e) {
       console.error("ask failed", e);
+      // Workers AI's daily allowance used up: say so, rather than "try again".
+      if (isQuotaError(e)) throw new HttpError(503, QUOTA_MESSAGE, "ai_quota");
       throw new HttpError(502, "The assistant didn't respond. Try again in a moment.");
     }
   }

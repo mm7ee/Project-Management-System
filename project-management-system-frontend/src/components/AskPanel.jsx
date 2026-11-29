@@ -600,9 +600,12 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
       // A skill sends only its id: the server builds its question and decides its tools.
       const res = await post("/api/assistant", { ...(skill ? { skill: skill.id } : { question: q }), history, context, model: picked, ...(threadId ? { threadId } : {}) });
       let answered = false;
+      // The usage limit: the earlier answer shares it, so say so rather than try it.
+      let limit = "";
       // An older server (404) or the assistant off (503): the snapshot answer below says why, or answers.
       if (res.ok && res.body) {
         await readEvents(res.body, (event) => {
+          if (event.type === "error" && event.code === "ai_quota") limit = String(event.message);
           if (event.type === "step") patch((t) => ({ steps: [...(t.steps ?? []), String(event.label)] }));
           if (event.type === "answer") {
             answered = true;
@@ -615,6 +618,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
           }
         });
       } else if (![404, 405, 503].includes(res.status)) throw await failure(res);
+      if (limit) throw new ApiError(503, limit, "ai_quota");
       if (!answered) await askSnapshot(q, history.slice(-2), patch);
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : "Couldn't reach the server. Check your connection.";

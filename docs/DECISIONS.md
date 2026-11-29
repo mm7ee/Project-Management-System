@@ -1557,3 +1557,15 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   each model and suggests what each Auto slot should lead with, and the scoring's own tests. Running it needs Workers
   AI from this machine (`npx wrangler login`); running it against live would put its data in the live database, so it
   waits for that. `docs/ai-evaluation.md` says so until it's run.
+
+## Ask AI on Workers AI's free allowance (2026-11-29)
+
+- **The platform stays on Cloudflare's free Workers plan** (the owner's decision): 10,000 Workers AI neurons a day,
+  shared by live and dev (one account) and by every model. On 2026-11-29 the model evaluation and the first
+  real-model checks used it up, and Ask AI stopped answering on live until the reset (00:00 UTC).
+- **When the allowance is used up, say so at once:** Workers AI's error 4006 stops the request (no other model is
+  tried, nor the earlier answer: they share the allowance), and people are told the limit and when it resets
+  (`QUOTA_MESSAGE`, code `ai_quota`) instead of "try again in a moment".
+- **The evaluation is kept small on the free plan:** about 20 cases a model, run just after the reset on a quiet day,
+  stopping as soon as the allowance runs low, so live isn't left without it. The full run (102 cases × 3 models) needs
+  Workers Paid.

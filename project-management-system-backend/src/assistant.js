@@ -38,10 +38,12 @@ import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 import {
   MAX_QUESTION_CHARS,
   MAX_TOOL_CALLS,
+  QUOTA_MESSAGE,
   RUN_MS,
   TOOL_RESULT_CHARS,
   checkCitations,
   fence,
+  isQuotaError,
   parseText,
   parseToolCalls,
   parseUsage,
@@ -587,6 +589,8 @@ export async function runAssistant(c, input, send, o) {
         usage.output += u.output;
         return out;
       } catch (e) {
+        // Workers AI's daily allowance is shared by every model: another one can't help, so say so at once.
+        if (isQuotaError(e)) throw new HttpError(503, QUOTA_MESSAGE, "ai_quota");
         // The next model in the chain takes over, with the conversation so far.
         if (at >= chain.length - 1) throw e;
         console.error(`assistant model ${m.id} failed`, e);
@@ -726,9 +730,11 @@ export async function assistantApi(c, path, method) {
       send({ type: "answer", runId, ...(kept ? { threadId: kept } : {}), ...(warn ? { budget: warn } : {}), text: r.text, sources: r.sources, tables: r.tables, actions: r.actions, unverified: r.unverified, model: r.model, modelId: r.modelId, modelLabel: r.modelLabel, route: { pick: route.pick, slot: route.slot, reason: route.reason }, ...(r.failed.length ? { failed: r.failed } : {}), tools: r.tools, ms: r.ms, ...(r.cost !== null ? { cost: r.cost } : {}), ...(skill ? { skill: skill.label } : {}), ...(compare ? { compare: true } : {}) });
     } catch (e) {
       outcome = e instanceof HttpError && e.status === 504 ? "timed_out" : "failed";
-      console.error("assistant failed", e);
+      if (!(e instanceof HttpError && e.code === "ai_quota")) console.error("assistant failed", e);
       // The panel falls back to the earlier answer (the snapshot) when the agent can't run.
-      send({ type: "error", code: "agent_failed", message: e instanceof HttpError ? e.message : "The assistant couldn't answer that." });
+      // The usage limit has its own code: the panel says so instead of trying the earlier answer, which shares it.
+      const quota = e instanceof HttpError && e.code === "ai_quota";
+      send({ type: "error", code: quota ? "ai_quota" : "agent_failed", message: e instanceof HttpError ? e.message : "The assistant couldn't answer that." });
     } finally {
       // The record the budgets and the dashboard count (the question isn't kept).
       await recordRun(c, {
