@@ -23,6 +23,21 @@ describe("reading the model's reply", () => {
     expect(validateArgs({ type: "object", properties: {} }, c.args).ok).toBe(false);
     expect(parseToolCalls({ response: "Hello" })).toEqual([]);
   });
+  it("calls written as text, as Llama 4 Scout writes them (only for tools on offer)", () => {
+    const known = new Set(["find_projects", "get_activity", "get_workload", "search_items"]);
+    const said = (/** @type {string} */ text) => parseToolCalls({ response: text }, known);
+    expect(said('To find out, I\'ll first get the project\'s id.\n[find_projects(query="Eval Payroll")]\nOnce I have it…')).toEqual([{ id: "text_0", name: "find_projects", args: { query: "Eval Payroll" } }]);
+    expect(said("[get_workload(),]")).toEqual([{ id: "text_0", name: "get_workload", args: {} }]);
+    expect(said('[get_activity(projectId="eval-payroll-ef0095", limit=10)]')).toEqual([{ id: "text_0", name: "get_activity", args: { projectId: "eval-payroll-ef0095", limit: 10 } }]);
+    expect(said('```json\n{"name": "search_items", "parameters": {"pql": "project = EVP"}}\n```')).toEqual([{ id: "text_0", name: "search_items", args: { pql: "project = EVP" } }]);
+    // An object where the text goes: a call, not "[object Object]".
+    expect(parseToolCalls({ response: { name: "get_workload", arguments: {} } }, known)).toEqual([{ id: "text_0", name: "get_workload", args: {} }]);
+    expect(parseText({ response: { name: "get_workload" } })).toBe("");
+    // Not a tool on offer, or no offer at all: an ordinary answer.
+    expect(said("Use delete_everything(now=True) carefully.")).toEqual([]);
+    expect(parseToolCalls({ response: "[find_projects()]" })).toEqual([]);
+    expect(said("Two items are overdue [S1][S2] (see the list).")).toEqual([]);
+  });
   it("text and tokens", () => {
     expect(parseText({ response: "Hi" })).toBe("Hi");
     expect(parseText({ choices: [{ message: { content: "Yo" } }] })).toBe("Yo");

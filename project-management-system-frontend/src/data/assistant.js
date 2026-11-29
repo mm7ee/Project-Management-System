@@ -19,10 +19,18 @@ export const MAX_QUESTION_CHARS = 2000;
  * (`{ name, arguments }` or `{ id, type, function: { name, arguments } }`), or OpenAI's
  * `choices[0].message.tool_calls`; `arguments` is an object or a JSON string.
  * @param {any} out
+ * @param {Set<string>} [known]  the tools offered: calls written as text count only for these
  * @returns {ToolCall[]}
  */
-export function parseToolCalls(out) {
+export function parseToolCalls(out, known) {
   const list = Array.isArray(out?.tool_calls) ? out.tool_calls : Array.isArray(out?.choices?.[0]?.message?.tool_calls) ? out.choices[0].message.tool_calls : [];
+  // Llama 4 Scout often writes its calls as text instead ("[find_projects(query="Eval Payroll")]", or a JSON object
+  // naming the tool), or answers with the call as an object: read those too, but only for tools that exist.
+  if (!list.length && known?.size) {
+    const raw = out?.response ?? out?.choices?.[0]?.message?.content;
+    if (raw && typeof raw === "object") return objectCalls(raw, known);
+    if (typeof raw === "string") return textCalls(raw, known);
+  }
   /** @type {ToolCall[]} */ const calls = [];
   list.forEach((/** @type {any} */ t, /** @type {number} */ i) => {
     const name = String(t?.function?.name ?? t?.name ?? "");
@@ -40,14 +48,95 @@ export function parseToolCalls(out) {
   });
   return calls;
 }
+/** Calls in an object reply: { name, arguments | parameters }, or a list of them. @param {any} raw @param {Set<string>} known @returns {ToolCall[]} */
+function objectCalls(raw, known) {
+  const items = Array.isArray(raw) ? raw : [raw];
+  /** @type {ToolCall[]} */ const calls = [];
+  items.forEach((x, i) => {
+    const name = String(x?.name ?? x?.function?.name ?? "");
+    if (!known.has(name)) return;
+    let args = x?.arguments ?? x?.parameters ?? x?.function?.arguments ?? {};
+    if (typeof args === "string") {
+      try {
+        args = JSON.parse(args);
+      } catch {
+        args = { __unparsable: args.slice(0, 200) };
+      }
+    }
+    calls.push({ id: `text_${i}`, name, args: args && typeof args === "object" && !Array.isArray(args) ? args : {} });
+  });
+  return calls;
+}
 /**
- * The text in a model's reply (`response`, or OpenAI's `choices[0].message.content`).
+ * Calls written as text: a JSON object (or list) naming a tool, possibly in a ``` block, or Python-like
+ * "[name(key="value", n=10), other()]". Only names in `known` count, so ordinary brackets in an answer don't.
+ * @param {string} text
+ * @param {Set<string>} known
+ * @returns {ToolCall[]}
+ */
+export function textCalls(text, known) {
+  const body = text.replace(/```(?:json|python)?/gi, "");
+  // JSON: the first {…} or […] that parses and names a known tool.
+  for (const [open, close] of [["[", "]"], ["{", "}"]]) {
+    const a = body.indexOf(open);
+    const b = body.lastIndexOf(close);
+    if (a < 0 || b <= a) continue;
+    try {
+      const calls = objectCalls(JSON.parse(body.slice(a, b + 1)), known);
+      if (calls.length) return calls;
+    } catch {
+      // not JSON: try the Python-like form
+    }
+  }
+  /** @type {ToolCall[]} */ const calls = [];
+  const re = /\b([a-z][a-z_]{2,40})\(((?:[^()"']|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*)\)/g;
+  for (const m of body.matchAll(re)) {
+    if (!known.has(m[1])) continue;
+    const args = pyArgs(m[2]);
+    if (args) calls.push({ id: `text_${calls.length}`, name: m[1], args });
+    if (calls.length >= 4) break;
+  }
+  return calls;
+}
+/** key=value pairs, Python-like: strings, numbers, true/false/None, lists and objects as JSON. @param {string} s */
+function pyArgs(s) {
+  /** @type {Record<string, unknown>} */ const out = {};
+  const re = /([a-zA-Z_]\w*)\s*=\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\[[^\]]*\]|\{[^}]*\}|[^,]+)/g;
+  for (const m of s.matchAll(re)) {
+    const v = m[2].trim();
+    /** @type {unknown} */ let val = v;
+    if (/^'.*'$/s.test(v)) val = v.slice(1, -1).replace(/\\'/g, "'");
+    else if (/^".*"$/s.test(v)) {
+      try {
+        val = JSON.parse(v);
+      } catch {
+        val = v.slice(1, -1);
+      }
+    } else if (/^(true|True)$/.test(v)) val = true;
+    else if (/^(false|False)$/.test(v)) val = false;
+    else if (/^(None|null)$/.test(v)) val = null;
+    else if (/^-?\d+(\.\d+)?$/.test(v)) val = Number(v);
+    else if (/^[[{]/.test(v)) {
+      try {
+        val = JSON.parse(v.replace(/'/g, '"'));
+      } catch {
+        val = v;
+      }
+    }
+    if (val !== null) out[m[1]] = val;
+  }
+  return out;
+}
+
+/**
+ * The text in a model's reply (`response`, or OpenAI's `choices[0].message.content`). A reply that's an object (a
+ * call the model put where text goes) has no text.
  * @param {any} out
  * @returns {string}
  */
 export function parseText(out) {
   const raw = out?.response ?? out?.choices?.[0]?.message?.content ?? "";
-  return typeof raw === "string" ? raw : raw === null || raw === undefined ? "" : String(raw);
+  return typeof raw === "string" ? raw : raw === null || raw === undefined || typeof raw === "object" ? "" : String(raw);
 }
 /**
  * Tokens used, when the model reports them.

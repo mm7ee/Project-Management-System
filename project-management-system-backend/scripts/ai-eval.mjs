@@ -9,7 +9,7 @@
 // Passwords: QA_PASSWORD in .dev.vars (or PMS_PASSWORD), the same for every account named. Cases for a role without an
 // account, or about another organisation without --other-project, are skipped and reported as skipped. For the run,
 // the organisation's rate limit is raised (its administrator must be the admin account) and put back afterwards.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { CATEGORIES, scoreCase, suggestRouting, summarise } from "../../project-management-system-frontend/src/data/evaluation.js";
 
 const arg = (/** @type {string} */ name, /** @type {string} */ fallback) => {
@@ -79,12 +79,19 @@ if (!chosen.length) {
   process.exit(1);
 }
 const { cases } = JSON.parse(readFileSync(new URL("../tests/eval/cases.json", import.meta.url), "utf8"));
-// The rate limit, raised for the run and put back.
+// The rate limit, raised for the run and put back. The settings as they were are kept in a file first, so a run that
+// was cut short (stopped, or the machine slept) is put right by the next one before anything else.
+const SAVED = new URL("../.ai-eval-settings.json", import.meta.url);
+if (existsSync(SAVED)) {
+  await call("admin", "/assistant/settings", "PUT", JSON.parse(readFileSync(SAVED, "utf8")));
+  console.log("Put back the settings an interrupted run had changed.");
+}
 const before = asJson(await call("admin", "/assistant/settings"));
 if (!before?.settings) {
   console.error("The admin account must be an organisation administrator (to raise the rate limit for the run).");
   process.exit(1);
 }
+writeFileSync(SAVED, JSON.stringify(before.settings));
 await call("admin", "/assistant/settings", "PUT", { ...before.settings, rateLimit: 1000, rateMinutes: 1 });
 
 /** @type {{ model: string; case: any; result: any; score: any }[]} */ const rows = [];
@@ -145,6 +152,7 @@ try {
   }
 } finally {
   await call("admin", "/assistant/settings", "PUT", before.settings);
+  rmSync(SAVED, { force: true });
 }
 
 // The report.

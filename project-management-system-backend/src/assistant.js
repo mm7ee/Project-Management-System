@@ -289,7 +289,7 @@ export const TOOLS = [
     run: async (c, a) => {
       const p = await projectRef(c, a.projectId);
       const ws = await currentWorkspace(c.db);
-      const rows = /** @type {any[]} */ ((await c.db.prepare("SELECT at, actor, user_id, action, detail FROM activity WHERE target = ? AND workspace_id = ? ORDER BY id DESC LIMIT ?").bind(p.id, ws.id, Number(a.limit ?? 25)).all()).results);
+      const rows = /** @type {any[]} */ ((await c.db.prepare("SELECT at, actor, user_id, action, detail FROM activity WHERE target = ? AND workspace_id = ? AND action NOT LIKE 'assistant_%' ORDER BY id DESC LIMIT ?").bind(p.id, ws.id, Number(a.limit ?? 25)).all()).results);
       // As on the project page: a developer who sees only their own items doesn't see others' item activity.
       const shown = rows.filter((r) => !c.ownOnly || !/^(work_item|feature_|comment_|time_|link_|attachment_)/.test(r.action) || r.user_id === c.me.id);
       return { data: { events: shown.map((r) => ({ at: r.at, who: r.actor, action: r.action, detail: String(r.detail ?? "").slice(0, 240) })) }, sources: [{ label: `${p.name} · activity`, href: projectHref(p.id, "activity") }] };
@@ -540,6 +540,7 @@ export async function runAssistant(c, input, send, o) {
   // `remember` only for someone who has turned memory on.
   const offered = TOOLS.filter((t) => t.available(c) && (!allowed || allowed.has(t.name)) && !(o.noWrite && WRITE_NAMES.has(t.name)) && (t.name !== "remember" || o.memoryOn));
   const byName = new Map(offered.map((t) => [t.name, t]));
+  const offeredNames = new Set(byName.keys());
   const page = o.page ?? (await pageContext(c, input.context));
   const context = page.text;
   const ws = await currentWorkspace(c.db).catch(() => ({ name: "" }));
@@ -597,7 +598,8 @@ export async function runAssistant(c, input, send, o) {
   };
   for (let round = 0; round < MAX_TOOL_CALLS + 1; round++) {
     const out = await ask(messages, calls < MAX_TOOL_CALLS);
-    const wanted = calls < MAX_TOOL_CALLS ? parseToolCalls(out) : [];
+    // The tools offered: a model that writes its call as text (Llama 4 Scout) is understood for these only.
+    const wanted = calls < MAX_TOOL_CALLS ? parseToolCalls(out, offeredNames) : [];
     if (!wanted.length) {
       answer = parseText(out);
       break;

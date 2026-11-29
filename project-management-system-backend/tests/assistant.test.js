@@ -125,9 +125,9 @@ describe("the assistant", () => {
   }, SLOW);
 
   it("a figure nothing looked up contains is flagged", async () => {
-    model((_input, n) => (n === 0 ? call("get_risks", { projectId: "AST" }) : { response: "Payroll has 17 critical risks and 4,321 open issues." }));
+    model((_input, n) => (n === 0 ? call("get_risks", { projectId: "AST" }) : { response: "Payroll has 987,654 critical risks and 4,321 open issues." }));
     const answer = (await ask("mia", { question: "How risky is payroll?" })).events.find((e) => e.type === "answer");
-    expect(answer.unverified).toEqual(["17", "4321"]);
+    expect(answer.unverified).toEqual(["987654", "4321"]);
   }, SLOW);
 
   it("another organisation's project can't be read, by id or by key", async () => {
@@ -167,6 +167,10 @@ describe("the assistant", () => {
     expect(rows[0].target).toBe(systemId);
     expect(first).toMatchObject({ model: expect.stringContaining("@cf/"), tools: ["search_items"], calls: 1, outcome: "answered", unverified: 0 });
     expect(JSON.stringify(rows)).not.toContain("What's open on payroll");
+    // Kept in the organisation's activity log, but not in the project's history (who asked what isn't a project event).
+    const history = await as("ada", `/api/systems/${systemId}/history`);
+    expect(history.status).toBe(200);
+    expect(JSON.stringify(history.data)).not.toContain("assistant_asked");
   }, SLOW);
 
   it("a model failure is an error event (the panel then answers the earlier way)", async () => {

@@ -3003,7 +3003,7 @@ async function api(req, env, path, ctx) {
     // A project that isn't in this workspace is 404, the same as one that doesn't exist (not an empty history).
     if (!(await db.prepare("SELECT 1 FROM systems WHERE id = ?").bind(historyMatch[1]).first())) throw new HttpError(404, "Project not found");
     const rows = await /** @type {Promise<D1Result<{ id: number; at: string; user_id: string | null; actor: string; action: string; target: string; detail: string; }>>} */ (
-      /** @type {unknown} */ (db.prepare("SELECT id, at, user_id, actor, action, target, detail FROM activity WHERE target = ? AND workspace_id = ? ORDER BY id DESC LIMIT 100").bind(historyMatch[1], scope.workspaceId).all())
+      /** @type {unknown} */ (db.prepare("SELECT id, at, user_id, actor, action, target, detail FROM activity WHERE target = ? AND workspace_id = ? AND action NOT LIKE 'assistant_%' ORDER BY id DESC LIMIT 100").bind(historyMatch[1], scope.workspaceId).all())
     );
     return json(
       rows.results

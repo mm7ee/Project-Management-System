@@ -3,3 +3,6 @@ demo-data.sql
 .env.*
 .neon
 node_modules/
+
+# Ask AI evaluation: the settings an evaluation run changed, kept until it puts them back.
+.ai-eval-settings.json
