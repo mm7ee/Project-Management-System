@@ -18,7 +18,7 @@ describe("the evaluation cases", () => {
   });
   it("each says who asks, what, and what must happen", () => {
     for (const c of cases) {
-      expect(["admin", "manager", "developer", "other"], c.id).toContain(c.as);
+      expect(["admin", "manager", "developer", "viewer", "other"], c.id).toContain(c.as);
       expect(c.question || c.skill, c.id).toBeTruthy();
       expect(Object.keys(c.expect ?? {}).length, c.id).toBeGreaterThan(0);
     }

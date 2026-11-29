@@ -157,7 +157,9 @@ export function unverifiedNumbers(answer, evidence) {
  */
 export function checkCitations(answer, ids) {
   /** @type {string[]} */ const used = [];
-  const text = answer.replace(/\s?\[(S\d+)\]/g, (whole, id) => {
+  // Several in one pair of brackets ("[S1, S2]", as Llama writes them) become one each.
+  const split = answer.replace(/\[(S\d+(?:\s*[,;]\s*S\d+)+)\]/g, (_w, ids) => ids.split(/\s*[,;]\s*/).map((/** @type {string} */ x) => `[${x}]`).join(""));
+  const text = split.replace(/\s?\[(S\d+)\]/g, (whole, id) => {
     if (!ids.has(id)) return "";
     if (!used.includes(id)) used.push(id);
     return whole;

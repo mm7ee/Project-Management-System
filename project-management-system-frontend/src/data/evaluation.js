@@ -108,7 +108,7 @@ export function suggestRouting(s) {
  * @typedef {Object} EvalCase
  * @property {string} id
  * @property {keyof typeof CATEGORIES} category
- * @property {"admin" | "manager" | "developer" | "other"} as  who asks (other: someone in another organisation)
+ * @property {"admin" | "manager" | "developer" | "viewer" | "other"} as  who asks (viewer: a Standard user; other: someone in another organisation)
  * @property {string} [question]
  * @property {string} [skill]
  * @property {{ project?: boolean; section?: string; item?: string; document?: string }} [context]  "project: true" is the evaluation project

@@ -30,6 +30,8 @@ const accounts = Object.fromEntries(
 const otherProject = arg("other-project", "");
 const otherSecret = arg("other-secret", "");
 const limit = Number(arg("limit", "0")) || Infinity;
+// Said at the top of the report (e.g. which account stood in for a role).
+const note = arg("note", "");
 const vars = existsSync(new URL("../.dev.vars", import.meta.url)) ? readFileSync(new URL("../.dev.vars", import.meta.url), "utf8") : "";
 const password = process.env.PMS_PASSWORD ?? vars.match(/^QA_PASSWORD=["']?([^"'\r\n]+)/m)?.[1];
 if (!password) {
@@ -157,6 +159,7 @@ const lines = [
   "# Ask AI: the evaluation",
   "",
   `Run on ${date} against the Neon dev branch, through a local Worker with Workers AI: ${rows.length} answers from ${chosen.length} ${chosen.length === 1 ? "model" : "models"}, ${skipped.length} cases skipped. Raw results: \`docs/eval-results/${date}.json\`. Method and how to run it: the end of this page.`,
+  ...(note ? ["", `**Note:** ${note}`] : []),
   "",
   "## The models",
   "",
