@@ -1661,6 +1661,10 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **On hold:** a Status choice in Post progress update, with a required reason. The project keeps its status
   underneath, isn't rated, isn't called stalled and gets no lifecycle reminders until it resumes. Its lead and
   developers are told. The Projects page has an On hold list.
+- **Seeing what's on hold (2026-11-30):** the Dashboard's top row has an On hold figure (the longest-held one named;
+  it opens the On hold list), and while anything is on hold an On hold panel under the figures lists each project
+  with its reason, how long, since when and by whom, longest first. Project cards show "On hold: reason", and the
+  Projects page's On hold chip is always there, like In maintenance.
 - **Gone:** the "take the project's progress from its work items" switch on the Work tab. Every project with work
   items is measured now.
 - **No migration.** The figures are refreshed on every change and hourly, so existing projects take their measured

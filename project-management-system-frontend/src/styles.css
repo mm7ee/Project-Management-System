@@ -3112,7 +3112,7 @@ span.backlog-points { border-color: transparent; background: var(--track); }
 /* The KPI row runs the full width above the charts. */
 .dash-kpi-row { margin-bottom: var(--sp-4); }
 /* Five tiles: one row on wide screens, then 3 + 2, 2 + 2 + 1 and one per row on phones. */
-.dash .dash-kpi-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dash .dash-kpi-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 1280px) { .dash .dash-kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .dash .dash-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .dash .dash-kpi-row { grid-template-columns: minmax(0, 1fr); } }
@@ -4722,4 +4722,10 @@ p.ask-feedback { display: block; }
 .pace.behind, .ck-pace.behind { color: var(--danger-ink); }
 .ck-pace { display: block; font-size: 12px; margin-top: 2px; }
 .ck-hold { font-size: 13px; color: var(--warning-ink); background: var(--warning-tint); border-radius: 8px; padding: 3px 10px; max-width: 60ch; }
-.pill svg { vertical-align: -2px; }
+.pill svg { vertical-align: -2px; margin-right: 4px; }
+/* On hold on the dashboard and the project cards */
+.d-badge.amber { background: var(--tint-amber); color: var(--amber-ink); }
+.dash .d-onhold { margin-bottom: var(--sp-4); }
+.d-onhold .d-mini-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.d-hold-why { color: var(--warning-ink); font-weight: 600; }
+.flag-hold { background: var(--tint-amber); color: var(--amber-ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

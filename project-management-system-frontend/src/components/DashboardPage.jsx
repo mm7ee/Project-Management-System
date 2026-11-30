@@ -5,7 +5,7 @@
 /** @import { Blocker, Limits, ProjectDocument } from '../data/project' */
 /** @import { Filter } from './Sidebar' */
 import { useState } from "react";
-import { Activity, AlertOctagon, AlertTriangle, ArrowRight, BarChart3, CalendarCheck, CalendarClock, CheckCircle2, FileText, FolderKanban, History, ListChecks, PieChart, Radio, TrendingUp, Upload, Users } from "lucide-react";
+import { Activity, AlertOctagon, AlertTriangle, ArrowRight, BarChart3, CalendarCheck, CalendarClock, CheckCircle2, FileText, FolderKanban, History, ListChecks, PauseCircle, PieChart, Radio, TrendingUp, Upload, Users } from "lucide-react";
 import { SCHEDULE_META, daysUntil, getSchedule, initials } from "../data/systems";
 import { isOpen } from "../data/features";
 import { isActive, stalledDays, workloadOf } from "../data/project";
@@ -46,6 +46,9 @@ export default function DashboardPage({ systems, users, features, blockers, docu
   // The shared rule (src/data/projectHealth.ts): the same on the executive page and in Reports.
   const attentionIds = new Set(systems.filter((s) => needsAttention(s, openBlockers(s).length > 0, now, limits)).map((s) => s.id));
   const live = systems.filter((s) => s.status === "LIVE");
+  // Paused on purpose, the longest first: each with its reason (src/data/progress.js).
+  const onHold = systems.filter((s) => s.hold).sort((a, b) => /** @type {NonNullable<System["hold"]>} */ (a.hold).since.localeCompare(/** @type {NonNullable<System["hold"]>} */ (b.hold).since));
+  const heldDays = /** @param {System} s */ (s) => Math.max(0, Math.floor((now - Date.parse(/** @type {NonNullable<System["hold"]>} */ (s.hold).since)) / 86400000));
   const startedThisYear = systems.filter((s) => inYear(s.startedAt) && new Date(s.startedAt).getTime() <= now).length;
   const deliveredThisYear = systems.filter((s) => inYear(s.finishedAt)).length;
   // Due in the next 7 days (today included), not yet finished.
@@ -91,6 +94,16 @@ export default function DashboardPage({ systems, users, features, blockers, docu
       tone: "red",
       tab: /** @type {Filter} */ (blockedOrStalled.length ? "BLOCKED" : "OVERDUE"),
       title: "Show the projects that need attention",
+    },
+    {
+      label: "On hold",
+      value: onHold.length,
+      delta: onHold.length ? `Longest: ${onHold[0].name}, ${plural(heldDays(onHold[0]), "day")}` : "Nothing is paused",
+      trend: "flat",
+      icon: PauseCircle,
+      tone: "amber",
+      tab: "ON_HOLD",
+      title: "Show the projects on hold",
     },
     {
       label: "Live",
@@ -326,6 +339,44 @@ export default function DashboardPage({ systems, users, features, blockers, docu
             );
           })}
         </section>
+
+        {onHold.length > 0 && (
+          <Panel
+            title="On hold"
+            icon={PauseCircle}
+            className="d-onhold"
+            action={
+              <span className="d-badge amber" aria-label={`${onHold.length} on hold`}>
+                {onHold.length}
+              </span>
+            }
+            footer={
+              <>
+                <span>{onHold.length > 6 ? `Showing 6 of ${onHold.length}` : plural(onHold.length, "project")}, longest first</span>
+                <button className="card-link" onClick={() => onTab("ON_HOLD")}>
+                  View all <ArrowRight size={13} aria-hidden="true" />
+                </button>
+              </>
+            }
+          >
+            <ul className="d-mini-list">
+              {onHold.slice(0, 6).map((s) => {
+                const h = /** @type {NonNullable<System["hold"]>} */ (s.hold);
+                return (
+                  <li key={s.id}>
+                    <button onClick={() => onOpen(s.id)}>
+                      <b>{s.name}</b>
+                      <span className="d-hold-why">{h.reason}</span>
+                      <small className="muted">
+                        On hold {plural(heldDays(s), "day")}, since {formatDate(h.since)}, by {h.by}
+                      </small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        )}
 
         <div className="d-top">
           <div className="d-top-main">

@@ -129,8 +129,13 @@ export default function SystemCard({ system, now, lead, developers, requests, mi
           </span>
         </div>
       )}
-      {(mine || requests > 0 || maintenance) && (
+      {(mine || requests > 0 || maintenance || system.hold) && (
         <div className="card-flags">
+          {system.hold && (
+            <span className="flag flag-hold" title={`On hold since ${system.hold.since.slice(0, 10)}, by ${system.hold.by}`}>
+              <PauseCircle size={13} /> On hold: {system.hold.reason}
+            </span>
+          )}
           {maintenance && (
             <span className="flag flag-maint" title={system.maintenanceNote || "Updates in progress"}>
               <Wrench size={13} /> Under maintenance

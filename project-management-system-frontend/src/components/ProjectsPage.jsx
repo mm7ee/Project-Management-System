@@ -20,7 +20,7 @@ import { ProgressBar, StatusPill, lastUpdate } from "./SystemCard";
 // Cross-cutting views, beside the track. `always` ones show even when empty.
 /** @type {{ key: Filter; label: string; icon: typeof Wrench; tone: string; always?: boolean }[]} */ const SIGNALS = [
   { key: "MAINTENANCE", label: "In maintenance", icon: Wrench, tone: "orange", always: true },
-  { key: "ON_HOLD", label: "On hold", icon: PauseCircle, tone: "amber" },
+  { key: "ON_HOLD", label: "On hold", icon: PauseCircle, tone: "amber", always: true },
   { key: "BLOCKED", label: "Blocked / stalled", icon: AlertOctagon, tone: "red", always: true },
   { key: "OVERDUE", label: "Overdue", icon: Clock, tone: "red" },
   { key: "REQUESTED", label: "Update requests", icon: BellRing, tone: "amber" },
