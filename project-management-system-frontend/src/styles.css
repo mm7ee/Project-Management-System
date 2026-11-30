@@ -4729,3 +4729,21 @@ p.ask-feedback { display: block; }
 .d-onhold .d-mini-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .d-hold-why { color: var(--warning-ink); font-weight: 600; }
 .flag-hold { background: var(--tint-amber); color: var(--amber-ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Settings menu: it scrolls on its own, with its own scroll bar, so every page is reachable from the menu side
+   while the page beside it stays where it is. On phones the menu is a sideways strip instead (above). */
+@media (min-width: 901px) {
+  .set-nav {
+    top: 12px;
+    max-height: calc(100dvh - 24px); /* SettingsPage sets the exact height from where the menu sits */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--faint) transparent;
+    scrollbar-gutter: stable;
+  }
+  .set-nav::-webkit-scrollbar { width: 10px; }
+  .set-nav::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 99px; border: 2px solid var(--card); }
+  .set-nav::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  .set-nav::-webkit-scrollbar-track { background: transparent; }
+}

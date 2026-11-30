@@ -87,9 +87,39 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
   useEffect(() => {
     const nav = navRef.current;
     const on = /** @type {HTMLElement | null | undefined} */ (/** @type {unknown} */ (nav?.querySelector("button.on")));
-    if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return;
-    nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+    if (!nav || !on) return;
+    // The menu scrolls on its own: keep the open page in view, across on phones and down on wider screens.
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+    if (nav.scrollHeight > nav.clientHeight) {
+      const top = on.offsetTop - nav.scrollTop;
+      if (top < 0 || top + on.offsetHeight > nav.clientHeight) nav.scrollTop = on.offsetTop - (nav.clientHeight - on.offsetHeight) / 2;
+    }
   }, [shown]);
+  // On wider screens the menu scrolls on its own: its height runs from where it sits to the bottom of the window,
+  // so its last pages are always reachable without scrolling the page (styles.css, "Settings menu").
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    let frame = 0;
+    const fit = () => {
+      frame = 0;
+      if (window.innerWidth <= 900) return void (nav.style.maxHeight = "");
+      const top = Math.max(nav.getBoundingClientRect().top, 12);
+      nav.style.maxHeight = `${Math.max(240, window.innerHeight - top - 12)}px`;
+    };
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(fit);
+    };
+    fit();
+    window.addEventListener("resize", later);
+    // The page scrolls inside the app's main area, not the window: listen to every scroll.
+    document.addEventListener("scroll", later, true);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("resize", later);
+      document.removeEventListener("scroll", later, true);
+    };
+  }, []);
   // "Sign out" in the sidebar's profile card opens Security & privacy and points at Sessions.
   useEffect(() => {
     if (!signOutJump) return;
