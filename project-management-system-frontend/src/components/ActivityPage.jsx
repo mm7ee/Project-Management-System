@@ -181,6 +181,8 @@ export function describe(e, users, systems) {
       if (from.status !== to.status) parts.push(`status ${statusLabel(from.status)} → ${statusLabel(to.status)}`);
       if (from.health !== to.health) parts.push(to.health === "Maintenance" ? "put under maintenance" : "maintenance ended");
       if (d.note) parts.push(`note "${str(d.note)}"`);
+      if (d.hold) parts.push(`put on hold: "${str(d.hold)}"`);
+      if (d.resumed !== undefined) parts.push(`resumed after ${str(d.resumed)} ${d.resumed === 1 ? "day" : "days"} on hold`);
       if (d.fromWorkItems) return `${name}'s progress moved with its work items: ${parts.join(", ") || "no change"}`;
       return `Updated ${name}: ${parts.join(", ") || "no change"}`;
     }

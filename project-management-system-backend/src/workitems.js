@@ -26,6 +26,7 @@ import { initialStatus, loadWorkflow, workflowIdFor } from "./workflowData";
 import { assignable } from "../../project-management-system-frontend/src/data/roles";
 import { pendingApproval, requestApproval, viewOf as approvalView } from "./approvals";
 import { slaFor } from "./sla";
+import { refreshProgress } from "./progress";
 /**
  * Everything a list or page needs about an item, in one query. Cancelled ("won't do") children don't count.
  */
@@ -802,36 +803,13 @@ async function notifyWatchers(c, r, what, skip = []) {
 }
 // ---------- project progress from work items ----------
 /**
- * For a project that takes its progress from its work items: the share of its stories, tasks and
- * bugs that are done (epics and sub-tasks are rolled up inside those; cancelled ones don't count).
+ * Measures the project's progress again after one of its work items changed (src/progress.js).
  * @param {ItemContext} c
  * @param {string} systemId
  * @returns {Promise<void>}
  */
 export async function recomputeProgress(c, systemId) {
-  const sys = await /** @type {Promise<{ data: string; progress_from_items: number; } | null>} */ (/** @type {unknown} */ (c.db.prepare("SELECT data, progress_from_items FROM systems WHERE id = ?").bind(systemId).first()));
-  if (!sys || !sys.progress_from_items) return;
-  const n = /** @type {{ total: number; done: number; }} */ (
-    await /** @type {Promise<{ total: number; done: number; } | null>} */ (
-      /** @type {unknown} */ (
-        c.db
-          .prepare(
-            `SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE st.category = 'DONE') AS done
-       FROM work_items w JOIN work_statuses st ON st.id = w.status
-       WHERE w.system_id = ? AND w.type IN ('STORY', 'TASK', 'BUG') AND COALESCE(w.resolution, '') <> 'WONT_DO'`,
-          )
-          .bind(systemId)
-          .first()
-      )
-    )
-  );
-  const progress = Number(n.total) ? Math.round((Number(n.done) / Number(n.total)) * 100) : 0;
-  const data = /** @type {{ name: string; progress: number; status: string; health?: string }} */ (JSON.parse(sys.data));
-  if (data.progress === progress) return;
-  const from = { progress: data.progress, status: data.status, health: data.health ?? null };
-  const next = { ...data, progress, updatedAt: c.now };
-  await c.db.prepare("UPDATE systems SET data = ? WHERE id = ?").bind(JSON.stringify(next), systemId).run();
-  await c.audit("system_progress", systemId, { name: data.name, from, to: { ...from, progress }, fromWorkItems: true });
+  await refreshProgress(c.db, c.now, [systemId]);
 }
 /** @type {Record<string, string>} */ const FIELD_LABEL = {
   summary: "Summary",

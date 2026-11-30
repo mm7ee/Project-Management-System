@@ -12,12 +12,14 @@
 import { HttpError, json } from "./http";
 import { itemAccess } from "./access";
 import { itemCountsQuery } from "./projectReports";
+import { loadInputs } from "./progress";
+import { describeProgress, measuredProgress, paceOf, plannedProgress } from "../../project-management-system-frontend/src/data/progress";
 import { lifecycleSnapshot } from "./lifecycle";
 import { currentWorkspace, settingRow } from "./settings";
 import { DEFAULT_LIMITS, lastUpdateOf, stalledDays } from "../../project-management-system-frontend/src/data/project";
 import { RAG_META, ragOf } from "../../project-management-system-frontend/src/data/projectHealth";
 import { weekOf } from "../../project-management-system-frontend/src/data/projectReport";
-import { lifecycleProgress, riskRating, stageIndex } from "../../project-management-system-frontend/src/data/lifecycle";
+import { riskRating, stageIndex } from "../../project-management-system-frontend/src/data/lifecycle";
 import { workingMinutes } from "../../project-management-system-frontend/src/data/workCalendar";
 import { lifecycleForecast, seedOf, throughputForecast, varianceDays } from "../../project-management-system-frontend/src/data/forecast";
 import { attentionFor } from "../../project-management-system-frontend/src/data/attention";
@@ -134,7 +136,15 @@ export async function projectOverview(c, systemId) {
 
   // ---- the lifecycle: where it is, the stepper ----
   const life = snap;
-  const stageFact = life && !life.closed && life.sla && life.stage.targetDays ? { name: life.stage.name, usedDays: life.sla.usedDays, targetDays: life.stage.targetDays } : null;
+  // Measured progress, from the work items this viewer may see (src/progress.js), and where the plan to the due date
+  // expects it by now: the health rule judges the pace against that plan.
+  const inputs = (await loadInputs(db, [systemId], a)).get(systemId) ?? { life: null, work: null };
+  const lifeIn = life ? { def: life.def, stageCode: life.stage.code, closed: life.closed } : null;
+  const measured = measuredProgress({ life: lifeIn, work: inputs.work });
+  const expected = plannedProgress({ life: lifeIn, hasWork: !!inputs.work, startedAt: sys.startedAt, dueAt: sys.dueAt, now });
+  const stageFact = life && !life.closed
+    ? { name: life.stage.name, usedDays: life.sla?.usedDays ?? 0, targetDays: life.sla && life.stage.targetDays ? life.stage.targetDays : null, expected }
+    : null;
   const health = ragOf(sys, { openBlockers: openBlockers.length, oldestBlockerAt: oldestBlocker, openItems: items.open, overdueItems: items.overdue, stage: stageFact }, now, limits);
   /** @type {any} */ let lifecycle = null;
   if (life) {
@@ -260,9 +270,8 @@ export async function projectOverview(c, systemId) {
   };
 
   // ---- the KPI tiles ----
-  const doneShare = items.open + items.done ? items.done / (items.open + items.done) : null;
-  const stagesPct = life ? lifecycleProgress(life.def, life.stage.code, life.closed, null) : null;
-  const progress = life ? lifecycleProgress(life.def, life.stage.code, life.closed, doneShare) : sys.progress;
+  const stagesPct = measured?.stages ?? null;
+  const progress = measured?.value ?? sys.progress;
   // Throughput: complete weeks only (not this one), since work on the project began, at most 12.
   const began = b0.first ?? weeks.find((w) => w.created)?.week ?? null;
   const fromWeek = began && weekOf(began) > addDays(thisWeek, -7 * 12) ? weekOf(began) : addDays(thisWeek, -7 * 12);
@@ -288,7 +297,15 @@ export async function projectOverview(c, systemId) {
     s && s.total - s.waived > 0 ? { ...s, rate: Math.floor((s.pass / (s.total - s.waived)) * 1000) / 10 } : s ? { ...s, rate: null } : null;
   const inTesting = !!life && !life.closed && (life.stage.type === "testing" || stageIndex(life.def, life.stage.code) > life.def.stages.findIndex((s) => s.type === "testing"));
   const kpis = {
-    progress: { value: Math.round(progress), stages: stagesPct === null ? null : Math.round(stagesPct), work: doneShare === null ? null : Math.round(doneShare * 100) },
+    progress: {
+      value: Math.round(progress),
+      stages: stagesPct === null ? null : Math.round(stagesPct),
+      work: measured?.work ? Math.round(measured.work.share * 100) : null,
+      source: measured?.source ?? "manual",
+      detail: measured ? describeProgress(measured) : null,
+      expected,
+      pace: paceOf(Math.round(progress), expected),
+    },
     forecast: { items: itemsForecast, lifecycle: lifeForecast, target: sys.dueAt ?? null, finish, basis, varianceDays: varianceDays(finish, sys.dueAt) },
     openItems: { value: items.open, change7: weekAgo === null ? null : items.open - weekAgo, pql: pql.open },
     overdueItems: { value: items.overdue, share: items.open ? Math.round((items.overdue / items.open) * 1000) / 10 : 0, pql: pql.overdue },

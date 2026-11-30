@@ -370,6 +370,7 @@ export default function Dashboard({ data, reload }) {
       OVERDUE: 0,
       REQUESTED: 0,
       MAINTENANCE: 0,
+      ON_HOLD: 0,
       MINE: 0,
       BLOCKED: 0,
     };
@@ -378,6 +379,7 @@ export default function Dashboard({ data, reload }) {
       if (getSchedule(s, now) === "OVERDUE") c.OVERDUE++;
       if (requests.some((r) => r.systemId === s.id)) c.REQUESTED++;
       if (s.health === "Maintenance") c.MAINTENANCE++;
+      if (s.hold) c.ON_HOLD++;
       if (isMine(s)) c.MINE++;
       if (isBlocked(s)) c.BLOCKED++;
     });
@@ -403,7 +405,9 @@ export default function Dashboard({ data, reload }) {
                     ? requests.some((r) => r.systemId === s.id)
                     : filter === "MAINTENANCE"
                       ? s.health === "Maintenance"
-                      : s.status === filter,
+                      : filter === "ON_HOLD"
+                        ? !!s.hold
+                        : s.status === filter,
         )
         // Name, short code, description, owning team or lead.
         .filter((s) => !q || [s.name, s.short, s.description, s.owner, users.find((u) => u.id === s.lead)?.name].some((t) => (t ?? "").toLowerCase().includes(q)))

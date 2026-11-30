@@ -1,16 +1,23 @@
 /** @import { System } from '../data/systems' */
 /** @import { User } from '../data/roles' */
 import { BRAND } from "../data/brand";
-import { AlertOctagon, BellRing, ChevronRight, Clock, Mail, Wrench } from "lucide-react";
+import { AlertOctagon, BellRing, ChevronRight, Clock, Mail, PauseCircle, Wrench } from "lucide-react";
 import { SCHEDULE_META, STATUS_META, daysUntil, getSchedule, initials } from "../data/systems";
 import { formatShort, plural, timeAgo } from "../time";
 import { lastUpdateOf } from "../data/project";
 import CountUp from "./CountUp";
 /**
- * @param {{ status: System["status"] }} props
+ * @param {{ status: System["status"]; hold?: System["hold"] }} props
  */
-export function StatusPill({ status }) {
+export function StatusPill({ status, hold }) {
   const meta = STATUS_META[status];
+  // On hold: paused on purpose, whatever its status underneath (which comes back when it resumes).
+  if (hold)
+    return (
+      <span className="pill fill-amber" title={`On hold: ${hold.reason}`}>
+        <PauseCircle size={13} aria-hidden="true" /> On hold
+      </span>
+    );
   return (
     <span className={`pill fill-${meta.tone}`}>
       {status === "LIVE" && <i className="pill-dot" aria-hidden="true" />}
@@ -104,7 +111,7 @@ export default function SystemCard({ system, now, lead, developers, requests, mi
     >
       <header className="card-head">
         <h3>{system.name}</h3>
-        <StatusPill status={system.status} />
+        <StatusPill status={system.status} hold={system.hold} />
       </header>
       {(blocked || stalled !== null) && (
         <div className={`card-blocker ${blocked ? "" : "stalled"}`} title={blockers.join("\n")}>

@@ -55,6 +55,8 @@ export function expectedProgress(s, now) {
  * @returns {{ rag: Rag; reasons: string[] }}
  */
 export function ragOf(s, facts, now, limits) {
+  // Paused on purpose: not rated until it resumes, and the reason says why.
+  if (s.hold) return { rag: "NONE", reasons: [`On hold since ${s.hold.since.slice(0, 10)}: ${s.hold.reason}`] };
   if (!isActive(s, now)) return { rag: "NONE", reasons: [s.finishedAt || s.status === "LIVE" || s.status === "COMPLETED" ? "Delivered" : "Not started yet"] };
   /** @type {string[]} */ const red = [];
   /** @type {string[]} */ const amber = [];
@@ -72,13 +74,15 @@ export function ragOf(s, facts, now, limits) {
     else amber.push(`${facts.openBlockers} open ${facts.openBlockers === 1 ? "blocker" : "blockers"}`);
   }
   const st = facts.stage;
-  if (st && st.targetDays > 0 && st.usedDays > st.targetDays) {
+  if (st && st.targetDays && st.targetDays > 0 && st.usedDays > st.targetDays) {
     const over = Math.round((st.usedDays - st.targetDays) * 10) / 10;
     (st.usedDays >= st.targetDays * R.stageOverFactorRed ? red : amber).push(`${st.name} is ${over} business ${over === 1 ? "day" : "days"} over its ${st.targetDays}-day target`);
   }
   const stalled = stalledDays(s, now, limits);
   if (stalled !== null) (stalled >= limits.stallDays * R.staleFactorRed ? red : amber).push(`No progress update for ${stalled} days`);
-  const expected = expectedProgress(s, now);
+  // Where it should be to finish on its due date: the lifecycle's plan when it has one (src/data/progress.js), else
+  // the share of the time gone.
+  const expected = facts.stage?.expected ?? expectedProgress(s, now);
   if (expected !== null) {
     const behind = expected - s.progress;
     if (behind > R.behindRed) red.push(`${behind} points behind pace (${s.progress}% against ${expected}% expected)`);
@@ -129,6 +133,8 @@ export const requestOverdue =
  * @returns {boolean}
  */
 export function needsAttention(s, hasOpenBlocker, now, limits) {
+  // A project on hold was paused on purpose: it has its own list, not this one.
+  if (s.hold) return false;
   const schedule = getSchedule(s, now);
   return schedule === "OVERDUE" || schedule === "AT_RISK" || hasOpenBlocker || stalledDays(s, now, limits) !== null;
 }
@@ -146,5 +152,6 @@ export function needsAttention(s, hasOpenBlocker, now, limits) {
  * @typedef {Object} StageFact
  * @property {string} name
  * @property {number} usedDays Business days spent in the stage so far.
- * @property {number} targetDays
+ * @property {number | null} targetDays
+ * @property {number | null} [expected] The progress the lifecycle's plan expects by now (plannedProgress).
  */

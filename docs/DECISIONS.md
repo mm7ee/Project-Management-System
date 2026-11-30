@@ -1579,3 +1579,56 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
 - **Internal names are kept:** the `/api/assistant` and `/api/ask` routes, the `ai_*` tables, the
   `assistant_*` activity actions, the error codes and the code's own comments. Changing them would break saved
   links, activity history and API clients for no visible gain.
+
+## Progress is measured, and aligned to the due date; projects can be On hold (2026-11-30)
+
+- **One measured figure, stored on the project** (`src/data/progress.js` has the rules, `src/progress.js` stores
+  it). Before, three numbers could disagree: the slider in the update form, "progress from work items" (done ÷ all),
+  and the project page's own blend. Now the dashboard, lists, reports, digests, Navi and the project page all read
+  the same figure.
+- **What it's measured from:**
+  - **The lifecycle:** the stages done count by their weights, the current one half (`lifecycleProgress`, as
+    before).
+  - **The work, through its workflow:** stories, tasks and bugs (sub-tasks count through their parent; won't-do is
+    left out). Done counts in full, in progress half, to do nothing (`CATEGORY_CREDIT`). The status category is
+    used, not each status's place in its workflow, because workflows differ per workspace and item type and can
+    branch or loop; the category means the same everywhere.
+  - **Story points** weight the items when at least 80% have them (the rest count as the average). Otherwise every
+    item counts the same.
+  - **Both:** blended by the lifecycle template's own `progress.lifecycleWeight` (60% by default).
+  - **Neither:** the figure is set by hand, as before. That is the only case the slider remains for.
+- **It can't be typed over:** `PATCH /api/systems/:id` refuses `progress` for a measured project (400
+  `progress_measured`). The "take progress from work items" switch is gone; the `progress_from_items` column stays,
+  unused.
+- **When it's refreshed:** whenever a work item is created, moved, changed or deleted, and when a project changes
+  stage. The hourly job also measures every project in each workspace, so the stored figures stay right however the
+  data changed. The refresh writes only figures that changed, and doesn't add an activity entry: the item move or
+  stage change that caused it is already in the log.
+- **Who sees what:** the stored figure counts every item in the project. The project page works it out again from the
+  items the viewer may see, as decided for the page (a restricted item never moves a figure). The two agree for
+  anyone who can see all the items.
+- **Aligned to the due date: "expected by now"** (`plannedProgress`):
+  - **With a lifecycle:** the stages are laid out from the start date to the due date in proportion to their target
+    days (a stage without a target takes the average of the others). The lifecycle part is expected to earn each
+    stage's weight evenly while it runs, and the work part to move evenly over the whole time.
+  - **Without one:** the share of the time gone, as before.
+  - **The due date is the finish line.** The plan is stretched or squeezed to it, rather than following the targets'
+    own total, because the due date is what was promised.
+  - **Where it shows:** the health rule's "points behind pace" now compares against this plan, in the project page
+    and Reports → Projects alike (`stageFacts` carries `expected`). The update form and the progress tile show
+    "Expected by today: X% · N points behind or ahead".
+- **Stalled means nothing moved:** `progressAt` records when the measured figure last changed. A project whose work
+  is moving isn't called stalled just because nobody posted an update.
+- **On hold is a marker, not a status** (`systems.data.hold`: reason, since, by), like Under maintenance:
+  - **Choosing it:** the update form offers On hold as a Status choice, with a required reason (3 to 500
+    characters). The project keeps its own status underneath, so resuming puts it straight back.
+  - **Who may:** the same people who may post a progress update (an assigned developer included).
+  - **While it's on hold:**
+    - it isn't rated: health "Not rated", with the reason
+    - it isn't stalled and doesn't need attention
+    - the lifecycle sends no reminders or escalations
+    - it has its own "On hold" list on the Projects page, and the status pill says On hold, with the reason on hover
+  - **Telling people:** the lead and developers (not whoever did it) are told when it's put on hold and when it
+    resumes. Both go into the activity log with the reason, and resuming records how many days it was on hold.
+  - **Not paused:** the stage clock itself. Pausing it needs the held time recorded per stage, which is a further
+    step if it's wanted.

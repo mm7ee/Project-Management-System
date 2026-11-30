@@ -41,7 +41,7 @@ import { cleanWorkspaceStyle, cloneWorkspaceConfig, orgAdminApi, templateBluepri
 import { applyBlueprint } from "./blueprints";
 import { KEY_PATTERN, mentionsIn, suggestKey } from "../../project-management-system-frontend/src/data/workitems";
 import { notifyItem } from "./schemes";
-import { applyChange, askItemLines, createItem, deleteItem, featureToItem, afterChange, moveFeatureTo, itemById, itemsApi, recomputeProgress, transitionItem } from "./workitems";
+import { applyChange, askItemLines, createItem, deleteItem, featureToItem, afterChange, moveFeatureTo, itemById, itemsApi, transitionItem } from "./workitems";
 import { approvalsApi } from "./approvals";
 import { runWorkItemSla, slaApi } from "./sla";
 import { workflowsApi } from "./workflows";
@@ -65,10 +65,12 @@ import { aiSwitchedOff, governanceApi, switchedOffError } from "./governance";
 import { threadsApi } from "./threads";
 import { QUOTA_MESSAGE, isQuotaError } from "../../project-management-system-frontend/src/data/assistant";
 import { afterSignoff, askLifecycleLines, lifecycleApi, runLifecycleClock, startLifecycle } from "./lifecycle";
+import { loadInputs, progressOf, refreshProgress } from "./progress";
+import { holdReasonProblem, measuredProgress } from "../../project-management-system-frontend/src/data/progress";
 import { projectDocsApi } from "./projectDocs";
 import { overviewApi } from "./overview";
 import { projectPageApi } from "./projectPage";
-import { levelsFor } from "./access";
+import { itemAccess, levelsFor } from "./access";
 /**
  * Requests made with a personal API token, and the token's name, for the activity log.
  * @type {WeakMap<Request, string>}
@@ -2666,16 +2668,15 @@ async function api(req, env, path, ctx) {
       if ((await orgKeys(id)).has(key)) throw new HttpError(409, `The key ${key} is taken by another project`);
       keyChange = { from: columns.key, to: key };
     }
-    let fromItems = !!columns.progress_from_items;
-    if (b.progressFromItems !== undefined && !!b.progressFromItems !== fromItems) {
-      need("manage_systems");
-      fromItems = !!b.progressFromItems;
+    // Progress is measured from the lifecycle and the work items (src/progress.js); only a project with neither
+    // is set by hand.
+    const fromItems = !!columns.progress_from_items;
+    if (b.progress !== undefined && b.progress !== current.progress && measuredProgress((await loadInputs(db, [id])).get(id) ?? { life: null, work: null })) {
+      throw new HttpError(400, "This project's progress is measured from its lifecycle and work items, so it can't be set by hand.", "progress_measured");
     }
-    if (fromItems && b.progress !== undefined && b.progress !== current.progress) {
-      throw new HttpError(400, "This project takes its progress from its work items. Turn that off to set it by hand.");
-    }
-    // Progress, status and maintenance are "progress updates": the assigned developer may post them.
-    const touchesProgress = b.progress !== undefined || b.status !== undefined || b.health !== undefined || b.maintenanceNote !== undefined;
+    // Progress, status, maintenance and holds are "progress updates": the assigned developer may post them.
+    const touchesProgress = b.progress !== undefined || b.status !== undefined || b.health !== undefined || b.maintenanceNote !== undefined || b.hold !== undefined;
+    /** @type {{ on: string } | { off: number } | null} */ let holdChange = null;
     if (touchesProgress) {
       const allowed = can("edit_any") || can("manage_systems") || (can("edit_assigned") && (await projectsOf(db, me.id)).includes(id));
       if (!allowed) throw new HttpError(403, "You can only update projects you're assigned to");
@@ -2687,6 +2688,18 @@ async function api(req, env, path, ctx) {
         next.health = health;
       }
       if (b.maintenanceNote !== undefined) next.maintenanceNote = text(b.maintenanceNote, "Maintenance note");
+      // On hold: paused on purpose, with the reason. It keeps its status, and resuming brings it straight back.
+      if (b.hold === null && current.hold) {
+        holdChange = { off: Math.max(0, Math.floor((Date.parse(now) - Date.parse(current.hold.since)) / 86400000)) };
+        delete next.hold;
+      } else if (b.hold !== undefined && b.hold !== null) {
+        const reason = /** @type {{ reason?: unknown }} */ (b.hold).reason;
+        const problem = holdReasonProblem(reason);
+        if (problem) throw new HttpError(400, problem);
+        const r = /** @type {string} */ (reason).trim();
+        next.hold = { reason: r, since: current.hold?.since ?? now, by: me.name };
+        if (!current.hold || current.hold.reason !== r) holdChange = { on: r };
+      }
       if (next.health !== "Maintenance") {
         delete next.maintenanceNote;
         delete next.maintenanceSince;
@@ -2731,7 +2744,16 @@ async function api(req, env, path, ctx) {
         from: snap(current),
         to: snap(next),
         ...(next.maintenanceNote && next.maintenanceNote !== current.maintenanceNote ? { note: next.maintenanceNote } : {}),
+        ...(holdChange && "on" in holdChange ? { hold: holdChange.on } : {}),
+        ...(holdChange && "off" in holdChange ? { resumed: holdChange.off } : {}),
       });
+      if (holdChange) {
+        // The lead and developers hear when their project is paused or resumed (not whoever did it).
+        const team = [...new Set([next.lead, ...(await db.prepare("SELECT user_id FROM assignments WHERE system_id = ?").bind(id).all()).results.map((r) => /** @type {{ user_id: string }} */ (r).user_id)])].filter((u) => u && u !== me.id);
+        const title = "on" in holdChange ? `${next.name} is on hold` : `${next.name} has resumed`;
+        const why = "on" in holdChange ? `${me.name} put it on hold: ${holdChange.on}` : `${me.name} resumed it after ${holdChange.off} ${holdChange.off === 1 ? "day" : "days"} on hold.`;
+        if (team.length) alert(team.map((u) => ({ userId: /** @type {string} */ (u), kind: /** @type {const} */ ("assigned"), title, body: why, link: `#/projects/${id}` })), { title, body: why });
+      }
     }
     if (pcnChange) askToSign(next, /** @type {NonNullable<typeof next.pcn>} */ (next.pcn));
     const changed = detailFields.filter((f) => b[f] !== undefined && b[f] !== current[f]);
@@ -2740,10 +2762,6 @@ async function api(req, env, path, ctx) {
     }
     if (keyChange) await audit(db, req, me, "system_updated", id, { name: next.name, fields: ["key"], key: keyChange });
     if (agileMode !== columns.agile_mode) await audit(db, req, me, "system_updated", id, { name: next.name, fields: ["agileMode"], agileMode: { from: columns.agile_mode, to: agileMode } });
-    if (fromItems !== !!columns.progress_from_items) {
-      await audit(db, req, me, "system_updated", id, { name: next.name, fields: ["progressFromItems"], progressFromItems: { from: !fromItems, to: fromItems } });
-      if (fromItems) await recomputeProgress(itemCtx, id);
-    }
     if (changed.length) {
       await audit(db, req, me, "system_updated", id, {
         name: next.name,
@@ -2753,6 +2771,13 @@ async function api(req, env, path, ctx) {
       });
     }
     return json(pcnFor({ ...(await getSystem(db, id)), key: keyChange?.to ?? columns.key, agileMode, ...(fromItems ? { progressFromItems: true } : {}) }));
+  }
+  if (method === "GET" && /^\/api\/systems\/[a-z0-9-]+\/progress$/.test(path)) {
+    const sid = path.split("/")[3];
+    const s = await getSystem(db, sid);
+    if (!s) throw new HttpError(404, "Not found");
+    const { measured, expected } = await progressOf(db, s, Date.now(), itemAccess(itemCtx.viewer, "w"));
+    return json({ progress: s.progress, measured, expected, hold: s.hold ?? null });
   }
   if (sysMatch && method === "DELETE") {
     need("manage_systems");
@@ -3637,6 +3662,8 @@ export default {
       await retryWebhooks(tenv).catch((e) => console.error("Webhook retries failed", w.id, e));
       if (!due.hourly) continue;
       await runSubscriptions(tenv).catch((e) => noteFailure(tenv.DB, "Filter subscriptions", e));
+      // Measured progress for every project, so the stored figures stay true however the data changed.
+      await refreshProgress(tenv.DB, new Date().toISOString()).catch((e) => console.error("Measuring progress failed", w.id, e));
       await runSlaChecks(tenv).catch((e) => noteFailure(tenv.DB, "Service desk SLA alerts", e));
     }
   },

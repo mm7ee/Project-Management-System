@@ -2,6 +2,12 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, CheckCircle2, Search, Wrench, X } from "lucide-react";
 import { STATUS_META } from "../data/systems";
+import { api } from "../data/api";
+import { HOLD_REASON_MAX, describeProgress, holdReasonProblem, paceOf } from "../data/progress";
+import { formatDate } from "../time";
+/** @import { Measured } from '../data/progress' */
+/** The Status choice that puts a project on hold (it keeps its own status underneath). */
+const HOLD = "ON_HOLD";
 /**
  * @param {Props} props
  */
@@ -10,11 +16,17 @@ export default function UpdateModal({ systems, initialId, onSave, onClose }) {
   const current = systems.find((s) => s.id === id);
   const [progress, setProgress] = useState(current?.progress ?? 0);
   const [status, setStatus] = useState(/** @type {Status | (() => Status)} */ (current?.status ?? "WIP"));
+  const [onHold, setOnHold] = useState(!!current?.hold);
+  const [holdReason, setHoldReason] = useState(current?.hold?.reason ?? "");
   const [health, setHealth] = useState(/** @type {Health | (() => Health)} */ (current?.health ?? "Stable"));
   const [note, setNote] = useState(current?.maintenanceNote ?? "");
   const [error, setError] = useState("");
+  // How the chosen project's progress is measured, and where it should be by now (GET /api/systems/:id/progress).
+  const [measure, setMeasure] = useState(/** @type {{ id: string; measured: Measured | null; expected: number | null } | null} */ (null));
+  const known = measure?.id === id ? measure : null;
+  const measured = known?.measured ?? null;
   // Maintenance only applies once a system is in use.
-  const delivered = status === "LIVE" || status === "COMPLETED";
+  const delivered = !onHold && (status === "LIVE" || status === "COMPLETED");
   // Picking a different project starts from that project's current values.
   const pick = /** @param {string} next */ (next) => {
     const s = systems.find((x) => x.id === next);
@@ -22,10 +34,24 @@ export default function UpdateModal({ systems, initialId, onSave, onClose }) {
     if (s) {
       setProgress(s.progress);
       setStatus(s.status);
+      setOnHold(!!s.hold);
+      setHoldReason(s.hold?.reason ?? "");
       setHealth(s.health ?? "Stable");
       setNote(s.maintenanceNote ?? "");
     }
   };
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    api(`/systems/${id}/progress`)
+      .then((/** @type {any} */ r) => live && setMeasure({ id, measured: r.measured, expected: r.expected }))
+      .catch(() => live && setMeasure({ id, measured: null, expected: null }));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  const shown = measured ? measured.value : progress;
+  const pace = known ? paceOf(shown, known.expected) : null;
   useEffect(() => {
     const onKey = /** @param {KeyboardEvent} e */ (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -40,11 +66,15 @@ export default function UpdateModal({ systems, initialId, onSave, onClose }) {
         onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
+          const problem = onHold ? holdReasonProblem(holdReason) : null;
+          if (problem) return setError(problem);
           try {
             await onSave({
               id,
-              progress,
+              // Measured progress isn't sent: the server works it out. Only a project with nothing to measure is set here.
+              ...(known && !measured ? { progress } : {}),
               status,
+              ...(onHold ? { hold: { reason: holdReason.trim() } } : current?.hold ? { hold: null } : {}),
               ...(delivered ? { health, maintenanceNote: health === "Maintenance" ? note.trim() : "" } : {}),
             });
           } catch (err) {
@@ -65,23 +95,65 @@ export default function UpdateModal({ systems, initialId, onSave, onClose }) {
           <ProjectSearch systems={systems} value={id} onPick={pick} />
         </div>
 
-        <label className="field update-left">
-          <span>
-            Progress <b>{progress}%</b>
-          </span>
-          <input type="range" min={0} max={100} step={5} value={progress} onChange={(e) => setProgress(+e.target.value)} />
-        </label>
+        {measured ? (
+          <div className="field update-left measured-progress" aria-live="polite">
+            <span>
+              Progress <b>{measured.value}%</b> <small className="muted">measured automatically</small>
+            </span>
+            <div className="measured-bar" aria-hidden="true">
+              <i style={{ width: `${measured.value}%` }} />
+              {known?.expected != null && <em style={{ left: `${known.expected}%` }} title={`Expected by today: ${known.expected}%`} />}
+            </div>
+            <small className="muted">{describeProgress(measured)}</small>
+            {pace !== null && (
+              <small className={`pace ${pace <= -10 ? "behind" : pace < -2 ? "slightly" : "ok"}`}>
+                Expected by today: {known?.expected}% to finish on {current?.dueAt ? formatDate(current.dueAt) : "its due date"} ·{" "}
+                {Math.abs(pace) <= 2 ? "on pace" : pace < 0 ? `${-pace} points behind` : `${pace} points ahead`}
+              </small>
+            )}
+          </div>
+        ) : (
+          <label className="field update-left">
+            <span>
+              Progress <b>{progress}%</b>
+            </span>
+            <input type="range" min={0} max={100} step={5} value={progress} disabled={!known} onChange={(e) => setProgress(+e.target.value)} />
+            {known && <small className="muted">Set by hand: this project has no lifecycle or work items to measure it from yet.</small>}
+          </label>
+        )}
 
         <label className="field update-right">
           <span>Status</span>
-          <select value={status} onChange={(e) => setStatus(/** @type {Status} */ (e.target.value))}>
+          <select
+            value={onHold ? HOLD : status}
+            onChange={(e) => {
+              if (e.target.value === HOLD) return setOnHold(true);
+              setOnHold(false);
+              setStatus(/** @type {Status} */ (e.target.value));
+            }}
+          >
             {/** @type {Status[]} */ (Object.keys(STATUS_META)).map((s) => (
               <option key={s} value={s}>
                 {STATUS_META[s].label}
               </option>
             ))}
+            <option value={HOLD}>On hold</option>
           </select>
         </label>
+        {onHold && (
+          <label className="field update-right">
+            <span>Why is it on hold?</span>
+            <textarea
+              rows={3}
+              required
+              maxLength={HOLD_REASON_MAX}
+              value={holdReason}
+              onChange={(e) => setHoldReason(e.target.value)}
+              placeholder="e.g. Waiting for the client to sign the change request; resumes when it's signed"
+            />
+            <small className="muted">The lead and developers are told. Health isn't rated, and no reminders are sent, until it resumes.</small>
+          </label>
+        )}
 
         {delivered && (
           <div className="field update-right">
@@ -200,7 +272,7 @@ function ProjectSearch({ systems, value, onPick }) {
                   <span className="dev-option-text">
                     <b>{s.name}</b>
                     <span>
-                      {STATUS_META[s.status].label} · {s.progress}%
+                      {s.hold ? "On hold" : STATUS_META[s.status].label} · {s.progress}%
                     </span>
                   </span>
                   {s.id === value && <Check size={15} aria-label="Current" />}
@@ -218,8 +290,9 @@ function ProjectSearch({ systems, value, onPick }) {
 /**
  * @typedef {Object} ProgressUpdate
  * @property {string} id
- * @property {number} progress
+ * @property {number} [progress]  only for a project whose progress isn't measured
  * @property {Status} status
+ * @property {{ reason: string } | null} [hold]  put on hold with a reason, or null to resume
  * @property {Health} [health]
  * @property {string} [maintenanceNote]
  */

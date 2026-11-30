@@ -4710,3 +4710,16 @@ p.ask-feedback { display: block; }
 .aimem-list li { display: flex; gap: 6px; align-items: center; }
 .aimem-list input, .aimem-add input { flex: 1; padding: 7px 10px; border: 1px solid var(--input-line, var(--border)); border-radius: 8px; background: var(--input-bg, var(--card)); color: var(--text); font: inherit; font-size: 13.5px; }
 .aimem-add { display: flex; gap: 6px; margin-bottom: 6px; }
+
+/* Measured progress and On hold (src/data/progress.js) */
+.measured-progress { display: flex; flex-direction: column; gap: 6px; }
+.measured-bar { position: relative; height: 10px; border-radius: 99px; background: var(--track); overflow: visible; }
+.measured-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--accent-solid); }
+.measured-bar > em { position: absolute; top: -4px; width: 2px; height: 18px; margin-left: -1px; background: var(--text); border-radius: 2px; }
+.pace, .ck-pace { font-weight: 600; }
+.pace.ok, .ck-pace.ok { color: var(--success-ink); }
+.pace.slightly, .ck-pace.slightly { color: var(--warning-ink); }
+.pace.behind, .ck-pace.behind { color: var(--danger-ink); }
+.ck-pace { display: block; font-size: 12px; margin-top: 2px; }
+.ck-hold { font-size: 13px; color: var(--warning-ink); background: var(--warning-tint); border-radius: 8px; padding: 3px 10px; max-width: 60ch; }
+.pill svg { vertical-align: -2px; }

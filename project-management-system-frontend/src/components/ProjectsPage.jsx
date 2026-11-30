@@ -3,7 +3,7 @@
 /** @import { User } from '../data/roles' */
 /** @import { Filter } from './Sidebar' */
 import { useState } from "react";
-import { AlertOctagon, ArrowDown, ArrowUp, BellRing, Clock, FolderGit2, LayoutGrid, List, Wrench } from "lucide-react";
+import { AlertOctagon, ArrowDown, ArrowUp, BellRing, Clock, FolderGit2, LayoutGrid, List, PauseCircle, Wrench } from "lucide-react";
 import { SCHEDULE_META, STATUS_META, getSchedule, initials } from "../data/systems";
 import { formatDate, timeAgo } from "../time";
 import { ProgressBar, StatusPill, lastUpdate } from "./SystemCard";
@@ -20,6 +20,7 @@ import { ProgressBar, StatusPill, lastUpdate } from "./SystemCard";
 // Cross-cutting views, beside the track. `always` ones show even when empty.
 /** @type {{ key: Filter; label: string; icon: typeof Wrench; tone: string; always?: boolean }[]} */ const SIGNALS = [
   { key: "MAINTENANCE", label: "In maintenance", icon: Wrench, tone: "orange", always: true },
+  { key: "ON_HOLD", label: "On hold", icon: PauseCircle, tone: "amber" },
   { key: "BLOCKED", label: "Blocked / stalled", icon: AlertOctagon, tone: "red", always: true },
   { key: "OVERDUE", label: "Overdue", icon: Clock, tone: "red" },
   { key: "REQUESTED", label: "Update requests", icon: BellRing, tone: "amber" },
@@ -27,6 +28,7 @@ import { ProgressBar, StatusPill, lastUpdate } from "./SystemCard";
 ];
 /** @type {Partial<Record<Filter, string>>} */ const TAB_HELP = {
   ALL: "Every project, whatever its stage.",
+  ON_HOLD: "Paused on purpose, each with the reason. Health isn't rated and no reminders go out until it resumes.",
   IDEA: "Proposed, not yet planned. Concept Notes start here.",
   UPCOMING: "Planned and waiting to start.",
   WIP: "Being built.",
@@ -166,7 +168,7 @@ export default function ProjectsPage({ counts, filter, onFilter, mode, onMode, s
                             </span>
                           </td>
                           <td>
-                            <StatusPill status={s.status} />
+                            <StatusPill status={s.status} hold={s.hold} />
                           </td>
                           <td className="pl-progress">
                             <ProgressBar value={s.progress} />

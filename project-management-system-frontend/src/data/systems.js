@@ -83,6 +83,9 @@ export function initials(name) {
  * @property {string} [lead]
  * @property {number} engagement
  * @property {number} progress
+ * @property {"lifecycle_work" | "lifecycle" | "work"} [progressSource]  measured from these (src/data/progress.js); absent: set by hand
+ * @property {string} [progressAt]  when the measured progress last moved
+ * @property {{ reason: string; since: string; by: string }} [hold]  on hold, with why, since when and by whom
  * @property {string} startedAt
  * @property {string} [finishedAt]
  * @property {string} [dueAt]

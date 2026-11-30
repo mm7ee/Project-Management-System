@@ -34,6 +34,8 @@ import { loadCalendar } from "./sla";
 import { raise } from "./notify";
 import { workingMinutes } from "../../project-management-system-frontend/src/data/workCalendar";
 import { createItem } from "./workitems";
+import { loadInputs, refreshProgress } from "./progress";
+import { plannedProgress } from "../../project-management-system-frontend/src/data/progress";
 import { raiseChangeRequest } from "./servicedesk";
 import {
   ACTOR_LABEL,
@@ -391,12 +393,14 @@ async function move(c, sys, life, def, m) {
   ];
   // The project's own status follows the lifecycle; closing sets the template's (Live), with the delivery date.
   const status = closing ? def.settings.onClose.status : STATUS_FOR_STAGE[to.type];
-  const progress = /** @type {any} */ (sys).fromItems ? sys.progress : lifecycleProgress(def, to.code, closing, null);
+  const progress = lifecycleProgress(def, to.code, closing, null);
   /** @type {System} */ const next = { ...sys, status: /** @type {System["status"]} */ (status), progress, ...(closing && !sys.finishedAt ? { finishedAt: c.now.slice(0, 10) } : {}), updatedAt: c.now };
   const { workspace_id: _w, fromItems: _f, ...stored } = /** @type {any} */ (next);
   stmts.push(db.prepare("UPDATE systems SET data = ? WHERE id = ?").bind(JSON.stringify(stored), sys.id));
   if (closing) stmts.push(db.prepare("UPDATE documents SET locked_at = ?, locked_by = ? WHERE system_id = ? AND deliverable_key IS NOT NULL AND locked_at IS NULL").bind(c.now, c.me.id, sys.id));
   await db.batch(stmts);
+  // The stored figure blends in the work items too (src/progress.js).
+  await refreshProgress(db, c.now, [sys.id]);
   await c.audit("stage_changed", sys.id, { name: sys.name, from: from?.name ?? life.stage_code, to: to.name, kind: m.kind, ...(m.reason ? { reason: m.reason } : {}) });
   if (closing) {
     await notifyStage(c, sys, to, `${sys.name} is closed`, `${c.me.name} closed the project. It is now ${status === "LIVE" ? "Live" : "Completed"}.`);
@@ -660,17 +664,26 @@ export async function lifecycleSnapshot(c, systemId) {
  * @returns {Promise<Record<string, import("../../project-management-system-frontend/src/data/projectHealth").StageFact>>}
  */
 export async function stageFacts(c) {
-  const [rows, cal] = await Promise.all([
-    c.db.prepare("SELECT l.system_id, l.template_id, l.stage_code, l.stage_entered_at, t.definition FROM project_lifecycle l JOIN lifecycle_templates t ON t.id = l.template_id WHERE l.state = 'active'").all(),
+  const [rows, cal, inputs] = await Promise.all([
+    c.db
+      .prepare("SELECT l.system_id, l.template_id, l.stage_code, l.stage_entered_at, t.definition, s.data FROM project_lifecycle l JOIN lifecycle_templates t ON t.id = l.template_id JOIN systems s ON s.id = l.system_id WHERE l.state = 'active'")
+      .all(),
     loadCalendar(c.db),
+    loadInputs(c.db, null),
   ]);
   /** @type {Map<string, TemplateDefinition>} */ const defs = new Map();
   /** @type {Record<string, import("../../project-management-system-frontend/src/data/projectHealth").StageFact>} */ const out = {};
-  for (const r of /** @type {{ system_id: string; template_id: string; stage_code: string; stage_entered_at: string; definition: string }[]} */ (rows.results)) {
+  const now = Date.parse(c.now);
+  for (const r of /** @type {{ system_id: string; template_id: string; stage_code: string; stage_entered_at: string; definition: string; data: string }[]} */ (rows.results)) {
     if (!defs.has(r.template_id)) defs.set(r.template_id, cleanTemplate(r.definition));
-    const st = stageOf(/** @type {TemplateDefinition} */ (defs.get(r.template_id)), r.stage_code);
-    const sla = st?.targetDays ? stageSla(r.stage_entered_at, st.targetDays, Date.parse(c.now), cal) : null;
-    if (st && sla) out[r.system_id] = { name: st.name, usedDays: sla.usedDays, targetDays: /** @type {number} */ (st.targetDays) };
+    const def = /** @type {TemplateDefinition} */ (defs.get(r.template_id));
+    const st = stageOf(def, r.stage_code);
+    if (!st) continue;
+    const sla = st.targetDays ? stageSla(r.stage_entered_at, st.targetDays, now, cal) : null;
+    // Where the plan to the due date expects the project to be by now (src/data/progress.js).
+    const sys = /** @type {{ startedAt: string; dueAt?: string | null }} */ (JSON.parse(r.data));
+    const expected = plannedProgress({ life: { def, stageCode: r.stage_code, closed: false }, hasWork: !!inputs.get(r.system_id)?.work, startedAt: sys.startedAt, dueAt: sys.dueAt, now });
+    out[r.system_id] = { name: st.name, usedDays: sla?.usedDays ?? 0, targetDays: sla ? /** @type {number} */ (st.targetDays) : null, expected };
   }
   return out;
 }
@@ -1136,6 +1149,8 @@ export async function runLifecycleClock(env) {
     const sys = JSON.parse(r.data);
     const stage = stageOf(def, r.stage_code);
     if (!stage) continue;
+    // A project on hold was paused on purpose: no reminders or escalations until it resumes.
+    if (sys.hold) continue;
     const sla = stageSla(r.stage_entered_at, stage.targetDays, now, cal);
     const link = `#/projects/${r.system_id}/lifecycle`;
     const people = (/** @type {string[]} */ actors) => [...new Set(actors.flatMap((a) => (a === "lead" ? (sys.lead ? [sys.lead] : []) : a === "stageOwner" ? (stage.ownerId ? [stage.ownerId] : []) : members.filter((m) => m.role === a).map((m) => m.id))))];

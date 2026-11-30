@@ -665,14 +665,10 @@ function ProjectWorkSettings({ system, canManage, hasItems, onChanged }) {
       ) : (
         system.agileMode === "scrum" && <small className="muted">Planned in sprints.</small>
       )}
-      {canManage ? (
-        <label className="wi-progress-toggle">
-          <input type="checkbox" checked={!!system.progressFromItems} disabled={busy} onChange={(e) => save({ progressFromItems: e.target.checked })} />
-          <span>Take the project's progress from its work items ({system.progress}% now)</span>
-        </label>
-      ) : (
-        system.progressFromItems && <small className="muted">Progress comes from the work items that are done.</small>
-      )}
+      <small className="muted">
+        The project's progress ({system.progress}% now) is measured from its lifecycle stage and these work items: done counts in full, in
+        progress half.
+      </small>
       {error && <p className="form-error">{error}</p>}
     </section>
   );

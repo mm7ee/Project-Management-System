@@ -324,7 +324,12 @@ export function CockpitHeader(p) {
       </div>
 
       <div className="ck-row ck-status">
-        <StatusPill status={system.status} />
+        <StatusPill status={system.status} hold={system.hold} />
+        {system.hold && (
+          <span className="ck-hold" role="note">
+            Since {formatDate(system.hold.since)}, by {system.hold.by}: {system.hold.reason}
+          </span>
+        )}
         {health && health.rag !== "NONE" && (
           <span className="ck-why-wrap">
             <button className={`ck-health ${RAG_TONE[/** @type {keyof typeof RAG_TONE} */ (health.rag)]}`} aria-describedby="ck-why">
@@ -780,6 +785,13 @@ export function KpiTiles({ data, system, onSearch, onBlockers }) {
             </span>
           }
           sub={k.progress.stages !== null ? `Stages ${k.progress.stages}%${k.progress.work !== null ? ` · work ${k.progress.work}%` : ""}` : k.progress.work !== null ? `Work items ${k.progress.work}% done` : undefined}
+          extra={
+            k.progress.expected != null && k.progress.pace != null ? (
+              <span className={`ck-pace ${k.progress.pace <= -10 ? "behind" : k.progress.pace < -2 ? "slightly" : "ok"}`} title={k.progress.detail ?? undefined}>
+                {Math.abs(k.progress.pace) <= 2 ? "On pace" : k.progress.pace < 0 ? `${-k.progress.pace} pts behind` : `${k.progress.pace} pts ahead`} · {k.progress.expected}% expected by now
+              </span>
+            ) : undefined
+          }
         />
         <Tile
           title="Forecast finish"

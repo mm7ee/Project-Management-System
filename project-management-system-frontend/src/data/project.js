@@ -33,8 +33,9 @@ export const lastUpdateOf =
  * @returns {number | null}
  */
 export function stalledDays(s, now, limits) {
-  if (!isActive(s, now)) return null;
-  const last = new Date(s.updatedAt ?? s.startedAt).getTime();
+  if (!isActive(s, now) || s.hold) return null;
+  // The last time anything moved: a person's update, or the measured progress (its work moving).
+  const last = Math.max(new Date(s.updatedAt ?? s.startedAt).getTime(), s.progressAt ? new Date(s.progressAt).getTime() : 0);
   const days = Math.floor((now - last) / DAY);
   return days >= limits.stallDays ? days : null;
 }

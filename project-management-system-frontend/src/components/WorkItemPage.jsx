@@ -53,7 +53,7 @@ export default function WorkItemPage({ system, itemKey, users, me, now, readOnly
       const next = await /** @type {Promise<WorkItem>} */ (/** @type {unknown} */ (api(`/items/${item.key}`, "PATCH", patch)));
       if (next.key !== item.key) window.location.hash = itemHref(next.systemId, next.key).slice(1);
       setItem(next);
-      if (item.source === "client_request" || system.progressFromItems || patch.status) await onChanged();
+      if (item.source === "client_request" || patch.status) await onChanged();
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save that");

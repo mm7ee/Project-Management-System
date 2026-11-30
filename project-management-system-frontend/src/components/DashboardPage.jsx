@@ -572,7 +572,7 @@ export default function DashboardPage({ systems, users, features, blockers, docu
                     <button onClick={() => onOpen(s.id)}>
                       <span className="dash-mine-name">
                         <b>{s.name}</b>
-                        <StatusPill status={s.status} />
+                        <StatusPill status={s.status} hold={s.hold} />
                       </span>
                       <ProgressBar value={s.progress} />
                       <span className={`chip line-${sched.tone}`}>

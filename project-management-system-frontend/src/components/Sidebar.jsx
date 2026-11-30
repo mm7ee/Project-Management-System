@@ -163,7 +163,7 @@ export default function Sidebar(p) {
     </>
   );
 }
-/** @typedef {"ALL" | Status | "OVERDUE" | "REQUESTED" | "MAINTENANCE" | "MINE" | "BLOCKED"} Filter */
+/** @typedef {"ALL" | Status | "OVERDUE" | "REQUESTED" | "MAINTENANCE" | "ON_HOLD" | "MINE" | "BLOCKED"} Filter */
 /** @typedef {"dashboard" | "projects" | "project" | "pipeline" | "features" | "boards" | "search" | "service-desk" | "chat" | "pcns" | "reports" | "users" | "activity" | "settings"} View */
 /**
  * @typedef {Object} Props

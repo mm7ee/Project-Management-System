@@ -1649,3 +1649,20 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   documents, Navi skills), the view-only links and the activity log. Nothing else changes: the same assistant, rules
   and settings.
 - **No migration.** The API routes and stored data keep their names.
+
+## Progress measured automatically, against the due date; On hold (2026-11-30)
+
+- **Progress is measured, not typed:** from the project's lifecycle stage and its work items moving through their
+  workflow (done in full, in progress half, by story points when the team estimates). The update form shows the
+  figure, how it was worked out, and where the project should be by today to finish on its due date. Only a
+  project with no lifecycle or work items is still set by hand.
+- **Expected by now:** the project page's progress tile says how many points ahead or behind the plan to the due
+  date the project is, and health judges the pace against that plan.
+- **On hold:** a Status choice in Post progress update, with a required reason. The project keeps its status
+  underneath, isn't rated, isn't called stalled and gets no lifecycle reminders until it resumes. Its lead and
+  developers are told. The Projects page has an On hold list.
+- **Gone:** the "take the project's progress from its work items" switch on the Work tab. Every project with work
+  items is measured now.
+- **No migration.** The figures are refreshed on every change and hourly, so existing projects take their measured
+  figure within the hour of the release.
+- **Tests:** `tests/progress.test.js` in both halves (12 frontend, 5 backend).
