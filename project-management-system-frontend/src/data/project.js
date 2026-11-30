@@ -97,6 +97,8 @@ export function suggestDevelopers(users, systems, features, limits, now, exclude
  * @property {number} [size]
  * @property {string} uploadedBy
  * @property {string} uploadedAt
+ * @property {number} [revision]  1, 2, 3 … each new version (the history: GET /api/documents/:id/versions)
+ * @property {string} [sha256]   the current file's fingerprint
  */
 /**
  * @typedef {Object} Blocker

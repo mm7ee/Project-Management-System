@@ -32,8 +32,13 @@ export async function purgeExpired(db, now = Date.now()) {
     .../** @type {const} */ (["passkeys", "mfa_help_requests", "notifications", "password_history", "login_failures", "work_item_watchers", "filter_favourites", "filter_subscriptions", "notification_optouts", "api_tokens"]).map(
       /** @returns {[string, D1PreparedStatement]} */ (t) => [`${t} (removed users)`, db.prepare(`DELETE FROM ${t} WHERE user_id NOT IN (SELECT id FROM users)`)],
     ),
-    // An attachment's file outlives its document only if a removal was interrupted.
-    ["document_chunks (orphaned)", db.prepare("DELETE FROM document_chunks WHERE doc_id NOT IN (SELECT id FROM documents)")],
+    // A file's parts that neither a document nor its history points to (an upload that didn't finish).
+    [
+      "document_chunks (orphaned)",
+      db.prepare(
+        "DELETE FROM document_chunks WHERE doc_id NOT IN (SELECT COALESCE(content_id, id) FROM documents) AND doc_id NOT IN (SELECT content_id FROM document_versions WHERE content_id IS NOT NULL)",
+      ),
+    ],
     // Chat files uploaded but never sent (the composer was closed): gone after a day. Chunks follow by cascade.
     ["chat_files (never sent)", db.prepare("DELETE FROM chat_files WHERE message_id IS NULL AND uploaded_at < ?").bind(before(1))],
     // Ask AI's proposals: after 90 days (what was confirmed is in the records it made and in the activity log).

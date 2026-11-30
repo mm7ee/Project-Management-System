@@ -15,7 +15,7 @@
 // PMS Worker: serves the built app (ASSETS) and the JSON API under /api.
 // Every permission check happens here; the UI only hides what a user can't do.
 import { BRAND } from "../../project-management-system-frontend/src/data/brand";
-import { hashPassword, newRecoveryCodes, newToken, newTotpSecret, normalizeRecoveryCode, openSecret, sealSecret, tempPassword, tokenHash, totpUri, verifyPassword, verifyTotp } from "./auth";
+import { hashPassword, newRecoveryCodes, newToken, sha256Hex, newTotpSecret, normalizeRecoveryCode, openSecret, sealSecret, tempPassword, tokenHash, totpUri, verifyPassword, verifyTotp } from "./auth";
 import { STATUS_META, initials } from "../../project-management-system-frontend/src/data/systems";
 import { FEATURE_KINDS, FEATURE_STATUSES, PRIORITIES } from "../../project-management-system-frontend/src/data/features";
 import { DEFAULT_LIMITS, DEFAULT_WORKSPACES, MAX_DOCUMENT_BYTES, formatBytes } from "../../project-management-system-frontend/src/data/project";
@@ -2312,6 +2312,8 @@ async function api(req, env, path, ctx) {
           ...(d.size != null ? { size: Number(d.size) } : {}),
           uploadedBy: String(d.uploaded_by),
           uploadedAt: String(d.uploaded_at),
+          revision: Number(d.revision ?? 1),
+          ...(d.sha256 ? { sha256: String(d.sha256) } : {}),
         }),
       ),
       blockers: blockers.results.map(
@@ -2863,7 +2865,8 @@ async function api(req, env, path, ctx) {
     // Signed-off documents are a record: a project that has them isn't deleted (migration 0025).
     if (await db.prepare("SELECT 1 FROM documents WHERE system_id = ? AND locked_at IS NOT NULL").bind(id).first()) throw new HttpError(409, "This project has signed-off documents, so it can't be deleted");
     await db.batch([
-      db.prepare("DELETE FROM document_chunks WHERE doc_id IN (SELECT id FROM documents WHERE system_id = ?)").bind(id),
+      // The documents go; their history and bytes stay, as for any removed document (migration 0037).
+      db.prepare("UPDATE documents SET removed_by = ? WHERE system_id = ?").bind(me.id, id),
       db.prepare("DELETE FROM documents WHERE system_id = ?").bind(id),
       db.prepare("DELETE FROM requests WHERE system_id = ?").bind(id),
       db.prepare("DELETE FROM assignments WHERE system_id = ?").bind(id),
@@ -3007,7 +3010,7 @@ async function api(req, env, path, ctx) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const name = (text(form.get("name"), "Name") || file.name || "document").slice(0, 200);
       const CHUNK = 1024 * 1024;
-      const stmts = [db.prepare("INSERT INTO documents (id, system_id, name, kind, mime, size, uploaded_by, uploaded_at) VALUES (?, ?, ?, 'file', ?, ?, ?, ?)").bind(id, system.id, name, file.type || "application/octet-stream", bytes.length, me.id, now)];
+      const stmts = [db.prepare("INSERT INTO documents (id, system_id, name, kind, mime, size, uploaded_by, uploaded_at, sha256) VALUES (?, ?, ?, 'file', ?, ?, ?, ?, ?)").bind(id, system.id, name, file.type || "application/octet-stream", bytes.length, me.id, now, await sha256Hex(bytes))];
       for (let i = 0, seq = 0; i < bytes.length; i += CHUNK, seq++) {
         stmts.push(db.prepare("INSERT INTO document_chunks (doc_id, seq, data) VALUES (?, ?, ?)").bind(id, seq, bytes.slice(i, i + CHUNK)));
       }
@@ -3033,7 +3036,7 @@ async function api(req, env, path, ctx) {
       const item = await itemById(itemCtx, doc.work_item_id);
       if (!item || (item.assignee !== me.id && item.reporter !== me.id)) throw new HttpError(404, "Document not found");
     }
-    const chunks = await /** @type {Promise<D1Result<{ data: ArrayBuffer | number[]; }>>} */ (/** @type {unknown} */ (db.prepare("SELECT data FROM document_chunks WHERE doc_id = ? ORDER BY seq").bind(doc.id).all()));
+    const chunks = await /** @type {Promise<D1Result<{ data: ArrayBuffer | number[]; }>>} */ (/** @type {unknown} */ (db.prepare("SELECT data FROM document_chunks WHERE doc_id = ? ORDER BY seq").bind(doc.content_id || doc.id).all()));
     const parts = chunks.results.map((c) => new Uint8Array(/** @type {ArrayBuffer} */ (c.data)));
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
     parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
@@ -3053,6 +3056,9 @@ async function api(req, env, path, ctx) {
         "content-security-policy": pdfPreview ? "frame-ancestors 'self'" : "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
         ...(pdfPreview ? { "x-frame-options": "SAMEORIGIN" } : {}),
         "cache-control": "private, max-age=300",
+        // The version and its fingerprint, to check a downloaded copy against the document's history.
+        "x-document-revision": String(doc.revision ?? 1),
+        ...(doc.sha256 ? { "x-content-sha256": doc.sha256 } : {}),
       },
     });
   }
@@ -3062,10 +3068,131 @@ async function api(req, env, path, ctx) {
     if (doc.work_item_id) throw new HttpError(400, "Remove attachments from their work item");
     if (doc.locked_at) throw new HttpError(409, "This document was signed off and is locked: upload a new version instead");
     if (doc.uploaded_by !== me.id && !can("manage_systems")) throw new HttpError(403, "Only whoever added it or a manager can remove a document");
-    await db.batch([db.prepare("DELETE FROM document_chunks WHERE doc_id = ?").bind(doc.id), db.prepare("DELETE FROM documents WHERE id = ?").bind(doc.id)]);
+    // Removed, not erased: its versions and their bytes stay in the document history (migration 0037).
+    await db.batch([db.prepare("UPDATE documents SET removed_by = ? WHERE id = ?").bind(me.id, doc.id), db.prepare("DELETE FROM documents WHERE id = ?").bind(doc.id)]);
     const system = await getSystem(db, doc.system_id).catch(() => null);
     await audit(db, req, me, "document_removed", doc.system_id, { name: system?.name ?? doc.system_id, document: doc.name });
     return json({ ok: true });
+  }
+  // ----- document versions (the audit trail, migration 0037) -----
+  // Who may see a document: its project (row-level security) and, for an attachment, its work item.
+  const docVisible = /** @param {Record<string, any>} doc */ async (doc) => {
+    if (!doc.work_item_id || !ownFeaturesOnly) return true;
+    const item = await itemById(itemCtx, doc.work_item_id);
+    return !!item && (item.assignee === me.id || item.reporter === me.id);
+  };
+  const versionRow = /** @param {Record<string, any>} v */ (v) => ({
+    id: Number(v.id),
+    documentId: v.document_id,
+    revision: Number(v.revision),
+    event: v.event,
+    name: v.name,
+    kind: v.kind,
+    ...(v.url ? { url: v.url } : {}),
+    ...(v.mime ? { mime: v.mime } : {}),
+    ...(v.size != null ? { size: Number(v.size) } : {}),
+    ...(v.sha256 ? { sha256: v.sha256 } : {}),
+    ...(v.deliverable_key ? { deliverable: v.deliverable_key } : {}),
+    ...(v.note ? { note: v.note } : {}),
+    by: v.by_id ?? null,
+    byName: v.by_name ?? (v.by_id ? "Former user" : "System"),
+    at: v.at,
+    downloadable: v.event !== "removed" && !!v.content_id,
+  });
+  const VERSION_SELECT = "SELECT v.*, u.name AS by_name FROM document_versions v LEFT JOIN users u ON u.id = v.by_id";
+  // A new version of a project's file (or link): the old one stays in the history, with its bytes.
+  const newVersionMatch = path.match(/^\/api\/documents\/([a-f0-9]+)\/versions$/);
+  if (newVersionMatch && method === "POST") {
+    if (guest || apiToken) throw new HttpError(403, "Only people on the project can add a new version");
+    const doc = /** @type {Record<string, any> | null} */ (await db.prepare("SELECT * FROM documents WHERE id = ?").bind(newVersionMatch[1]).first());
+    if (!doc) throw new HttpError(404, "Document not found");
+    if (doc.work_item_id) throw new HttpError(400, "Attach the new file to its work item instead");
+    if (doc.locked_at) throw new HttpError(409, "This version was signed off and is locked: add the new version as the deliverable's next version in the Lifecycle tab");
+    const system = await getSystem(db, doc.system_id);
+    if (!(await mayContribute(system))) throw new HttpError(403, "Only people on this project can add a new version");
+    /** @type {string | null} */ let note = null;
+    /** @type {D1PreparedStatement[]} */ const stmts = [];
+    if (doc.kind === "file") {
+      const form = await req.formData().catch(() => {
+        throw new HttpError(400, "Choose the new file");
+      });
+      const file = form.get("file");
+      if (!file || typeof file === "string") throw new HttpError(400, "Choose the new file");
+      if (file.size === 0) throw new HttpError(400, "That file is empty");
+      if (file.size > MAX_DOCUMENT_BYTES) throw new HttpError(413, `Files can be up to ${formatBytes(MAX_DOCUMENT_BYTES)}`);
+      // A new version is the same kind of file: a different one is a different document.
+      const extOf = (/** @type {string} */ n) => (/.([a-z0-9]{1,8})$/i.exec(n)?.[1] ?? "").toLowerCase();
+      const was = extOf(String(doc.name));
+      if (was && extOf(file.name) && extOf(file.name) !== was) throw new HttpError(400, `The new version must be a .${was} file like the one it replaces. Add a different kind of file as a new document.`, "version_type");
+      note = text(form.get("note"), "Note")?.slice(0, 500) ?? null;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const sha = await sha256Hex(bytes);
+      if (sha === doc.sha256) throw new HttpError(409, "That's the same file as the current version");
+      const contentId = newToken().slice(0, 16);
+      const CHUNK = 1024 * 1024;
+      for (let i = 0, seq = 0; i < bytes.length; i += CHUNK, seq++) stmts.push(db.prepare("INSERT INTO document_chunks (doc_id, seq, data) VALUES (?, ?, ?)").bind(contentId, seq, bytes.slice(i, i + CHUNK)));
+      stmts.push(
+        db
+          .prepare("UPDATE documents SET content_id = ?, mime = ?, size = ?, sha256 = ?, uploaded_by = ?, uploaded_at = ?, version_note = ?, revision = revision + 1 WHERE id = ?")
+          .bind(contentId, file.type || doc.mime || "application/octet-stream", bytes.length, sha, me.id, now, note, doc.id),
+      );
+    } else {
+      const b = await /** @type {Promise<{ url?: string; note?: string }>} */ (/** @type {unknown} */ (body(req)));
+      const url = /** @type {string} */ (text(b.url, "Link", true));
+      if (!/^https?:\/\/\S+$/i.test(url)) throw new HttpError(400, "Links must start with http:// or https://");
+      if (url === doc.url) throw new HttpError(409, "That's the same link as the current version");
+      note = text(b.note, "Note")?.slice(0, 500) ?? null;
+      stmts.push(db.prepare("UPDATE documents SET url = ?, uploaded_by = ?, uploaded_at = ?, version_note = ?, revision = revision + 1 WHERE id = ?").bind(url, me.id, now, note, doc.id));
+    }
+    await db.batch(stmts);
+    await audit(db, req, me, "document_version_added", doc.system_id, { name: system.name, document: doc.name, revision: Number(doc.revision) + 1, ...(note ? { note } : {}) });
+    // The new version is what Navi reads from now on.
+    if (doc.kind === "file") indexLater(itemCtx, doc.id);
+    return json({ ok: true, revision: Number(doc.revision) + 1 }, 201);
+  }
+  // One document's versions, newest first, for anyone who may open it.
+  if (newVersionMatch && method === "GET") {
+    const doc = /** @type {Record<string, any> | null} */ (await db.prepare("SELECT * FROM documents WHERE id = ?").bind(newVersionMatch[1]).first());
+    if (!doc || !(await docVisible(doc))) throw new HttpError(404, "Document not found");
+    const rows = /** @type {Record<string, any>[]} */ ((await db.prepare(`${VERSION_SELECT} WHERE v.document_id = ? ORDER BY v.id DESC`).bind(doc.id).all()).results);
+    return json({ document: { id: doc.id, name: doc.name, kind: doc.kind, revision: Number(doc.revision), locked: !!doc.locked_at }, versions: rows.map(versionRow) });
+  }
+  // A project's whole document history, removed documents included (not attachments, which follow their item's
+  // visibility): for those who manage projects or read the audit trail.
+  const docHistoryMatch = path.match(/^\/api\/systems\/([a-z0-9-]+)\/document-history$/);
+  if (docHistoryMatch && method === "GET") {
+    if (guest || apiToken || !(can("manage_systems") || can("audit_log"))) throw new HttpError(403, "Only those who manage projects or read the audit trail see the document history");
+    const system = await getSystem(db, docHistoryMatch[1]);
+    const rows = /** @type {Record<string, any>[]} */ ((await db.prepare(`${VERSION_SELECT} WHERE v.system_id = ? AND v.work_item_id IS NULL ORDER BY v.id DESC LIMIT 500`).bind(system.id).all()).results);
+    return json({ versions: rows.map(versionRow) });
+  }
+  // One version's file, current or old (or of a removed document, for those who may see the whole history).
+  const versionMatch = path.match(/^\/api\/document-versions\/(\d{1,15})$/);
+  if (versionMatch && method === "GET") {
+    if (guest || apiToken) throw new HttpError(404, "Not found");
+    const v = /** @type {Record<string, any> | null} */ (await db.prepare("SELECT * FROM document_versions WHERE id = ?").bind(Number(versionMatch[1])).first());
+    if (!v || v.event === "removed" || !v.content_id) throw new HttpError(404, "Not found");
+    const doc = /** @type {Record<string, any> | null} */ (await db.prepare("SELECT * FROM documents WHERE id = ?").bind(v.document_id).first());
+    if (doc ? !(await docVisible(doc)) : v.work_item_id || !(can("manage_systems") || can("audit_log"))) throw new HttpError(404, "Not found");
+    const chunks = /** @type {{ data: ArrayBuffer }[]} */ ((await db.prepare("SELECT data FROM document_chunks WHERE doc_id = ? ORDER BY seq").bind(v.content_id).all()).results);
+    if (!chunks.length) throw new HttpError(404, "This version's file is no longer kept");
+    const parts = chunks.map((c) => new Uint8Array(c.data));
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
+    const dot = String(v.name).lastIndexOf(".");
+    const fileName = dot > 0 ? `${String(v.name).slice(0, dot)} (v${v.revision})${String(v.name).slice(dot)}` : `${v.name} (v${v.revision})`;
+    // Always a download, never shown in the page: an old upload is as untrusted as a new one.
+    return new Response(out, {
+      headers: {
+        "content-type": "application/octet-stream",
+        "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "sandbox; default-src 'none'",
+        "cache-control": "private, max-age=300",
+        "x-document-revision": String(v.revision),
+        ...(v.sha256 ? { "x-content-sha256": v.sha256 } : {}),
+      },
+    });
   }
   const blockersMatch = path.match(/^\/api\/systems\/([a-z0-9-]+)\/blockers$/);
   if (blockersMatch && method === "POST") {

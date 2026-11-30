@@ -70,7 +70,7 @@ async function readText(c, ai, doc) {
   const convertible = CONVERTIBLE.test(mime) || CONVERTIBLE_NAME.test(doc.name);
   if (!plain && !convertible) return { skip: `A file type ${BRAND.assistantName} can't read` };
   if (Number(doc.size ?? 0) > MAX_FILE_BYTES) return { skip: "Larger than 10 MB" };
-  const chunks = /** @type {{ data: ArrayBuffer | Uint8Array }[]} */ ((await c.db.prepare("SELECT data FROM document_chunks WHERE doc_id = ? ORDER BY seq").bind(doc.id).all()).results);
+  const chunks = /** @type {{ data: ArrayBuffer | Uint8Array }[]} */ ((await c.db.prepare("SELECT data FROM document_chunks WHERE doc_id = ? ORDER BY seq").bind(doc.content_id || doc.id).all()).results);
   const parts = chunks.map((x) => new Uint8Array(/** @type {ArrayBuffer} */ (x.data)));
   const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   parts.reduce((at, p) => (bytes.set(p, at), at + p.length), 0);
@@ -90,7 +90,7 @@ async function readText(c, ai, doc) {
  * @returns {Promise<"indexed" | "skipped" | "failed" | "gone">}
  */
 export async function indexDocument(c, ai, documentId) {
-  const doc = /** @type {DocRow | null} */ (await c.db.prepare("SELECT id, system_id, name, kind, url, mime, size FROM documents WHERE id = ?").bind(documentId).first());
+  const doc = /** @type {DocRow | null} */ (await c.db.prepare("SELECT id, system_id, name, kind, url, mime, size, content_id FROM documents WHERE id = ?").bind(documentId).first());
   if (!doc) return "gone";
   /** @param {"indexed" | "skipped" | "failed"} status @param {number} passages @param {number} chars @param {string | null} note */
   const record = (status, passages, chars, note) =>
@@ -313,6 +313,6 @@ export async function docIndexApi(c, path, method) {
 }
 
 /**
- * @typedef {{ id: string; system_id: string; name: string; kind: "file" | "link"; url: string | null; mime: string | null; size: number | null }} DocRow
+ * @typedef {{ id: string; system_id: string; name: string; kind: "file" | "link"; url: string | null; mime: string | null; size: number | null; content_id?: string | null }} DocRow
  * @typedef {{ document_id: string; seq: number; section: string; page: number | null; text: string; name: string; version: number | null; system_id: string; url: string | null; kind: string; project: string; item_key: string | null; score?: number }} PassageRow
  */

@@ -1701,3 +1701,16 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Expired passwords** must be changed at the next sign-in, and the app reminds people beforehand.
 - **Migration `0036_password_policy.sql`** (reverse in `down/`): `accounts.password_changed_at`.
 - **Tests:** `tests/passwordPolicy.test.js` in both halves (9 frontend, 6 backend).
+
+## Document versions, for the audit trail (2026-11-30)
+
+- **Versions on every project file and link:** the Documents tab's "Files and links" has a **Versions** button for each
+  one. It shows every version, newest first, with who added it, when, what changed, the size and the SHA-256
+  fingerprint (click to copy), with a Download for each. People on the project add the next version there (the same
+  kind of file, with an optional note), and the list shows "Version N".
+- **Document history** (for those who manage projects or read the audit trail): everything added, replaced or removed
+  on the project, removed documents included, with their files still downloadable.
+- **Nothing is lost:** removing a document keeps its versions and files, and the history can't be edited.
+- **Migration `0037_document_versions.sql`** (reverse in `down/`): `document_versions`, the triggers that write it,
+  the new document columns, and version 1 for every existing document.
+- **Tests:** `tests/documentVersions.test.js` (backend).

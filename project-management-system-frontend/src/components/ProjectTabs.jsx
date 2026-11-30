@@ -5,7 +5,8 @@
 // Team (who, their role, hours logged here, open work here and the share of their open work that is), Activity (the
 // project's whole history, filtered) and Chat (the project's channel). Each loads its own data when it opens.
 import { useEffect, useMemo, useState } from "react";
-import { Bug, Eye, FileText, Hash, Link2, Lock, MessagesSquare, Search, ShieldAlert, Users, X } from "lucide-react";
+import { Bug, Eye, FileText, Hash, History, Link2, Lock, MessagesSquare, Search, ShieldAlert, Upload, Users, X } from "lucide-react";
+import { formatBytes } from "../data/project";
 import { api } from "../data/api";
 import { riskRating } from "../data/lifecycle";
 import { initials } from "../data/systems";
@@ -547,16 +548,200 @@ export function ProjectChat({ system, me, users }) {
   return <ChatPage me={me} users={users} canModerate={false} openId={id} onUnread={noop} docked />;
 }
 
+// ---------- Document versions: the audit trail (migration 0037) ----------
+const EVENT_LABEL = { added: "Added", replaced: "New version", removed: "Removed" };
+/**
+ * One document's versions (newest first) with a new version to add, or the whole project's document history (removed
+ * documents included). Every version keeps who, when, its size and SHA-256; files can be downloaded as they were.
+ * @param {{ system: System; documentId: string | null; readOnly: boolean; now: number; onClose: () => void; onChanged: () => void }} p
+ */
+function DocumentVersions({ system, documentId, readOnly, now, onClose, onChanged }) {
+  /** @typedef {{ id: number; documentId: string; revision: number; event: "added" | "replaced" | "removed"; name: string; kind: string; url?: string; size?: number; sha256?: string; note?: string; byName: string; at: string; downloadable: boolean }} Version */
+  const [data, setData] = useState(/** @type {{ document?: { id: string; name: string; kind: string; revision: number; locked: boolean }; versions: Version[] } | null} */ (null));
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState(/** @type {File | null} */ (null));
+  const [url, setUrl] = useState("");
+  const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(/** @type {number | null} */ (null));
+  const load = async () => {
+    try {
+      setData(await api(documentId ? `/documents/${documentId}/versions` : `/systems/${system.id}/document-history`));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't load the versions");
+    }
+  };
+  useEffect(() => {
+    load();
+    const esc = (/** @type {KeyboardEvent} */ e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [documentId]);
+  const doc = data?.document;
+  const submit = async (/** @type {React.FormEvent} */ e) => {
+    e.preventDefault();
+    if (!doc) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (doc.kind === "file") {
+        if (!file) throw new Error("Choose the new file");
+        const form = new FormData();
+        form.append("file", file);
+        if (note.trim()) form.append("note", note.trim());
+        const res = await fetch(`/api/documents/${doc.id}/versions`, { method: "POST", credentials: "same-origin", body: form });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Couldn't add the new version");
+      } else {
+        await api(`/documents/${doc.id}/versions`, "POST", { url: url.trim(), ...(note.trim() ? { note: note.trim() } : {}) });
+      }
+      setFile(null);
+      setUrl("");
+      setNote("");
+      await load();
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't add the new version");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const title = documentId ? `Versions of ${doc?.name ?? "the document"}` : `Document history · ${system.name}`;
+  return (
+    <div className="backdrop modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal modal-wide doc-versions" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="ck-card-head">
+          <h2 className="ck-h3">
+            <History size={16} aria-hidden="true" /> {title}
+          </h2>
+          <span className="ck-grow" />
+          <button className="close-btn static" onClick={onClose} aria-label="Close" autoFocus>
+            <X size={18} />
+          </button>
+        </div>
+        <p className="muted">
+          {documentId
+            ? "Every version is kept, with who added it, when, and its SHA-256 fingerprint: a downloaded copy can be checked against it."
+            : "Every document added, replaced or removed on this project, newest first. Removed documents keep their versions here."}
+        </p>
+        {error && <p className="form-error">{error}</p>}
+        {!data ? (
+          !error && <p className="lead-none">Loading…</p>
+        ) : (
+          <div className="ck-table-wrap tall">
+            <table className="ck-table left">
+              <thead>
+                <tr>
+                  {!documentId && <th scope="col">Document</th>}
+                  <th scope="col">Version</th>
+                  <th scope="col">What</th>
+                  <th scope="col">By</th>
+                  <th scope="col">Size · SHA-256</th>
+                  <th scope="col">
+                    <span className="sr-only">Download</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.versions.map((v) => (
+                  <tr key={v.id}>
+                    {!documentId && (
+                      <th scope="row" className="wrap">
+                        {v.name}
+                      </th>
+                    )}
+                    <td>v{v.revision}</td>
+                    <td className="wrap">
+                      <b>{EVENT_LABEL[v.event]}</b>
+                      {v.note && <small className="doc-note">“{v.note}”</small>}
+                    </td>
+                    <td className="wrap">
+                      {v.byName}
+                      <small className="faint"> · {formatDate(v.at)} ({timeAgo(v.at, now)})</small>
+                    </td>
+                    <td className="wrap">
+                      {v.kind === "link" ? (
+                        <small className="faint">{v.url ?? "Link"}</small>
+                      ) : v.event === "removed" ? (
+                        <small className="faint">–</small>
+                      ) : (
+                        <>
+                          {v.size != null && <small>{formatBytes(v.size)}</small>}
+                          {v.sha256 && (
+                            <button
+                              className="link-btn doc-sha"
+                              title={`SHA-256 ${v.sha256} (click to copy)`}
+                              onClick={async () => {
+                                await navigator.clipboard?.writeText(v.sha256 ?? "").catch(() => {});
+                                setCopied(v.id);
+                              }}
+                            >
+                              {copied === v.id ? "Copied" : `${v.sha256.slice(0, 12)}…`}
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {v.downloadable && (
+                        <a className="link-btn" href={`/api/document-versions/${v.id}`}>
+                          Download
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {doc && !readOnly && (
+          doc.locked ? (
+            <p className="set-note">
+              <Lock size={13} aria-hidden="true" /> This version was signed off and is locked. Add the next version of the deliverable in the Lifecycle tab.
+            </p>
+          ) : (
+            <form className="doc-new-version" onSubmit={submit}>
+              <h3 className="ck-h3">
+                <Upload size={15} aria-hidden="true" /> Add a new version
+              </h3>
+              {doc.kind === "file" ? (
+                <label className="field">
+                  <span>The new file</span>
+                  <input type="file" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                </label>
+              ) : (
+                <label className="field">
+                  <span>The new link</span>
+                  <input type="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+                </label>
+              )}
+              <label className="field">
+                <span>What changed (optional)</span>
+                <input maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. After the client's review: scope of phase 2 added" />
+              </label>
+              <button className="btn btn-navy sm" disabled={busy}>
+                {busy ? "Adding…" : `Add version ${doc.revision + 1}`}
+              </button>
+            </form>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ---------- Documents: the project's files and links ----------
 const PREVIEWABLE = /^(application\/pdf|image\/(png|jpeg|gif|webp))$/;
 /**
  * Every file and link on the project (not work-item attachments): its deliverable and version, whether the signed
  * version is locked and who signed it, with a preview of PDFs and images inside the page.
- * @param {{ system: System; documents: import("../data/project").ProjectDocument[]; users: User[]; now: number }} p
+ * @param {{ system: System; documents: import("../data/project").ProjectDocument[]; users: User[]; now: number; readOnly?: boolean; canSeeHistory?: boolean; onChanged?: () => void }} p
  */
-export function ProjectFiles({ system, documents, users, now }) {
+export function ProjectFiles({ system, documents, users, now, readOnly = false, canSeeHistory = false, onChanged }) {
   const { view } = useLifecycle(system.id);
   const [preview, setPreview] = useState(/** @type {{ id: string; name: string; mime: string } | null} */ (null));
+  // Whose versions are open (a document id), or the whole project's history ("all").
+  const [versionsOf, setVersionsOf] = useState(/** @type {string | null} */ (null));
   useEffect(() => {
     if (!preview) return;
     const esc = (/** @type {KeyboardEvent} */ e) => e.key === "Escape" && setPreview(null);
@@ -577,6 +762,11 @@ export function ProjectFiles({ system, documents, users, now }) {
         </h3>
         <span className="ck-grow" />
         <small>Upload or add links on the Overview; mark a deliverable in the Lifecycle tab.</small>
+        {canSeeHistory && (
+          <button className="btn btn-ghost sm" onClick={() => setVersionsOf("all")}>
+            <History size={14} aria-hidden="true" /> Document history
+          </button>
+        )}
       </div>
       <div className="ck-table-wrap tall">
         <table className="ck-table left">
@@ -602,7 +792,10 @@ export function ProjectFiles({ system, documents, users, now }) {
                     <span className="ck-person">
                       {d.kind === "link" ? <Link2 size={15} aria-hidden="true" /> : <FileText size={15} aria-hidden="true" />}
                       <span>
-                        <b>{d.name}</b>
+                        <b>
+                          {d.name}
+                          {(d.revision ?? 1) > 1 && <span className="ck-chip"> Version {d.revision}</span>}
+                        </b>
                         <small>{d.kind === "link" ? "Link" : mime || "File"}</small>
                       </span>
                     </span>
@@ -628,6 +821,9 @@ export function ProjectFiles({ system, documents, users, now }) {
                     <a className="link-btn" href={href} target="_blank" rel="noreferrer noopener">
                       {d.kind === "link" ? "Open" : "Open in a tab"}
                     </a>
+                    <button className="btn btn-ghost sm" onClick={() => setVersionsOf(d.id)} aria-label={`Versions of ${d.name}`}>
+                      <History size={14} aria-hidden="true" /> Versions
+                    </button>
                   </td>
                 </tr>
               );
@@ -635,6 +831,16 @@ export function ProjectFiles({ system, documents, users, now }) {
           </tbody>
         </table>
       </div>
+      {versionsOf && (
+        <DocumentVersions
+          system={system}
+          documentId={versionsOf === "all" ? null : versionsOf}
+          readOnly={readOnly}
+          now={now}
+          onClose={() => setVersionsOf(null)}
+          onChanged={() => onChanged?.()}
+        />
+      )}
       {preview && (
         <div className="backdrop modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setPreview(null)}>
           <div className="modal ck-preview" role="dialog" aria-modal="true" aria-label={`Preview of ${preview.name}`}>

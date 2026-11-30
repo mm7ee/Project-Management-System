@@ -4747,3 +4747,9 @@ p.ask-feedback { display: block; }
   .set-nav::-webkit-scrollbar-thumb:hover { background: var(--muted); }
   .set-nav::-webkit-scrollbar-track { background: transparent; }
 }
+
+/* Document versions (the audit trail) */
+.doc-versions { max-width: 980px; }
+.doc-versions .doc-note { display: block; color: var(--muted); }
+.doc-sha { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; margin-left: 6px; }
+.doc-new-version { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }

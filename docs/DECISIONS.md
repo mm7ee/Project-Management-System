@@ -1709,3 +1709,40 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   administrator ticks roles. Platform Administrators always use an authenticator app; that console is separate.
 - **Session length** joins the sign-in rules (`sessionDays`, 1 to 30, default 7). It applies from each person's next
   sign-in; signing out ends a session sooner.
+
+## Every document keeps its versions, for the audit trail (2026-11-30)
+
+- **The history is written by the database, not the app** (migration 0037):
+  - **Triggers on `documents`** add a row to `document_versions` whenever a document is added, replaced by a new
+    version, or removed, by whatever path: an upload, a written document submitted, an attachment, a project or work
+    item removed with its documents.
+  - **What each row holds:** the revision, the event, the name, size and type, the **SHA-256** of the file, where its
+    bytes are, the deliverable, an optional note, who and when. "System" means it went with its project or item.
+- **Nothing in the history can be changed:**
+  - The app's role may only read it.
+  - A trigger refuses UPDATE, DELETE and TRUNCATE even to the owner, as for the audit log.
+  - The one exception is deleting a whole organisation, which takes its history with it.
+- **Removed, not erased:**
+  - Removing a document (or its project or work item) keeps every version's bytes.
+  - `document_chunks` no longer cascades from `documents`, and the retention clean-up keeps any part a version points to.
+  - Storage grows with each version; that is the point of an audit trail.
+- **A new version replaces the content in place:**
+  - The document keeps its id, so links, sign-offs and Navi's sources still point at it.
+  - It gets a new `revision` and `content_id`, and the old bytes stay where they were.
+  - `revision` is kept apart from `version`, which is a lifecycle deliverable's own numbering (BRS v2) and
+    unchanged.
+  - Navi reads the new version from then on.
+- **The rules for a new version:**
+  - **Who:** people on the project, as for adding documents.
+  - **What:** the same kind of file (the same extension); a different kind is a different document. The same file
+    again is refused (same SHA-256).
+  - **Not for a signed-off version:** it's locked, and the deliverable's next version is added in the Lifecycle tab.
+  - **Not for attachments:** they follow their work item; they still have their history.
+- **Who reads what:**
+  - **A document's versions:** anyone who may open the document.
+  - **A project's whole document history,** removed documents included: those who manage projects or read the audit
+    trail (`manage_systems` or `audit_log`).
+  - **Attachments:** always behind their work item's visibility.
+- **Every download says which version it is:** `x-document-revision` and `x-content-sha256`. An old version always
+  downloads (never opens in the page), named "Name (v2).ext".
+- **Existing documents became version 1,** with their SHA-256 worked out from their bytes.

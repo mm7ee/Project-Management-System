@@ -76,6 +76,14 @@ export const newToken = () => toHex(crypto.getRandomValues(new Uint8Array(32)));
 export async function tokenHash(token) {
   return toHex(await crypto.subtle.digest("SHA-256", enc.encode(token)));
 }
+/**
+ * A file's SHA-256 as 64 hex characters: recorded with each document version, so a downloaded copy can be checked.
+ * @param {Uint8Array} bytes
+ * @returns {Promise<string>}
+ */
+export async function sha256Hex(bytes) {
+  return toHex(await crypto.subtle.digest("SHA-256", bytes));
+}
 // ---------- Two-step verification (TOTP, RFC 6238) ----------
 // Authenticator apps (Microsoft/Google Authenticator, 1Password, ...) show a 6-digit code that
 // changes every 30 seconds, derived from a secret shared once at setup via a QR code.

@@ -179,7 +179,7 @@ export default function ProjectPage(p) {
       ) : p.section === "docs" ? (
         <>
           <DocumentsTab system={system} me={me} users={users} doc={p.itemKey} readOnly={p.readOnly} onChanged={p.onChanged} />
-          {!p.itemKey && <ProjectFiles system={system} documents={p.documents} users={users} now={now} />}
+          {!p.itemKey && <ProjectFiles system={system} documents={p.documents} users={users} now={now} readOnly={p.readOnly} canSeeHistory={!!p.canManage && !p.readOnly} onChanged={p.onChanged} />}
         </>
       ) : p.section === "lifecycle" ? (
         <LifecyclePage system={system} me={me} users={users} now={now} readOnly={p.readOnly} onChanged={p.onChanged} />

@@ -128,6 +128,8 @@ export function describe(e, users, systems) {
         ? `Set sign-in security: lock after ${to.attempts} wrong passwords for ${to.lockMinutes} minutes; refuse an address after ${to.ipAttempts} failures${to.sessionDays ? `; sign in again every ${to.sessionDays} days` : ""}`
         : "Changed sign-in security";
     }
+    case "document_version_added":
+      return `Added version ${str(d.revision)} of "${str(d.document)}" to ${name}${d.note ? `: ${str(d.note)}` : ""}`;
     case "password_policy_updated": {
       const to = d.to ? cleanPasswordPolicy(d.to) : null;
       return to ? `Set the password policy: ${describePasswordPolicy(to)}` : "Changed the password policy";

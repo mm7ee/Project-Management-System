@@ -11,7 +11,7 @@
 // Visibility: developers without "manage_features" see only the items assigned to them or that
 // they reported, everywhere (lists, item pages, links, Ask AI, notifications), as with feature
 // requests. A view-only link reads items and comments but never attachments, and changes nothing.
-import { newToken } from "./auth";
+import { newToken, sha256Hex } from "./auth";
 import { indexLater } from "./docIndex";
 import { HttpError, body, json } from "./http";
 import { canSeeItem, itemAccess, levelsFor } from "./access";
@@ -1187,7 +1187,8 @@ export async function deleteItem(c, r) {
   const ids = [r.id, ...(await /** @type {Promise<D1Result<{ id: string; }>>} */ (/** @type {unknown} */ (c.db.prepare("SELECT id FROM work_items WHERE parent_id = ? AND type = 'SUBTASK'").bind(r.id).all()))).results.map((x) => x.id)];
   const marks = ids.map(() => "?").join(", ");
   await c.db.batch([
-    c.db.prepare(`DELETE FROM document_chunks WHERE doc_id IN (SELECT id FROM documents WHERE work_item_id IN (${marks}))`).bind(...ids),
+    // Attachments go with the item; their history and bytes stay (migration 0037).
+    c.db.prepare(`UPDATE documents SET removed_by = ? WHERE work_item_id IN (${marks})`).bind(c.me.id, ...ids),
     c.db.prepare(`DELETE FROM documents WHERE work_item_id IN (${marks})`).bind(...ids),
     c.db.prepare(`DELETE FROM work_items WHERE id IN (${marks})`).bind(...ids),
   ]);
@@ -1460,7 +1461,7 @@ export async function itemsApi(c, path, method) {
     const name = (file.name || "attachment").slice(0, 200);
     const CHUNK = 1024 * 1024;
     const stmts = [
-      db.prepare("INSERT INTO documents (id, system_id, name, kind, mime, size, uploaded_by, uploaded_at, work_item_id) VALUES (?, ?, ?, 'file', ?, ?, ?, ?, ?)").bind(id, r.system_id, name, file.type || "application/octet-stream", bytes.length, c.me.id, c.now, r.id),
+      db.prepare("INSERT INTO documents (id, system_id, name, kind, mime, size, uploaded_by, uploaded_at, work_item_id, sha256) VALUES (?, ?, ?, 'file', ?, ?, ?, ?, ?, ?)").bind(id, r.system_id, name, file.type || "application/octet-stream", bytes.length, c.me.id, c.now, r.id, await sha256Hex(bytes)),
       db.prepare("UPDATE work_items SET updated_at = ? WHERE id = ?").bind(c.now, r.id),
     ];
     for (let i = 0, seq = 0; i < bytes.length; i += CHUNK, seq++) {
@@ -1478,7 +1479,7 @@ export async function itemsApi(c, path, method) {
     const doc = await /** @type {Promise<{ id: string; name: string; uploaded_by: string; } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT id, name, uploaded_by FROM documents WHERE id = ? AND work_item_id = ?").bind(m[2], r.id).first()));
     if (!doc) throw new HttpError(404, "Attachment not found");
     if (c.guest || (doc.uploaded_by !== c.me.id && !rights(c, r).assignOthers)) throw new HttpError(403, "Only whoever attached it or someone who can edit any work item can remove it");
-    await db.batch([db.prepare("DELETE FROM document_chunks WHERE doc_id = ?").bind(doc.id), db.prepare("DELETE FROM documents WHERE id = ?").bind(doc.id)]);
+    await db.batch([db.prepare("UPDATE documents SET removed_by = ? WHERE id = ?").bind(c.me.id, doc.id), db.prepare("DELETE FROM documents WHERE id = ?").bind(doc.id)]);
     await c.audit("attachment_removed", r.system_id, { name: r.project_name, key: keyOf(r), summary: r.summary, document: doc.name });
     return json({ ok: true });
   }
