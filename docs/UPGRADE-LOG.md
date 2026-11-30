@@ -1642,3 +1642,10 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Migration 0034** (`ai_threads`, `ai_messages`, `ai_memories`). API: `docs/API.md`. Tests:
   `tests/threads.test.js` (backend, 4), `tests/evalCases.test.js` (backend, 4), `tests/evaluation.test.js`
   (frontend, 7). `npm test`: 492 passed (242 frontend, 250 backend).
+
+## The assistant is called Navi (2026-11-30)
+
+- **Ask AI is now Navi:** the button at the top of every page, the panel, Settings (Navi, Navi memory, Navi
+  documents, Navi skills), the view-only links and the activity log. Nothing else changes: the same assistant, rules
+  and settings.
+- **No migration.** The API routes and stored data keep their names.

@@ -13,6 +13,7 @@ import { kitText } from "../../project-management-system-frontend/src/data/passa
 import { EXTRACTIONS, MAX_ROWS, groundRows, kitRequirements, parseExtraction } from "../../project-management-system-frontend/src/data/extraction";
 import { fence, parseText, stripSecrets } from "../../project-management-system-frontend/src/data/assistant";
 import { documentHref, documentText, embed, passageVectors, visibleDocument } from "./docIndex";
+import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 
 /** Text the model reads in one go, and how many such windows a document may have. */
 const WINDOW_CHARS = 16_000;
@@ -121,7 +122,7 @@ export async function traceTable(c, x, brsId, bssId) {
   const brs = await extractTable(c, x, brsId, "requirements");
   const bss = await source(c, bssId);
   const passages = await passageVectors(c, bss.doc.id);
-  if (!passages.length) throw new ExtractError(`"${bss.doc.name}" hasn't been read for search yet: an Administrator, Manager or Team Leader can read it from Settings → Ask AI documents.`);
+  if (!passages.length) throw new ExtractError(`"${bss.doc.name}" hasn't been read for search yet: an Administrator, Manager or Team Leader can read it from Settings → ${BRAND.assistantName} documents.`);
   const reqs = brs.table.rows.slice(0, 120);
   const vectors = await embed(x.ai, reqs.map((r) => String(r.description)));
   const rows = reqs.map((r, i) => {

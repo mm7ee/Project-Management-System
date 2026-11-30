@@ -357,7 +357,7 @@ can't see is never counted, charted or listed.
 `{ state, type, status, priority, assignee, label, q, sort, dir }`. Anything else is dropped (`src/data/pagePrefs.js`).
 `GET /api/documents/:id?preview` serves a PDF for the in-page preview (framed by PMS only).
 
-## Ask AI: the assistant
+## Navi: the assistant
 
 `POST /api/assistant` with `{ question, history?: [{ q, a }], context?: { projectId?, section? } }` (`src/assistant.js`).
 The model looks things up with read tools, each run as the person asking through the same code and checks as the API
@@ -404,7 +404,7 @@ see its work item. Not for view-only links.
 ### Extraction and skills (phase c)
 
 More tools: `list_documents` (a project's documents with their ids, deliverable, version, whether signed off and
-whether Ask AI has read them), `get_work_item` (one item with its description, last comments, children and, for a
+whether Navi has read them), `get_work_item` (one item with its description, last comments, children and, for a
 service desk request, its type and customer name), `get_lifecycle_report` (time in each stage against its target,
 bottlenecks), `extract_from_document` and `check_traceability`.
 
@@ -464,7 +464,7 @@ Readers or Viewers, and each only to those with its permission.
 
 ### Models (phase e)
 
-The registry (`ai_models`, migration 0032; `src/models.js`) lists the models Ask AI may use: Workers AI models on the
+The registry (`ai_models`, migration 0032; `src/models.js`) lists the models Navi may use: Workers AI models on the
 AI binding, and external ones (Anthropic, OpenAI, Google) through Cloudflare AI Gateway on the same binding (`env.AI_GATEWAY`,
 default `default`; Unified Billing, no provider keys in PMS). External models are used only when a Platform
 Administrator has turned them on **and** the organisation allows data to leave Cloudflare (off for every
@@ -487,7 +487,7 @@ organisation until phase f adds the setting).
 
 ### Governance (phase f)
 
-An organisation's control over Ask AI (`src/governance.js`, migration 0033), for its administrators (others
+An organisation's control over Navi (`src/governance.js`, migration 0033), for its administrators (others
 `403 org_admin_only`):
 
 - `GET /api/assistant/settings` → `{ settings: { enabled, allowExternal, modelsOff, roleModels, orgTokens, orgCost,
@@ -735,7 +735,7 @@ request other than GET returns `403`, `code: "read_only"`, except:
 - their own account (`/api/me…`, sign-out)
 - notifications
 - chat
-- searching and Ask AI
+- searching and Navi
 
 Viewers can't be assigned work.
 

@@ -24,6 +24,7 @@ import { KITS } from "../../project-management-system-frontend/src/data/document
 import { ACTION_TTL_MS, MAX_BULK, WORK_PRIORITIES, WORK_TYPES, fillPlaceholders } from "../../project-management-system-frontend/src/data/actions";
 import { validateArgs } from "../../project-management-system-frontend/src/data/assistant";
 import { memoryProblem } from "../../project-management-system-frontend/src/data/memory";
+import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 
 const DATE = "^\\d{4}-\\d{2}-\\d{2}$";
 const KEY = "^[A-Za-z]{2,10}-\\d{1,7}$";
@@ -485,7 +486,7 @@ export const WRITE_TOOLS = [
     run: async (c, a) => {
       const why = memoryProblem(String(a.text));
       if (why) throw new ToolError(why);
-      return proposed(await propose(c, { tool: "remember", title: "Remember this about how you work", preview: { fields: [["Remember", String(a.text)]], warnings: ["You can see, change or delete what Ask AI remembers in Settings → Ask AI memory."] }, requests: [{ method: "POST", path: "/api/me/ai-memory", body: { text: a.text }, label: "Remember it" }] }));
+      return proposed(await propose(c, { tool: "remember", title: "Remember this about how you work", preview: { fields: [["Remember", String(a.text)]], warnings: [`You can see, change or delete what ${BRAND.assistantName} remembers in Settings → ${BRAND.assistantName} memory.`] }, requests: [{ method: "POST", path: "/api/me/ai-memory", body: { text: a.text }, label: "Remember it" }] }));
     },
   },
 ];
@@ -508,7 +509,7 @@ export async function actionsApi(c, path, method) {
   const notify = path.match(/^\/api\/systems\/([a-z0-9-]+)\/notify$/);
   if (notify && method === "POST") return notifyProject(c, notify[1]);
   if (!path.startsWith("/api/assistant/actions")) return null;
-  if (!mayWrite(c)) throw new HttpError(403, "Ask AI can't change anything for you here");
+  if (!mayWrite(c)) throw new HttpError(403, `${BRAND.assistantName} can't change anything for you here`);
   if (path === "/api/assistant/actions" && method === "POST") {
     const b = /** @type {{ tool?: unknown; args?: unknown }} */ (await body(c.req));
     const tool = WRITE_TOOLS.find((t) => t.name === b.tool && FROM_PANEL.has(t.name));

@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMS System Documentation</title>
+<meta name="description" content="How the Project Management System (PMS) is built, secured, deployed and run, as of 29 November 2026.">
+<style>
+  :root {
+    --ink: #1d232b; --muted: #5a6573; --line: #d9dee5; --soft: #f3f5f8; --accent: #2f4a6d; --code: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --ink: #e6e9ee; --muted: #a3adba; --line: #39424e; --soft: #1f252d; --accent: #9db8de; --code: #262d36; }
+  }
+  :root[data-theme="dark"] { --ink: #e6e9ee; --muted: #a3adba; --line: #39424e; --soft: #1f252d; --accent: #9db8de; --code: #262d36; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 10.5pt/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body { background: #14181d; } }
+  :root[data-theme="dark"] body { background: #14181d; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24pt; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 15pt; margin: 34px 0 8px; padding-top: 10px; border-top: 2px solid var(--accent); color: var(--accent); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 20px 0 6px; break-after: avoid; }
+  p, ul, ol { margin: 0 0 10px; }
+  ul, ol { padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font: 9pt/1.4 Consolas, "Cascadia Mono", Menlo, monospace; background: var(--code); padding: 0 3px; border-radius: 3px; overflow-wrap: anywhere; }
+  pre { font: 8.8pt/1.45 Consolas, "Cascadia Mono", Menlo, monospace; background: var(--code); padding: 10px 12px; border-radius: 4px; overflow-x: auto; break-inside: avoid; }
+  pre code { background: none; padding: 0; }
+  .meta { color: var(--muted); margin-bottom: 18px; }
+  .lede { font-size: 11.5pt; }
+  .note { background: var(--soft); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0 14px; break-inside: avoid; }
+  .table-wrap { overflow-x: auto; margin: 6px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); font-weight: 600; }
+  tr { break-inside: avoid; }
+  td:first-child { white-space: nowrap; }
+  td.wrap { white-space: normal; }
+  .perm td:not(:first-child), .perm th:not(:first-child) { text-align: center; white-space: nowrap; }
+  .perm td:first-child { white-space: normal; }
+  nav.toc ol { columns: 2; column-gap: 32px; }
+  nav.toc a { color: var(--ink); text-decoration: none; }
+  figure { margin: 10px 0 16px; break-inside: avoid; }
+  figcaption { color: var(--muted); font-size: 9pt; margin-top: 4px; }
+  svg { max-width: 100%; height: auto; display: block; }
+  svg text { font-family: "Segoe UI", system-ui, Arial, sans-serif; fill: var(--ink); }
+  svg .box { fill: var(--soft); stroke: var(--accent); stroke-width: 1.3; }
+  svg .ext { fill: none; stroke: var(--muted); stroke-dasharray: 4 3; stroke-width: 1.2; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#ah); }
+  svg .small { font-size: 10.5px; fill: var(--muted); }
+  @media (max-width: 600px) { nav.toc ol { columns: 1; } body { font-size: 10pt; } }
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  @media print {
+    body { background: #fff !important; color: #1d232b; }
+    :root { --ink: #1d232b; --muted: #5a6573; --line: #d9dee5; --soft: #f3f5f8; --accent: #2f4a6d; --code: #eef1f5; }
+    main { max-width: none; padding: 0; }
+    h2 { break-before: page; }
+    h2.keep { break-before: auto; }
+    .table-wrap { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>PMS System Documentation</h1>
+<p class="meta">Project Management System · as of 29 November 2026 · replaces the "Pulse" edition of 23 November 2026</p>
+
+<p class="lede">PMS is a multi-tenant project management system. Each organisation signs in to its own branded space and works in one or more workspaces. PMS follows every project from a Concept Note through its lifecycle stages to live maintenance, with work items, boards, sprints, a service desk, chat and reports. <strong>Navi</strong> is an assistant that answers questions from the live data, reads documents and proposes changes, which the person must confirm.</p>
+<p>It runs as one Cloudflare Worker that serves both the React app and its JSON API, backed by Postgres on Neon. The address is <code>https://pms.utsa--wanza--ortfolio.workers.dev</code>; the old <code>pulse.…</code> address redirects there.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#overview">Overview</a></li>
+  <li><a href="#architecture">Architecture</a></li>
+  <li><a href="#tenancy">Organisations, workspaces and tenancy</a></li>
+  <li><a href="#lifecycle">Request lifecycle</a></li>
+  <li><a href="#layout">Codebase layout</a></li>
+  <li><a href="#data">Data model</a></li>
+  <li><a href="#security">Security and access control</a></li>
+  <li><a href="#features">Feature modules</a></li>
+  <li><a href="#ai">Navi</a></li>
+  <li><a href="#jobs">Notifications and scheduled jobs</a></li>
+  <li><a href="#api">API reference summary</a></li>
+  <li><a href="#ops">Development, release and operations</a></li>
+  <li><a href="#decisions">Conventions and key decisions</a></li>
+</ol>
+</nav>
+
+<h2 id="overview" class="keep">1. Overview</h2>
+<p><strong>Who uses it.</strong> Three kinds of people, kept apart:</p>
+<ul>
+  <li><strong>Platform Administrators</strong> run the platform at <code>/platform</code>. They create, suspend and archive organisations, but can never open an organisation's data.</li>
+  <li><strong>Organisation Administrators</strong> manage their own organisation: its profile and branding, workspaces, members, roles, sign-in rules, delivery, Navi and lifecycle templates.</li>
+  <li><strong>Members</strong> hold a role in each workspace they belong to: Administrator, Manager, Team Leader, Projects Assistant, Developer, Standard user, or Viewer (read-only).</li>
+</ul>
+<p>People outside an organisation never get an account. They use view-only links, executive links or the customer portal.</p>
+
+<h3>What it does</h3>
+<div class="table-wrap"><table>
+<tr><th>Area</th><th>Capabilities</th></tr>
+<tr><td>Portfolio</td><td class="wrap">Projects with stage, status, progress, health (RAG), leads and developers, blockers, update requests, workload limits, templates, the Pipeline view, an executive page per workspace</td></tr>
+<tr><td>Lifecycles</td><td class="wrap">Each organisation's stage templates, for example Omnicontact's 16 stages in six phases. They include gates checked by the server, sign-offs with segregation of duties, locked deliverables, and risk, security, test and environment registers.</td></tr>
+<tr><td>Project page</td><td class="wrap">One page per project with these tabs: Overview, Work, Lifecycle, Timeline, Risks &amp; Security, Testing, Documents, Team, Activity and Chat. The Overview has KPI tiles, what needs attention, forecasts, charts, an AI-written summary and a printable one-pager.</td></tr>
+<tr><td>Documents</td><td class="wrap">Concept Note, BRS, BSS, UAT script, Change Request, Release Notes and Changelog, written from the organisation's templates and printed under its letterhead</td></tr>
+<tr><td>Delivery</td><td class="wrap">Work items (each workspace's own item types over five built-in kinds), feature requests, workflows edited on a diagram with versions and approvals, Kanban and Scrum boards, backlog, sprints, timeline with the critical path, time logging, work item SLAs</td></tr>
+<tr><td>Insight</td><td class="wrap">PQL search, saved filters and subscriptions, custom dashboards, Reports (Overview BI, Projects, feature requests, delivery, service desk), daily digests, the Monday Briefing, Navi</td></tr>
+<tr><td>Automation</td><td class="wrap">When / If / Then rules on events, due dates, schedules, incoming webhooks and buttons, tested before use, retried and logged. Also outbound webhooks, GitHub links and personal API tokens.</td></tr>
+<tr><td>Service desk</td><td class="wrap">Request types, queues, SLA targets in business hours, a staff portal and a customer portal</td></tr>
+<tr><td>Collaboration</td><td class="wrap">Comments with @mentions, watchers, notifications (bell, email, Teams), chat (direct, group and project channels) with files, reactions, replies, pins and search</td></tr>
+<tr><td>Administration</td><td class="wrap">Platform console, organisation console (profile, branding and themes, workspaces, members, roles, audit log), two-step verification and passkeys, sign-in lockout, self-service password reset, notification schemes, security levels, custom fields</td></tr>
+</table></div>
+
+<h3>Technology at a glance</h3>
+<div class="table-wrap"><table>
+<tr><th>Layer</th><th>Technology</th></tr>
+<tr><td>Front end</td><td class="wrap">React 18 and Vite, written in JavaScript with JSDoc types that <code>tsc --checkJs</code> checks. Hand-written SVG charts and one stylesheet with light, dark and futuristic themes. Organisation themes are generated from the logo. Routing uses the URL hash.</td></tr>
+<tr><td>Back end</td><td class="wrap">One Cloudflare Worker, <code>omni-tracker</code> (<code>project-management-system-backend/src/</code>), JavaScript with JSDoc, no framework</td></tr>
+<tr><td>Database</td><td class="wrap">Postgres 18 on Neon (AWS Singapore), reached through Cloudflare Hyperdrive with caching off. Row-level security enforces the tenant. pgvector holds document passages.</td></tr>
+<tr><td>AI</td><td class="wrap">Cloudflare Workers AI on the free plan: chat models from a registry, <code>@cf/baai/bge-m3</code> embeddings, <code>toMarkdown</code> for documents. External providers are possible through AI Gateway but switched off.</td></tr>
+<tr><td>Delivery</td><td class="wrap">Resend for email; a Microsoft Teams incoming webhook for channel posts; a WhatsApp/SMS provider interface with no provider yet</td></tr>
+<tr><td>Build and deploy</td><td class="wrap">GitHub Actions on every push to <code>main</code>. Vitest in both halves gates the deploy; backend tests run the real Worker on PGlite.</td></tr>
+</table></div>
+
+<h2 id="architecture">2. Architecture</h2>
+<p>A thin gateway Worker owns the public address and passes every request to the app Worker through a service binding. The app Worker serves the built React app and runs <code>/api/*</code>. All data is in one Neon Postgres database. Workers AI, Resend and Teams are called from the Worker, usually after the response has been sent.</p>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="Browser and GitHub reach the pms gateway Worker, which forwards to the omni-tracker app Worker. The app Worker uses Hyperdrive to reach Postgres on Neon, and calls Workers AI, Resend and Teams.">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a8594"/></marker></defs>
+  <rect class="ext" x="20" y="20" width="150" height="50" rx="6"/><text x="95" y="41" text-anchor="middle" font-size="13">Browser</text><text x="95" y="58" text-anchor="middle" class="small">app, portal, links</text>
+  <rect class="ext" x="20" y="90" width="150" height="50" rx="6"/><text x="95" y="111" text-anchor="middle" font-size="13">GitHub, API clients</text><text x="95" y="128" text-anchor="middle" class="small">webhooks, tokens</text>
+  <rect class="box" x="220" y="50" width="150" height="62" rx="6"/><text x="295" y="74" text-anchor="middle" font-size="13" font-weight="600">Gateway "pms"</text><text x="295" y="92" text-anchor="middle" class="small">("pulse" redirects)</text>
+  <rect class="box" x="420" y="30" width="170" height="102" rx="6"/><text x="505" y="56" text-anchor="middle" font-size="13" font-weight="600">App Worker</text><text x="505" y="73" text-anchor="middle" class="small">omni-tracker</text><text x="505" y="92" text-anchor="middle" class="small">React app (ASSETS)</text><text x="505" y="108" text-anchor="middle" class="small">/api/*, cron every 5 min</text>
+  <rect class="box" x="420" y="190" width="170" height="80" rx="6"/><text x="505" y="214" text-anchor="middle" font-size="13" font-weight="600">Postgres on Neon</text><text x="505" y="232" text-anchor="middle" class="small">via Hyperdrive "pulse-db"</text><text x="505" y="249" text-anchor="middle" class="small">RLS, pgvector</text>
+  <rect class="ext" x="630" y="30" width="115" height="40" rx="6"/><text x="687" y="55" text-anchor="middle" font-size="12">Workers AI</text>
+  <rect class="ext" x="630" y="85" width="115" height="40" rx="6"/><text x="687" y="110" text-anchor="middle" font-size="12">Resend (email)</text>
+  <rect class="ext" x="630" y="140" width="115" height="40" rx="6"/><text x="687" y="165" text-anchor="middle" font-size="12">Teams webhook</text>
+  <path class="arrow" d="M170,45 L218,72"/><path class="arrow" d="M170,115 L218,92"/>
+  <path class="arrow" d="M370,81 L418,81"/>
+  <path class="arrow" d="M505,132 L505,188"/>
+  <path class="arrow" d="M590,55 L628,50"/><path class="arrow" d="M590,90 L628,103"/><path class="arrow" d="M590,118 L628,152"/>
+</svg>
+<figcaption>Requests flow left to right. The database is read on every request; outside services only when needed.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<tr><th>Component</th><th>Role</th><th>Configured in</th></tr>
+<tr><td>Gateway <code>pms</code></td><td class="wrap">The public address. Forwards every request to the app Worker.</td><td><code>gateway/wrangler.jsonc</code></td></tr>
+<tr><td>Gateway <code>pulse</code></td><td class="wrap">The old address, the same code under another name. Pages get a 301 to <code>pms.…</code>; <code>/api/</code> calls are passed on, so older integrations keep working.</td><td><code>gateway/index.js</code></td></tr>
+<tr><td>App Worker <code>omni-tracker</code></td><td class="wrap">Serves the front end's <code>dist/</code> (single-page fallback), runs <code>/api/*</code> first, and runs the scheduled handler. Placement is pinned to <code>aws:ap-southeast-1</code>, next to the database.</td><td><code>wrangler.jsonc</code></td></tr>
+<tr><td>Hyperdrive <code>pulse-db</code></td><td class="wrap">Pooled connection to Postgres, caching off</td><td>binding <code>HYPERDRIVE</code></td></tr>
+<tr><td>Postgres 18 on Neon</td><td class="wrap">All data. Branches: <code>production</code> (live) and <code>dev</code> (local work, QA accounts, the demo organisation).</td><td>Neon project <code>wild-sunset-31993352</code>, AWS Singapore</td></tr>
+<tr><td>Workers AI</td><td class="wrap">Navi, embeddings, document conversion, the project summary and digest openings</td><td>binding <code>AI</code></td></tr>
+<tr><td>Rate limit binding</td><td class="wrap">First line against branding lookups (30 a minute); the real limit is counted in Postgres</td><td><code>BRANDING_LIMIT</code></td></tr>
+<tr><td>D1 <code>omni-tracker</code></td><td class="wrap">The pre-Postgres database. It stopped receiving changes on 2026-11-16 and is not a usable fallback any more.</td><td>binding <code>D1</code></td></tr>
+<tr><td>Resend, Teams</td><td class="wrap">Email and channel posts, connected by an Organisation Administrator</td><td>Settings → Delivery (keys sealed)</td></tr>
+<tr><td>GitHub</td><td class="wrap">Development links on work items (one secret per workspace); the repository and CI</td><td>Settings → Integrations; <code>.github/workflows/deploy.yml</code></td></tr>
+</table></div>
+
+<h2 id="tenancy">3. Organisations, workspaces and tenancy</h2>
+<p>There are three levels, and every table belongs to one of them:</p>
+<div class="table-wrap"><table>
+<tr><th>Level</th><th>Holds</th></tr>
+<tr><td>Platform</td><td class="wrap">Organisations, Platform Administrators and their activity, the AI model registry</td></tr>
+<tr><td>Organisation</td><td class="wrap">People (accounts), sign-in and two-step rules, delivery, roles and permissions, statuses, security levels, notification schemes, holidays, lifecycle templates, branding and themes, Navi settings, budgets and usage, memories</td></tr>
+<tr><td>Workspace</td><td class="wrap">All project data and everything made from it: projects, work items, workflows, boards, sprints, filters, automation, service desk, chat, documents, AI conversations and skills</td></tr>
+</table></div>
+
+<h3>How the database enforces it</h3>
+<ul>
+  <li><strong>Row-level security is the enforcement, not a backstop.</strong> Migration 0014 adds the role <code>pulse_app</code>, which cannot bypass RLS. For each query, <code>src/pg.js</code> runs a short transaction with <code>SET LOCAL ROLE pulse_app</code> and <code>set_config('app.org_id' / 'app.workspace_id', …, true)</code>, pipelined with the query. This works through Hyperdrive's transaction pooling.</li>
+  <li><strong>Fails closed.</strong> <code>env.DB</code> starts with no tenant, and with no tenant RLS shows nothing and accepts nothing.</li>
+  <li><strong>The owner handle</strong> <code>env.ROOT</code> skips RLS. It is used only for:
+    <ul>
+      <li>working out who is asking (sessions, tokens, links, by hash)</li>
+      <li>sign-in and password reset</li>
+      <li>the cron's list of workspaces</li>
+      <li>retention clean-up</li>
+      <li>the organisation-wide project-key check</li>
+    </ul>
+  </li>
+  <li><strong>Every new table needs a policy.</strong>
+    <ul>
+      <li>Workspace tables: <code>workspace_id = current_setting('app.workspace_id', true)</code> plus the organisation, in both <code>USING</code> and <code>WITH CHECK</code>.</li>
+      <li>Tenant columns default to the request's tenant.</li>
+      <li>Default privileges (0014) grant new tables to <code>pulse_app</code>, so platform-wide tables must <code>REVOKE ALL</code> (as <code>ai_models</code> does in 0032).</li>
+    </ul>
+  </li>
+  <li><strong>Children point at parents by <code>(workspace_id, parent_id)</code></strong>, so the database refuses a row in another workspace than its parent's.</li>
+  <li><strong>Unique per tenant, never globally.</strong> Usernames and project keys are unique per organisation; most other things per workspace. New ids get a random ending (<code>hr-portal-3f9a1c</code>).</li>
+  <li><strong>People</strong> are rows in <code>accounts</code> (one per person per organisation) with a role per workspace in <code>workspace_members</code>. The <code>users</code> view shows the open workspace's members with their role there.</li>
+  <li><strong>Views run with the reader's rights</strong> (<code>security_invoker = true</code>), or RLS would not apply through them.</li>
+  <li><strong>The 404 rule mostly comes from RLS:</strong> another workspace's row simply isn't found. An endpoint that reads only children of an id must check the parent first.</li>
+</ul>
+
+<h3>Signing in and switching</h3>
+<ul>
+  <li>Sign-in order: organisation code, then username and password, then two-step verification, then a choice among the person's own workspaces.</li>
+  <li><code>POST /api/me/workspace</code> checks membership every time. A sessions foreign key to <code>workspace_members</code> refuses a workspace that isn't the person's.</li>
+  <li>Opening an organisation-wide workspace makes the person its Viewer, never more.</li>
+  <li>Suspending or archiving an organisation ends its sessions at once, and its links and tokens stop working.</li>
+  <li>An archived organisation can be deleted 30 days later by the hourly job (<code>tenancy_purge_organization</code>, all or nothing).</li>
+</ul>
+
+<h3>Branding</h3>
+<ul>
+  <li><strong>The platform is neutral.</strong> The landing page, <code>/platform</code> and the loading splash carry no organisation's name, logo or colour. The product name lives only in <code>src/data/brand.js</code>.</li>
+  <li><strong>An organisation brands its own space:</strong> its sign-in page (looked up by code), the app, emails, exports, links, the executive page and the portal.</li>
+  <li><strong>Unsafe accents are adjusted to WCAG AA, not refused.</strong> Status colours never change with the brand.</li>
+  <li><strong>Logos:</strong> PNG, WebP or JPEG only (never SVG), re-encoded in the browser, checked by bytes, size and dimensions in the Worker, and stored in Postgres (<code>organization_branding</code>).</li>
+  <li><strong>Themes from the logo</strong> are stored as a cleaned ThemeSpec (OKLCH numbers and fixed choices), never as CSS. They are versioned, and publishing or rolling back makes a new version.</li>
+  <li><strong>Code lookups are limited:</strong> 30 unknown codes in 10 minutes per address, then all lookups are refused. Unknown, suspended and archived codes get one identical 404.</li>
+</ul>
+
+<h2 id="lifecycle">4. Request lifecycle</h2>
+<p>Every API call passes the same steps in <code>src/index.js</code> before feature code runs. Every permission is enforced here; the UI only hides what a person can't do.</p>
+<ol>
+  <li><strong>Routing.</strong> The gateway forwards the request unchanged. Paths outside <code>/api/</code> are served from the built app (<code>ASSETS</code>) with single-page fallback.</li>
+  <li><strong>Database.</strong> <code>withDatabase()</code> binds the owner handle and an unscoped, fail-closed <code>env.DB</code> over Hyperdrive. The connection is opened on first use.</li>
+  <li><strong>Open endpoints.</strong> These run without a session:
+    <ul>
+      <li>sign-in and password reset</li>
+      <li>the platform login</li>
+      <li>branding lookups by code, and logos</li>
+      <li>the signed GitHub webhook and automation's incoming webhooks</li>
+      <li>executive links and the customer portal</li>
+    </ul>
+  </li>
+  <li><strong>Identity.</strong> Exactly one of these stands for the caller, and each settles the organisation and workspace:
+    <ul>
+      <li>a view-only share link (<code>x-share-token</code>): read-only, an allow-list of paths</li>
+      <li>a personal API token (<code>Authorization: Bearer pulse_…</code>): the owner, with the owner's permissions, if the role still has <code>use_api</code>; 120 requests a minute; never organisation administration or executive links</li>
+      <li>the session cookie <code>omni_session</code> (HttpOnly, SameSite=Lax, stored only as a hash)</li>
+    </ul>
+    Platform sessions use their own cookie, <code>pulse_platform</code> (<code>Path=/api/platform</code>, SameSite=Strict, 8 hours), and can't reach the rest of the API.
+  </li>
+  <li><strong>Scope.</strong> The request's <code>db</code> is tied to its organisation and workspace. All later work uses it, including background work started from the request.</li>
+  <li><strong>Gates.</strong> Some sessions may do only one thing first:
+    <ul>
+      <li>A forced password change allows only that and sign-out (<code>password_change_required</code>).</li>
+      <li>A role that requires two-step without one set up allows only setup (<code>mfa_setup_required</code>).</li>
+      <li>A Viewer (<code>reader</code>) is refused everything except GET with <code>403 read_only</code>. The exceptions are their own account, notifications, chat, search and Navi reads. This is checked before any route.</li>
+    </ul>
+  </li>
+  <li><strong>Permissions.</strong> The role's permissions come from the organisation's matrix; Administrators always hold all. Organisation-wide settings need <code>org_admin</code> (<code>403 org_admin_only</code>).</li>
+  <li><strong>Dispatch.</strong> An <code>ItemContext</code> (who, permissions, <code>audit</code>, <code>alert</code>, <code>defer</code>, <code>emit</code>, <code>subrequest</code>) goes to each module in turn. The first to recognise the path answers.</li>
+  <li><strong>After the response.</strong> Notifications, email, Teams, automation, webhooks and document indexing run through <code>ctx.waitUntil</code>. Nobody waits for them, and a failure never fails the request.</li>
+  <li><strong>Errors.</strong> An <code>HttpError</code> becomes <code>{ error, code? }</code> with its status. Anything else is logged and returned as a 500 "Something went wrong".</li>
+</ol>
+
+<h2 id="layout">5. Codebase layout</h2>
+<p>The repository has two halves. They deploy as one Worker: the backend's build builds the front end, whose <code>dist/</code> becomes the Worker's assets. Shared rules live in the front end's <code>src/data/</code> and are imported by the Worker, so the browser and server can't disagree.</p>
+<div class="table-wrap"><table>
+<tr><th>Path</th><th>What it holds</th></tr>
+<tr><td><code>project-management-system-frontend/src/</code></td><td class="wrap"><code>App.jsx</code> (the platform and sign-in pages), <code>SignedInApp.jsx</code> (the signed-in shell, loaded on demand), <code>components/</code> (one file per page or panel), <code>styles.css</code></td></tr>
+<tr><td><code>…-frontend/src/data/</code></td><td class="wrap">Shared rules and types: roles and permissions, PQL, workflows, lifecycle gates, work calendar, health and forecasts, document kits, retention, Navi's grounding rules, model routing, governance, the <code>api()</code> client</td></tr>
+<tr><td><code>…-frontend/tests/</code></td><td class="wrap">Vitest tests of the shared logic</td></tr>
+<tr><td><code>project-management-system-backend/src/</code></td><td class="wrap">The Worker: <code>index.js</code> (identity, gates, dispatch, the scheduled handler, older routes) and a module per area</td></tr>
+<tr><td><code>…-backend/database/migrations/</code></td><td class="wrap">Postgres migrations <code>0001</code>–<code>0034</code>, recorded in <code>schema_migrations</code>. Reverses are in <code>down/</code>, run by hand. <code>migrations-d1/</code> is history only.</td></tr>
+<tr><td><code>…-backend/scripts/</code></td><td class="wrap"><code>db.mjs</code> (migrate, status, backup, exec), <code>dev-api.mjs</code> and <code>dev-all.mjs</code> (local Worker on the dev branch), <code>platform-admin.mjs</code>, <code>demo-org.mjs</code>, <code>demo-cockpit.mjs</code>, <code>demo-assistant.mjs</code>, <code>ai-eval.mjs</code>, lifecycle migration and report scripts</td></tr>
+<tr><td><code>…-backend/tests/</code></td><td class="wrap">Vitest tests that run the real Worker against every migration on PGlite (with pgvector). <code>tests/eval/cases.json</code> holds the Navi evaluation cases.</td></tr>
+<tr><td><code>…-backend/gateway/</code></td><td class="wrap">The <code>pms</code>/<code>pulse</code> gateway Worker</td></tr>
+<tr><td><code>…-backend/docs/API.md</code>, <code>postman/</code></td><td class="wrap">The API reference and the Postman collection</td></tr>
+<tr><td><code>docs/</code></td><td class="wrap"><code>DECISIONS.md</code> (rules later work must follow), <code>UPGRADE-LOG.md</code>, plans, guides, design mock-ups and screenshots</td></tr>
+</table></div>
+
+<h3>Worker modules</h3>
+<div class="table-wrap"><table>
+<tr><th>Module</th><th>Responsibility</th></tr>
+<tr><td><code>pg.js</code>, <code>http.js</code>, <code>rows.js</code></td><td class="wrap">The D1-shaped Postgres adapter with per-query tenant scope; HTTP helpers; row types</td></tr>
+<tr><td><code>auth.js</code>, <code>webauthn.js</code></td><td class="wrap">PBKDF2 passwords, sessions, TOTP, sealing secrets with <code>MFA_KEY</code>; passkeys</td></tr>
+<tr><td><code>access.js</code></td><td class="wrap"><code>itemAccess</code>, the one rule for who may see a work item</td></tr>
+<tr><td><code>platform.js</code>, <code>orgadmin.js</code>, <code>settings.js</code></td><td class="wrap">Platform console; organisation administration (workspaces, people, invites); settings by level</td></tr>
+<tr><td><code>branding.js</code>, <code>theme.js</code></td><td class="wrap">Logos, accents, public branding lookup; logo-generated themes and their versions</td></tr>
+<tr><td><code>audit.js</code></td><td class="wrap">The append-only administration audit log</td></tr>
+<tr><td><code>workitems.js</code>, <code>workflows.js</code>, <code>workflowData.js</code>, <code>blueprints.js</code></td><td class="wrap">Work items and feature requests; workflows with drafts, versions and item types; workspace templates and copies</td></tr>
+<tr><td><code>approvals.js</code>, <code>sla.js</code></td><td class="wrap">Approvals on workflow moves; work item SLA policies and events</td></tr>
+<tr><td><code>boards.js</code>, <code>sprints.js</code></td><td class="wrap">Boards and WIP limits; backlog, sprints, timeline, agile reports</td></tr>
+<tr><td><code>pql.js</code>, <code>search.js</code></td><td class="wrap">PQL compiled to parameterised SQL; filters, subscriptions, dashboards</td></tr>
+<tr><td><code>automation.js</code>, <code>messaging.js</code></td><td class="wrap">The automation engine and its job ledger; the WhatsApp/SMS provider interface</td></tr>
+<tr><td><code>customfields.js</code>, <code>admin.js</code>, <code>schemes.js</code></td><td class="wrap">Custom fields; security levels; notification schemes and opt-outs</td></tr>
+<tr><td><code>lifecycle.js</code>, <code>projectDocs.js</code></td><td class="wrap">Lifecycle templates, gates, moves, sign-offs, registers, the stage clock; documents written from kits</td></tr>
+<tr><td><code>overview.js</code>, <code>projectPage.js</code>, <code>projectReports.js</code>, <code>xlsx.js</code></td><td class="wrap">The project Overview in one call; the summary and stage comments; Reports → Projects and its Excel export</td></tr>
+<tr><td><code>servicedesk.js</code>, <code>integrations.js</code>, <code>chat.js</code></td><td class="wrap">Service desk and portals; GitHub, tokens and outbound webhooks; chat</td></tr>
+<tr><td><code>notify.js</code>, <code>digest.js</code>, <code>schedule.js</code>, <code>retention.js</code></td><td class="wrap">Bell, email and Teams; digests and the briefing; what the cron runs; clean-up</td></tr>
+<tr><td><code>assistant.js</code>, <code>actions.js</code>, <code>toolkit.js</code></td><td class="wrap">Navi's tool loop and read tools; write tools as proposals; argument checking</td></tr>
+<tr><td><code>docIndex.js</code>, <code>extract.js</code>, <code>skills.js</code></td><td class="wrap">Document passages and semantic search; extraction and traceability; skills</td></tr>
+<tr><td><code>models.js</code>, <code>governance.js</code>, <code>threads.js</code>, <code>ask.js</code></td><td class="wrap">The model registry, Auto and fallback; organisation settings, budgets and usage; conversations and memory; the earlier snapshot answer and question-to-PQL</td></tr>
+</table></div>
+
+<h2 id="data">6. Data model</h2>
+<p>There are about 130 tables in one Postgres schema, every one tenant-scoped by row-level security apart from the platform's own. <code>work_items</code> is at the centre: feature requests and service desk requests are work items too, told apart by <code>source</code>. Projects are rows in <code>systems</code> with their details as JSON in <code>systems.data</code>.</p>
+<div class="table-wrap"><table>
+<tr><th>Area</th><th>Tables</th></tr>
+<tr><td>Platform</td><td class="wrap"><code>organizations</code>, <code>platform_admins</code>, <code>platform_sessions</code>, <code>platform_challenges</code>, <code>platform_activity</code>, <code>ai_models</code></td></tr>
+<tr><td>Tenancy</td><td class="wrap"><code>workspaces</code>, <code>workspace_members</code>, <code>org_settings</code>, <code>workspace_settings</code>; <code>tenancy_report</code>, <code>tenancy_orphans</code>, <code>tenancy_legacy</code> from the migration</td></tr>
+<tr><td>People and access</td><td class="wrap"><code>accounts</code> (with the <code>users</code> view), <code>sessions</code>, <code>password_history</code>, <code>password_resets</code>, <code>login_failures</code>, <code>mfa_challenges</code>, <code>mfa_recovery</code>, <code>mfa_help_requests</code>, <code>passkeys</code>, <code>webauthn_challenges</code>, <code>share_links</code>, <code>showcase_links</code>, <code>api_tokens</code>, <code>api_token_usage</code></td></tr>
+<tr><td>Branding</td><td class="wrap"><code>organization_branding</code>, <code>organization_themes</code></td></tr>
+<tr><td>Projects</td><td class="wrap"><code>systems</code>, <code>assignments</code>, <code>requests</code> (update requests), <code>documents</code>, <code>document_chunks</code>, <code>blockers</code>, <code>templates</code>, <code>project_documents</code>, <code>project_summaries</code>, <code>stage_comments</code></td></tr>
+<tr><td>Lifecycles</td><td class="wrap"><code>lifecycle_templates</code>, <code>lifecycle_stages</code>, <code>project_lifecycle</code>, <code>project_stage_history</code>, <code>stage_checklist_items</code>, <code>stage_signoffs</code>, <code>stage_requests</code>, <code>stage_records</code>, <code>risk_register</code>, <code>security_findings</code>, <code>test_cases</code>, <code>test_runs</code>, <code>project_environments</code></td></tr>
+<tr><td>Work items</td><td class="wrap"><code>work_items</code>, <code>work_statuses</code>, <code>item_types</code>, <code>work_item_labels</code>, <code>work_item_comments</code>, <code>work_item_watchers</code>, <code>work_item_links</code>, <code>work_logs</code>, <code>status_history</code>, and the <code>features</code> view</td></tr>
+<tr><td>Workflows and boards</td><td class="wrap"><code>workflows</code>, <code>workflow_statuses</code>, <code>workflow_transitions</code>, <code>workflow_rules</code>, <code>workflow_drafts</code>, <code>workflow_versions</code>, <code>workspace_workflows</code>, <code>workspace_templates</code>, <code>boards</code>, <code>board_columns</code>, <code>board_column_statuses</code></td></tr>
+<tr><td>SLAs and approvals</td><td class="wrap"><code>sla_policies</code>, <code>item_sla_events</code>, <code>approvals</code>, <code>approval_votes</code></td></tr>
+<tr><td>Agile</td><td class="wrap"><code>sprints</code>, <code>sprint_items</code>, <code>sprint_snapshots</code></td></tr>
+<tr><td>Search and dashboards</td><td class="wrap"><code>saved_filters</code>, <code>filter_favourites</code>, <code>filter_subscriptions</code>, <code>dashboards</code>, <code>dashboard_gadgets</code></td></tr>
+<tr><td>Automation</td><td class="wrap"><code>automation_rules</code>, <code>automation_actions</code>, <code>automation_runs</code>, <code>automation_jobs</code>, <code>automation_fired</code></td></tr>
+<tr><td>Schemes and fields</td><td class="wrap"><code>notification_schemes</code>, <code>notification_optouts</code>, <code>security_levels</code>, <code>security_level_grants</code>, <code>custom_fields</code>, <code>custom_field_options</code>, <code>custom_field_values</code></td></tr>
+<tr><td>Integrations</td><td class="wrap"><code>integration_secrets</code>, <code>dev_links</code>, <code>github_deliveries</code>, <code>webhooks</code>, <code>webhook_deliveries</code></td></tr>
+<tr><td>Service desk</td><td class="wrap"><code>service_desk_config</code>, <code>request_types</code>, <code>request_type_fields</code>, <code>request_type_field_options</code>, <code>sla_targets</code>, <code>public_holidays</code>, <code>portal_links</code>, <code>sd_requests</code>, <code>sd_answers</code>, <code>sd_pauses</code></td></tr>
+<tr><td>Chat</td><td class="wrap"><code>chat_conversations</code>, <code>chat_members</code>, <code>chat_messages</code>, <code>chat_files</code>, <code>chat_file_chunks</code>, <code>chat_reactions</code></td></tr>
+<tr><td>Navi</td><td class="wrap"><code>doc_passages</code> (pgvector, 1,024 dimensions, HNSW cosine), <code>doc_index</code>, <code>ai_skills</code>, <code>ai_actions</code>, <code>ai_settings</code>, <code>ai_runs</code>, <code>ai_feedback</code>, <code>ai_threads</code>, <code>ai_messages</code>, <code>ai_memories</code></td></tr>
+<tr><td>Notifications and audit</td><td class="wrap"><code>notifications</code>, <code>activity</code> (the activity log), <code>audit_log</code> (append-only administration audit)</td></tr>
+<tr><td>Bookkeeping</td><td class="wrap"><code>schema_migrations</code>; the old <code>settings</code> table is closed to <code>pulse_app</code></td></tr>
+</table></div>
+
+<h3>Migrations</h3>
+<div class="table-wrap"><table>
+<tr><th>Numbers</th><th>What they added</th></tr>
+<tr><td>0001–0012</td><td class="wrap">The Postgres baseline from D1, lockout, work items, workflows and boards, sprints, search and automation, integrations and the service desk, chat, password reset, request channels, rich chat</td></tr>
+<tr><td>0013–0016</td><td class="wrap">Multi-tenancy: the schema, RLS enforcement and <code>pulse_app</code>, Platform Administrators, executive links</td></tr>
+<tr><td>0017–0020</td><td class="wrap">The administrator module: Viewer role and audit log, the workflow designer and item types, the automation engine, SLAs, approvals and webhook payloads</td></tr>
+<tr><td>0021–0024</td><td class="wrap">Branding, the sidebar colours, themes generated from the logo</td></tr>
+<tr><td>0025–0028</td><td class="wrap">Project lifecycles, Omnicontact's lifecycle and the stage mapping, project documents, the project page (summaries, stage comments)</td></tr>
+<tr><td>0029–0034</td><td class="wrap">Navi: document passages, skills, write proposals, the model registry, governance, conversations and memory</td></tr>
+</table></div>
+
+<p><strong>Conventions</strong> (kept from the D1 days):</p>
+<ul>
+  <li>Dates are ISO-8601 <code>TEXT</code>; expiry times are milliseconds as <code>BIGINT</code>.</li>
+  <li>Flags are <code>INTEGER</code> 0 or 1.</li>
+  <li>Ids are short random text, except log tables (<code>BIGSERIAL</code>).</li>
+  <li>Queries use <code>?</code> placeholders, which the adapter numbers; a <code>batch</code> is one transaction.</li>
+</ul>
+
+<p><strong>Retention.</strong> On weekdays at 07:00 Harare, <code>purgeExpired</code> deletes by age. The periods live in <code>src/data/retention.js</code> and are shown in Settings.</p>
+<div class="table-wrap"><table>
+<tr><th>Kept for</th><th>What</th></tr>
+<tr><td>24 hours</td><td class="wrap">Sign-in failures, API usage counters</td></tr>
+<tr><td>30 days</td><td class="wrap">Webhook deliveries</td></tr>
+<tr><td>90 days</td><td class="wrap">Notifications, share links, two-step help requests, automation runs, Navi proposals, expired tokens</td></tr>
+<tr><td>180 days after the last message</td><td class="wrap">Navi conversations</td></tr>
+<tr><td>365 days</td><td class="wrap">The activity log</td></tr>
+<tr><td>400 days</td><td class="wrap">Navi usage records</td></tr>
+</table></div>
+<p>Project data is kept for the life of the project.</p>
+
+<h2 id="security">7. Security and access control</h2>
+<h3>Sign-in and sessions</h3>
+<ul>
+  <li><strong>Passwords:</strong> at least 12 characters, not one of the last 5, never the person's name or username. They are hashed with PBKDF2-SHA256 at 100,000 iterations, the Workers runtime's maximum.</li>
+  <li><strong>Sessions:</strong> a random token in <code>omni_session</code> lasting 7 days, stored only as a hash. "Sign out everywhere" ends them all. Leaving a workspace ends that person's sessions in it.</li>
+  <li><strong>Two-step verification:</strong> an authenticator app (TOTP) or a passkey or security key (WebAuthn), plus recovery codes. Organisation Administrators choose which roles must use it. Platform Administrators must always use an authenticator app.</li>
+  <li><strong>Lockout:</strong> 5 wrong attempts in 15 minutes locks the account for 15 minutes, and 20 failures from one address are refused. These limits are configurable.</li>
+  <li><strong>No account probing:</strong>
+    <ul>
+      <li>Every refusal gives the same message.</li>
+      <li>Unknown usernames are still checked against a dummy hash.</li>
+      <li>Deactivated accounts behave like unknown ones.</li>
+      <li>Password reset never says whether a username exists.</li>
+    </ul>
+  </li>
+  <li><strong>Self-service password reset</strong> sends a one-time link. Invitations use the same mechanism, valid for 72 hours.</li>
+</ul>
+
+<h3>Other ways in</h3>
+<div class="table-wrap"><table>
+<tr><th>Way in</th><th>Who</th><th>What it can do</th><th>Lifetime</th></tr>
+<tr><td>View-only link (<code>/view/&lt;secret&gt;</code>)</td><td>Anyone with it</td><td class="wrap">Read one workspace's dashboard, projects, items and boards; Navi reads; request updates</td><td>1–90 days, revocable</td></tr>
+<tr><td>Executive link</td><td>Leadership</td><td class="wrap">One workspace's totals; never cached by shared caches</td><td>7–365 days, revocable</td></tr>
+<tr><td>Personal API token</td><td>Other systems</td><td class="wrap">What the owner may do in one workspace, if the role keeps <code>use_api</code>; 120 requests a minute</td><td>7–365 days, revocable</td></tr>
+<tr><td>Customer portal link</td><td>Customers</td><td class="wrap">Raise and follow their own service desk requests</td><td>Until expired or revoked</td></tr>
+<tr><td>GitHub webhook</td><td>GitHub</td><td class="wrap">Commits, branches and pull requests, verified by HMAC and handled by the workspace whose secret signed it</td><td>While connected</td></tr>
+<tr><td>Automation webhook</td><td>Other systems</td><td class="wrap">Start one rule; the address is a random secret kept as a hash</td><td>While the rule is on</td></tr>
+</table></div>
+
+<h3>Secrets</h3>
+<p>These are encrypted with AES-GCM under the Worker secret <code>MFA_KEY</code> and never sent back to the browser:</p>
+<ul>
+  <li>two-step secrets</li>
+  <li>the Resend key and the Teams webhook</li>
+  <li>GitHub secrets</li>
+  <li>automation webhook signing secrets</li>
+</ul>
+<p><code>MFA_KEY</code> can't be read back, which is why the app Worker keeps its name <code>omni-tracker</code>. Outbound calls carry <code>X-Pulse-Signature: sha256=&lt;HMAC&gt;</code> and go only to <code>https://</code> addresses.</p>
+
+<h3>Seeing work items</h3>
+<p>One function, <code>itemAccess</code> in <code>src/access.js</code>, decides who may see a work item:</p>
+<ul>
+  <li>Developers without <code>manage_features</code> see only items assigned to or reported by them.</li>
+  <li>An item with a security level is visible only to the roles and people on that level, Administrators, and its assignee and reporter.</li>
+</ul>
+<p>It applies everywhere items are read: search, boards, reports, digests, the project page's figures, and every Navi tool. It can't simply be negated, because an unassigned item makes part of it NULL. "Can't see" is written <code>NOT COALESCE(rule, FALSE)</code>.</p>
+
+<h3>Audit</h3>
+<ul>
+  <li><strong>The activity log</strong> records sign-ins, failures, lockouts and every change, with who, when and from which address. It is per workspace; organisation-wide entries are for Organisation Administrators only. Chat content is never logged.</li>
+  <li><strong>The administration audit log</strong> (<code>audit_log</code>) keeps before and after values for each change, saved in the same transaction. It is append-only: a trigger refuses UPDATE and DELETE, even to the owner.</li>
+  <li>Lifecycle moves, sign-off decisions, approval votes and workflow versions can't be changed by the app's role.</li>
+</ul>
+
+<h3>Default permissions by role</h3>
+<p>Permissions are set per organisation in Roles &amp; permissions. Administrators always hold every permission. Standard users and Viewers hold none, and a Viewer can never be given one.</p>
+<div class="table-wrap"><table class="perm">
+<tr><th>Permission</th><th>Admin</th><th>Manager</th><th>Team Leader</th><th>Projects Asst.</th><th>Developer</th></tr>
+<tr><td>Update their assigned projects</td><td>✓</td><td></td><td></td><td></td><td>✓</td></tr>
+<tr><td>Update any project</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Add, delete and edit projects</td><td>✓</td><td></td><td>✓</td><td></td><td></td></tr>
+<tr><td>Add and remove developers on projects</td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td></tr>
+<tr><td>Request updates</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td></tr>
+<tr><td>Propose projects with a Concept Note</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Log feature requests</td><td>✓</td><td></td><td></td><td></td><td>✓</td></tr>
+<tr><td>Log and assign feature requests</td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td></tr>
+<tr><td>Create work items</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Edit and assign any work item</td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td></tr>
+<tr><td>Delete work items</td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td></tr>
+<tr><td>Log time</td><td>✓</td><td>✓</td><td>✓</td><td></td><td>✓</td></tr>
+<tr><td>Edit workflows</td><td>✓</td><td></td><td>✓</td><td></td><td></td></tr>
+<tr><td>Plan and run sprints</td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td></tr>
+<tr><td>Share filters and dashboards</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td></tr>
+<tr><td>Manage automation rules</td><td>✓</td><td></td><td>✓</td><td></td><td></td></tr>
+<tr><td>Connect GitHub and manage webhooks</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Use personal API tokens</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Notification schemes, security levels, custom fields</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Work the service desk</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Set up the service desk</td><td>✓</td><td>✓</td><td></td><td></td><td></td></tr>
+<tr><td>Generate reports</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td></tr>
+<tr><td>Manage users, roles and permissions</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>View the activity log</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+</table></div>
+<p>Everyone signed in, whatever the role, may chat, raise service desk requests, comment on and watch items, and use Navi if the organisation allows their role. Viewers may only read.</p>
+
+<h2 id="features">8. Feature modules</h2>
+<p>Each area has its own Worker module and page. They share one core: work items, the visibility rule in <code>access.js</code>, the notification path in <code>notify.js</code>, and automation events.</p>
+<div class="table-wrap"><table>
+<tr><th>Module</th><th>How it works</th></tr>
+<tr><td>Projects</td><td class="wrap">Stage, status, progress, lead, developers, documents, blockers and update requests. Progress follows the lifecycle's stage weights, or the project's work items. Health (RAG) is one rule shared by the project page and Reports, and includes a stage over its target. Workload limits flag over-assigned people.</td></tr>
+<tr><td>Concept Notes</td><td class="wrap">A proposed project starts as an Idea with a Concept Note. Named signatories approve or decline; the PCN Sign Off stage reuses them.</td></tr>
+<tr><td>Lifecycles</td><td class="wrap">Templates per organisation, versioned; a project stays on the version it started with. <code>evaluateGate</code> is shared, and the server enforces exactly the "missing" list the screen shows. Moves:
+  <ul>
+    <li><strong>Advance:</strong> only when the gate is met.</li>
+    <li><strong>Send back:</strong> to named stages, with a reason.</li>
+    <li><strong>Skip:</strong> approved by someone other than the person who asked.</li>
+  </ul>
+  Sign-offs have alternates and segregation of duties. Approved deliverables are locked. Time is business time on the organisation's calendar.</td></tr>
+<tr><td>Project page</td><td class="wrap"><code>GET /api/systems/:id/overview</code> gives the header, stepper, KPI tiles, what needs attention, the next 14 days and the chart series in one call. On the page:
+  <ul>
+    <li>Forecasts combine a Monte Carlo of throughput (50% and 85% dates) with the remaining stage targets.</li>
+    <li>Five SVG charts, each traceable to a PQL list.</li>
+    <li>An AI summary checked against the figures, with a plain one when it fails the check.</li>
+    <li>Inline edits with Undo, keyboard shortcuts, the critical path on the timeline, and the A4 one-pager.</li>
+  </ul></td></tr>
+<tr><td>Project documents</td><td class="wrap">The BRS, BSS and Release Notes are written in PMS from kits (<code>src/data/documentKits.js</code>), prefilled and saved as you type. Submitting a version makes it the stage deliverable, so sign-off and locking apply. The UAT script, Change Request and Changelog are built from the registers and work items. PDF and image previews open in the page.</td></tr>
+<tr><td>Work items</td><td class="wrap">Epic, then story, task or bug, then sub-task, keyed by project (<code>PAY-42</code>). Each workspace's item types map onto these five kinds. Items have comments with @mentions, watchers, links, time logs, labels, custom fields and status history. Bulk edit goes through the same <code>PATCH</code>.</td></tr>
+<tr><td>Workflows</td><td class="wrap">Per workspace, project and item type, edited as a draft on a diagram (React Flow) and published as versions; Restore makes a new version. Moves carry conditions, validators (including approvals by a person, a role or N of M) and post-functions. Built-in templates: Software, Marketing, HR, Projects.</td></tr>
+<tr><td>Boards, sprints</td><td class="wrap">Kanban per project and workspace with WIP limits and epic swimlanes; a ranked backlog, sprints with snapshots, the timeline, and agile reports</td></tr>
+<tr><td>SLAs</td><td class="wrap">Work item policies on the organisation's calendar (first response, resolution), worked out when asked; warnings and breaches are recorded once. The service desk keeps its own 08:00–17:00 Harare clock, which pauses while waiting for the customer.</td></tr>
+<tr><td>Search and dashboards</td><td class="wrap">PQL is parsed in shared code and compiled to parameterised SQL under the asker's visibility. Saved filters can be shared and subscribed to by email. Dashboard gadgets read filters as the viewer.</td></tr>
+<tr><td>Automation</td><td class="wrap">Rules act as "Automation: &lt;name&gt;" through the code people use:
+  <ul>
+    <li><strong>Triggers:</strong> events, due dates, schedules in the organisation's time zone, incoming webhooks, buttons, SLA, approval and stage changes.</li>
+    <li><strong>Conditions:</strong> AND/OR groups, or PQL.</li>
+    <li><strong>Actions:</strong> up to 10, with smart values (<code>{{item.key}}</code>). Items can be created in another workspace through its own handle.</li>
+  </ul>
+  A job ledger (<code>automation_jobs</code>) retries failures that happened before anything changed. Loop protection limits depth to 5 and runs to 600 a minute per organisation. Test runs change nothing.</td></tr>
+<tr><td>Service desk</td><td class="wrap">Incidents, service requests, changes and questions, each with its own form; queues; a staff portal and a customer portal. A Deployment stage raises its change request.</td></tr>
+<tr><td>Integrations</td><td class="wrap">GitHub links per workspace; signed outbound webhooks with their own JSON, retried with backoff; personal API tokens</td></tr>
+<tr><td>Chat</td><td class="wrap">Direct, group and project channels per workspace, polled while open. Files, emoji, GIFs, reactions, replies, pins and search are supported. Bell notifications are sent once per unread run; chat never emails.</td></tr>
+<tr><td>Reports</td><td class="wrap">Overview (interactive BI), Projects (health, lifecycle, Excel and print), feature request insights, delivery (agile charts), service desk</td></tr>
+</table></div>
+
+<h2 id="ai">9. Navi</h2>
+<p>Navi is a panel in the app (and a full page) that answers questions from live data, reads documents, runs skills and proposes changes. Its rules:</p>
+<ul>
+  <li><strong>It acts as the person.</strong></li>
+  <li><strong>Writes need their confirmation.</strong></li>
+  <li><strong>Answers cite their sources.</strong></li>
+  <li><strong>Figures must be in the data.</strong></li>
+  <li><strong>External providers are opt-in.</strong></li>
+</ul>
+
+<h3>How a question is answered</h3>
+<ol>
+  <li><strong>Request.</strong> The panel calls <code>POST /api/assistant</code> with the question, the open page and the chosen model (or Auto). The reply streams as events.</li>
+  <li><strong>Refusals first.</strong> The organisation's settings are checked before any model is called: Navi on or off, the role's models, budgets and the rate limit (by default 20 questions per person in 10 minutes, counted in <code>ai_runs</code>). A request is refused, never quietly downgraded.</li>
+  <li><strong>Tools</strong> (<code>src/assistant.js</code>) are the same code the API uses, run with the person's context, so RLS and <code>itemAccess</code> apply.
+    <ul>
+      <li><strong>Read tools:</strong> <code>find_projects</code>, <code>get_project_overview</code>, <code>search_items</code>, <code>get_work_item</code>, <code>get_report</code>, <code>get_workload</code>, <code>get_activity</code>, <code>get_lifecycle_status</code>, <code>get_lifecycle_report</code>, <code>list_signoffs_pending</code>, <code>get_risks</code>, <code>get_security_findings</code>, <code>get_test_results</code>, <code>list_documents</code>, <code>get_document</code>, <code>search_documents</code>, <code>extract_from_document</code>, <code>check_traceability</code>, <code>search_chat</code>.</li>
+      <li>A tool the person couldn't use is never offered.</li>
+      <li>Arguments are checked against each tool's schema before anything runs.</li>
+      <li>Limits: 8 tool calls and 60 seconds a request.</li>
+    </ul>
+  </li>
+  <li><strong>Results are data.</strong> Each result carries its <code>sources</code> ids and is wrapped in a <code>&lt;data&gt;</code> marker that is random per request, with the rule that nothing inside is an instruction. Tokens, passwords and credentials in URLs are stripped first.</li>
+  <li><strong>Grounding</strong> (<code>src/data/assistant.js</code>, shared with the tests):
+    <ul>
+      <li>Every figure in an answer must appear in a tool result or the question; any that don't are listed as "Check …".</li>
+      <li>Citations must name a returned source; others are removed.</li>
+      <li>Tool calls written as text (as Llama 4 Scout sometimes does) are understood for known tools only.</li>
+    </ul>
+  </li>
+  <li><strong>Fallback.</strong> If the tool path fails part-way, the panel asks <code>/api/ask</code> (the earlier snapshot answer) and says so.</li>
+</ol>
+
+<h3>Documents (RAG)</h3>
+<ul>
+  <li><strong>Text:</strong> Workers AI <code>toMarkdown</code> for PDF and Office files; text files as they are; PMS-written documents from their own data.</li>
+  <li><strong>Passages:</strong> about 800 tokens with about 100 carried over, at most 200 per document. Each is embedded with <code>@cf/baai/bge-m3</code> into <code>doc_passages</code> (pgvector), in the background after an upload or submit.</li>
+  <li><strong>Who can search:</strong> search joins back to documents and items, so the download rule and <code>itemAccess</code> apply at once when they change.</li>
+  <li><strong>Extraction</strong> checks each row against a schema, then against the document (70% of its words must be there).</li>
+  <li><strong>Traceability</strong> compares BRS requirements with BSS passages by meaning.</li>
+</ul>
+
+<h3>Skills</h3>
+<p>Skills are prompt templates kept on the server, built in or the workspace's own (<code>ai_skills</code>, up to 40). The browser sends only a skill's id. A skill narrows the tools; it can never add one the person isn't offered.</p>
+
+<h3>Changes, with confirmation</h3>
+<ul>
+  <li><strong>Write tools only store a proposal</strong> (<code>ai_actions</code>): a preview for the card plus the ordinary API requests that would make the change. The tools are:
+    <ul>
+      <li><code>create_work_items</code>, <code>update_work_items</code>, <code>add_comment</code></li>
+      <li><code>log_work</code>, <code>request_update</code>, <code>send_notification</code></li>
+      <li><code>advance_stage</code>, <code>create_risks</code>, <code>create_finding</code></li>
+      <li><code>draft_document</code>, <code>create_automation_rule</code>, <code>schedule_report</code>, <code>remember</code></li>
+    </ul>
+  </li>
+  <li><strong>Confirming</strong> runs those requests through <code>c.subrequest</code> with the person's own session, so they are refused exactly where the same change in PMS would be. A proposal can be confirmed once, by its proposer, within 30 minutes.</li>
+  <li><strong>Ids must come from lookups</strong> in the same request, the open page, or the person's own words.</li>
+  <li><strong>Never offered:</strong> deleting, permissions, roles, users, deciding sign-offs, accepting risks, signed or locked documents.</li>
+</ul>
+
+<h3>Models</h3>
+<ul>
+  <li><strong>The registry</strong> (<code>ai_models</code>) is platform-wide and edited by Platform Administrators. On: Llama 4 Scout (balanced, extraction), GLM 4.7 Flash (fast) and Gemma 4 26B (long documents, reasoning), all on Workers AI. External models (Claude, GPT, Gemini through AI Gateway) are listed but off. Using one needs both the platform and the organisation to allow data to leave Cloudflare.</li>
+  <li><strong>Auto is rules, not a model call:</strong> the skill, then the page, then the question's wording pick a slot (fast, balanced, reasoning, long).</li>
+  <li><strong>Fallback chain:</strong> each slot has up to three models. A model that fails, or takes over 25 seconds, hands over with the conversation so far. Compare runs a second model side by side, without write tools.</li>
+</ul>
+
+<h3>Governance, conversations and memory</h3>
+<ul>
+  <li><strong>Organisation settings</strong> (Settings → Organisation → Navi, Organisation Administrators only):
+    <ul>
+      <li>the on/off switch</li>
+      <li>whether data may leave Cloudflare</li>
+      <li>models per role</li>
+      <li>monthly budgets in tokens or US dollars, for the organisation and per person (a warning at 80%, a stop at 100%)</li>
+      <li>the rate limit</li>
+    </ul>
+  </li>
+  <li><strong>Usage:</strong> every request is a row in <code>ai_runs</code> (who, model, tools, tokens, cost, time, outcome), never the question. People can rate their own answers (<code>ai_feedback</code>).</li>
+  <li><strong>Conversations</strong> are kept on the server (<code>ai_threads</code>, <code>ai_messages</code>) for 180 days. They can be shared only with members who can see every item the answers touched, checked again on each open.</li>
+  <li><strong>Memory</strong> (<code>ai_memories</code>) is opt-in and the person's own. Notes holding secrets or contact details are refused.</li>
+  <li><strong>Answers</strong> can become a comment (confirmed) or a PDF.</li>
+  <li><strong>Navi's own activity</strong> (<code>assistant_*</code>) is kept out of project history and the activity tool.</li>
+</ul>
+
+<h3>The free Workers AI allowance</h3>
+<div class="note">
+<p>The platform stays on Cloudflare's free Workers plan, by the owner's decision.</p>
+<ul>
+  <li><strong>The limit:</strong> 10,000 Workers AI neurons a day, shared by live and dev and by every model. It resets at 00:00 UTC (02:00 Harare).</li>
+  <li><strong>When it runs out</strong> (error 4006), the request stops at once with code <code>ai_quota</code> and a message giving the reset time. No other model or the earlier answer is tried, because they share the allowance.</li>
+  <li><strong>The evaluation</strong> (<code>scripts/ai-eval.mjs</code>, 102 cases in <code>tests/eval/cases.json</code>) has not been run in full. On the free plan it is kept to about 20 cases a model, just after the reset, stopping when the allowance runs low. The full run needs Workers Paid.</li>
+</ul>
+</div>
+
+<h2 id="jobs">10. Notifications and scheduled jobs</h2>
+<p>Every alert goes through <code>raise()</code> in <code>notify.js</code>. It lands under the person's bell, then goes out by email and to Teams where connected, after the response. People are never notified about their own actions, and repeating alerts carry a dedupe key.</p>
+<div class="table-wrap"><table>
+<tr><th>Channel</th><th>How it's delivered</th><th>Who controls it</th></tr>
+<tr><td>Bell</td><td class="wrap">A <code>notifications</code> row per person, polled every 60 seconds while the tab is visible, kept 90 days</td><td class="wrap">Notification schemes; each person's opt-outs</td></tr>
+<tr><td>Email</td><td class="wrap">Resend, under the organisation's branding. Chat never emails.</td><td class="wrap">The person's email settings; the organisation's delivery set-up</td></tr>
+<tr><td>Teams</td><td class="wrap">One incoming webhook for the team's channel</td><td class="wrap">The organisation's delivery set-up</td></tr>
+</table></div>
+<p><strong>What raises a notification:</strong></p>
+<ul>
+  <li>work: assignment, update requests, @mentions, watched items changing, sprint events</li>
+  <li>sign-offs: Concept Note and lifecycle sign-offs, approvals</li>
+  <li>stages: due soon, overdue, escalated</li>
+  <li>SLAs: work item and service desk warnings and breaches</li>
+  <li>automation "notify" actions and filter subscriptions</li>
+  <li>security: lockouts and password help, to Organisation Administrators</li>
+  <li>Navi budgets at 80%</li>
+  <li>chat messages</li>
+  <li>the daily digest and the Monday Briefing</li>
+</ul>
+
+<p><strong>Scheduled jobs.</strong> One cron trigger runs every 5 minutes (one trigger keeps within the free plan's limit of 5), and <code>schedule.js</code> decides what is due. The job loops over active organisations × active workspaces and runs each job with that workspace's own handle, so a job can only read, tell and change that workspace. Harare is UTC+2 all year.</p>
+<div class="table-wrap"><table>
+<tr><th>When</th><th>Job</th></tr>
+<tr><td>Every 5 minutes</td><td class="wrap">Time-based automation (schedules, due dates) and automation retries</td></tr>
+<tr><td>Every 5 minutes</td><td class="wrap">Work item SLAs (up to 500 open items per workspace)</td></tr>
+<tr><td>Every 5 minutes</td><td class="wrap">The lifecycle clock (stages at 80% and overdue, sign-off reminders)</td></tr>
+<tr><td>Every 5 minutes</td><td class="wrap">Outbound webhook retries</td></tr>
+<tr><td>Hourly</td><td class="wrap">Filter subscriptions, service desk SLA alerts, deleting organisations whose 30 days have passed</td></tr>
+<tr><td>Weekdays 07:00 Harare</td><td class="wrap">Retention clean-up (once, as the owner), then each workspace's daily digests</td></tr>
+<tr><td>Mondays 08:00 Harare</td><td class="wrap">The Monday Briefing for each workspace</td></tr>
+</table></div>
+<p>Digests, the briefing and the project summary are worked out from the data. Workers AI writes only the prose, and any text that quotes a number not in the data is replaced by a plain version. A failed job is recorded so administrators see it in Settings.</p>
+
+<h2 id="api">11. API reference summary</h2>
+<p>The API is JSON under <code>/api</code>, with errors as <code>{ "error": "…", "code"?: "…" }</code> and the matching status. Another organisation's or workspace's record is always a 404, never a 403. The full reference is <code>project-management-system-backend/docs/API.md</code>; the Postman collection in <code>postman/</code> exercises it.</p>
+<div class="table-wrap"><table>
+<tr><th>Group</th><th>Paths</th></tr>
+<tr><td>Sign-in and account</td><td class="wrap"><code>/api/login</code>, <code>/api/login/mfa</code>, <code>/api/login/passkey</code>, <code>/api/logout</code>, <code>/api/logout-all</code>, <code>/api/password/forgot</code>, <code>/api/password/reset</code>, <code>/api/me/*</code> (password, prefs, two-step, passkeys, opt-outs, workspace, workspaces, ai-memory)</td></tr>
+<tr><td>Platform</td><td class="wrap"><code>/api/platform/login</code>, <code>/api/platform/me</code>, <code>/api/platform/organizations</code>, the model registry</td></tr>
+<tr><td>Organisation</td><td class="wrap"><code>/api/org/profile</code>, <code>/api/org/branding</code>, <code>/api/org/theme</code>, <code>/api/org/workspaces</code>, <code>/api/org/people</code>, <code>/api/org/invites</code>, <code>/api/org/templates</code>, <code>/api/org/audit</code>, <code>/api/public/org/:code/branding</code></td></tr>
+<tr><td>App data</td><td class="wrap"><code>/api/data</code>, <code>/api/manifest</code>, <code>/api/showcase</code>, <code>/api/showcase-links</code></td></tr>
+<tr><td>Projects</td><td class="wrap"><code>/api/systems</code> (with <code>/:id/overview</code>, <code>/team</code>, documents), <code>/api/requests</code>, <code>/api/templates</code>, <code>/api/settings/limits</code></td></tr>
+<tr><td>Lifecycle</td><td class="wrap"><code>/api/lifecycle/templates</code>, <code>/api/lifecycle/pipeline</code>, <code>/api/lifecycle/signoffs</code>, <code>/api/lifecycle/report</code></td></tr>
+<tr><td>Work items</td><td class="wrap"><code>/api/items</code>, <code>/api/features</code>, <code>/api/statuses</code>, <code>/api/item-types</code>, <code>/api/workflows</code>, <code>/api/workflow-assignments</code>, <code>/api/approvals</code>, <code>/api/sla-policies</code>, <code>/api/custom-fields</code>, <code>/api/security-levels</code></td></tr>
+<tr><td>Agile</td><td class="wrap"><code>/api/boards</code>, <code>/api/backlog</code>, <code>/api/sprints</code>, <code>/api/timeline</code>, <code>/api/reports/agile/*</code>, <code>/api/reports/projects</code></td></tr>
+<tr><td>Search</td><td class="wrap"><code>/api/search</code>, <code>/api/search/fields</code>, <code>/api/filters</code>, <code>/api/dashboards</code></td></tr>
+<tr><td>Navi</td><td class="wrap"><code>/api/assistant</code> (streamed), <code>/api/assistant/actions</code>, <code>/documents</code>, <code>/skills</code>, <code>/models</code>, <code>/settings</code>, <code>/usage</code>, <code>/feedback</code>, <code>/threads</code>; <code>/api/ask</code>, <code>/api/ask/pql</code></td></tr>
+<tr><td>Automation and integrations</td><td class="wrap"><code>/api/automation/rules</code>, <code>/presets</code>, <code>/test</code>, <code>/manual</code>, <code>/targets</code>, <code>/api/integrations/github</code>, <code>/api/webhooks</code>, <code>/api/tokens</code></td></tr>
+<tr><td>Service desk</td><td class="wrap"><code>/api/service-desk/*</code> (config, types, holidays, portal links, queues, requests, my requests, reports), <code>/api/portal/*</code></td></tr>
+<tr><td>Collaboration</td><td class="wrap"><code>/api/notifications</code>, <code>/api/notification-schemes</code>, <code>/api/chat/*</code></td></tr>
+<tr><td>Administration</td><td class="wrap"><code>/api/users</code>, <code>/api/roles</code>, <code>/api/settings/mfa</code>, <code>/api/settings/signin</code>, <code>/api/settings/delivery</code>, <code>/api/share-links</code>, <code>/api/activity</code>, <code>/api/audit-log</code>, <code>/api/digests/run</code></td></tr>
+</table></div>
+
+<h2 id="ops">12. Development, release and operations</h2>
+<p>A push to <code>main</code> deploys the app, but migrations never run in CI. They are applied by hand, from a machine holding <code>.dev.vars</code>, before the code that needs them is pushed.</p>
+
+<h3>Local set-up</h3>
+<ul>
+  <li><strong>Prerequisites:</strong> Node 22 and <code>npm run install:all</code> at the root. Run <code>npx wrangler@4 login</code> once, because Navi's Workers AI binding runs on Cloudflare even locally.</li>
+  <li><strong><code>project-management-system-backend/.dev.vars</code></strong> is never committed. It holds:
+    <ul>
+      <li><code>MFA_KEY</code></li>
+      <li><code>PG_MAIN</code> (live)</li>
+      <li><code>PG_DEV</code> (the Neon dev branch)</li>
+      <li><code>QA_PASSWORD</code></li>
+    </ul>
+  </li>
+  <li><strong>Running it:</strong> <code>npm run dev</code> at the root runs both halves (Vite on 5173, the Worker on 8787) against the dev branch, applying new migrations to dev first. Live is never touched locally.</li>
+  <li><strong>Testing and building:</strong> <code>npm test</code> runs both test suites (the backend's on PGlite). <code>npm run build</code> builds the front end and type-checks the Worker.</li>
+  <li><strong>Sample data:</strong> <code>npm run demo:org -- dev</code> makes the Demo Co organisation. <code>scripts/demo-cockpit.mjs</code> and <code>scripts/demo-assistant.mjs</code> add sample data through a local Worker only.</li>
+</ul>
+
+<h3>Releasing a change</h3>
+<p>Run these from <code>project-management-system-backend/</code>:</p>
+<pre><code>npm run db:status                                          # which migrations live has applied
+npm run db:backup -- database/backups/backup-before-00NN.sql  # a full copy of live (retry if the connection drops)
+# dry run: restore that backup into PGlite and apply the new migrations to it
+npm run db:migrate                                         # apply new migrations to live
+npm run db:status                                          # confirm they are applied
+git push origin main                                       # then deploy the code that needs them</code></pre>
+<ul>
+  <li><strong>CI:</strong> GitHub Actions runs <code>npm ci</code> and <code>npm test</code> in both folders, then deploys <code>omni-tracker</code>, then the gateway as <code>pms</code> and as <code>pulse</code>. Each deploy retries once after 30 seconds if Cloudflare times out.</li>
+  <li><strong>Check afterwards:</strong> watch the run (<code>gh run watch</code>), then open the live address.</li>
+  <li><strong>Backups</strong> live in <code>database/backups/</code> and are ignored by git.</li>
+</ul>
+
+<h3>Recovery</h3>
+<ul>
+  <li><strong>From a backup file:</strong> migrate an empty database, then run the file with <code>node scripts/db.mjs exec</code>.</li>
+  <li><strong>From Neon:</strong> restore a branch or a point in time in the Neon console.</li>
+  <li><strong>Reverse migrations</strong> are in <code>database/migrations/down/</code> and are run by hand.</li>
+</ul>
+
+<h3>Limits to stay within</h3>
+<div class="table-wrap"><table>
+<tr><th>Limit</th><th>Value</th><th>How PMS stays under it</th></tr>
+<tr><td>Workers Free requests</td><td>100,000 a day</td><td class="wrap">Polling pauses in hidden tabs; chat polls fast only while open</td></tr>
+<tr><td>Workers AI (free)</td><td>10,000 neurons a day</td><td class="wrap">Organisation budgets and rate limits; a clear message when it runs out; evaluations kept small</td></tr>
+<tr><td>Cron triggers</td><td>5 per account</td><td class="wrap">One trigger every 5 minutes runs every job</td></tr>
+<tr><td>PBKDF2 iterations</td><td>100,000</td><td class="wrap">Used at the cap</td></tr>
+<tr><td>Database region</td><td>Neon, AWS Singapore</td><td class="wrap">The Worker is placed in <code>aws:ap-southeast-1</code>, next to it</td></tr>
+<tr><td>Hyperdrive caching</td><td>Off</td><td class="wrap">Every read must see the latest write (sessions, locks, saves)</td></tr>
+</table></div>
+
+<h2 id="decisions">13. Conventions and key decisions</h2>
+<p><code>docs/DECISIONS.md</code> is the record later work must follow. These rules shape most changes:</p>
+<ul>
+  <li><strong>Check permissions in the Worker, not the UI.</strong> Treat every hidden button as reachable.</li>
+  <li><strong>Every table says whose it is,</strong> with a row-level security policy. Never grant a table to <code>pulse_app</code> without one, and revoke platform-wide tables.</li>
+  <li><strong>Another tenant's record is a 404, never a 403.</strong> Never reveal whether a username, organisation or record exists.</li>
+  <li><strong>Read work items through <code>itemAccess</code>.</strong> Any new list, figure, digest, export or AI tool must apply it. Write "can't see" with <code>NOT COALESCE(rule, FALSE)</code>.</li>
+  <li><strong>Migrations go first:</strong> numbered, never edited after release. Order: dev, then tests, a live backup, a dry run, live, and only then push the code.</li>
+  <li><strong>Develop only against the Neon dev branch.</strong> The live database is touched only to release.</li>
+  <li><strong>Slow work goes after the response</strong> through <code>defer</code>, <code>alert</code> or <code>emit</code>, and must never fail the request.</li>
+  <li><strong>Audit changes, not reading.</strong> Chat content and Navi questions are never logged.</li>
+  <li><strong>Notify others, never the actor,</strong> and give repeating alerts a dedupe key.</li>
+  <li><strong>Share rules between browser and Worker</strong> through <code>src/data/</code> (roles, PQL, gates, health, grounding), so both agree.</li>
+  <li><strong>Navi acts as the person.</strong> It changes nothing without a confirmed proposal, cites its sources, and has every figure checked against the data.</li>
+  <li><strong>The platform is neutral;</strong> the product name lives only in <code>brand.js</code>. Status colours never follow a brand.</li>
+  <li><strong>Secrets are sealed with <code>MFA_KEY</code></strong> and never returned. Don't rename <code>omni-tracker</code>; the older internal names (<code>pulse_app</code>, <code>pulse_</code> tokens, <code>X-Pulse-Signature</code>, cookies) are kept on purpose.</li>
+  <li><strong>Stay on the free plans:</strong> no new cron triggers, no polling while hidden, Hyperdrive caching off, and no paid service without the owner's decision.</li>
+  <li><strong>Prefer existing permissions.</strong> A new one needs a default for every role, a label, and an entry in <code>UPGRADE-LOG.md</code>.</li>
+</ul>
+
+</main>
+</body>
+</html>

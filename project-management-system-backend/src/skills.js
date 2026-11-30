@@ -15,6 +15,7 @@ import { newToken } from "./auth";
 import { BUILT_IN_SKILLS, CONTEXT_LABELS, MAX_CUSTOM_SKILLS, SKILL_CONTEXTS, contextsAt, fillPrompt } from "../../project-management-system-frontend/src/data/skills";
 import { TOOLS, pageContext } from "./assistant";
 import { toSummary } from "./workitems";
+import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 
 const CUSTOM = "custom:";
 /** @param {{ id: string; name: string; context: string; prompt: string; tools: string }} r @returns {Skill} */
@@ -73,7 +74,7 @@ export async function skillsApi(c, path, method) {
   }
   const m = path.match(/^\/api\/assistant\/skills\/custom(?:\/([a-f0-9]{16}))?$/);
   if (!m) return null;
-  if (!c.orgAdmin) throw new HttpError(403, "Only your organisation's administrators can change Ask AI skills", "org_admin_only");
+  if (!c.orgAdmin) throw new HttpError(403, `Only your organisation's administrators can change ${BRAND.assistantName} skills`, "org_admin_only");
   if (!m[1] && method === "GET") {
     const rows = /** @type {any[]} */ ((await c.db.prepare("SELECT id, name, context, prompt, tools, enabled, updated_at FROM ai_skills ORDER BY context, name").all()).results);
     return json({

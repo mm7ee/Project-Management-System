@@ -55,7 +55,7 @@ function Settings() {
   const set = (p) => setS({ ...s, ...p });
   const save = async () => {
     if (data.settings.enabled && !s.enabled && !(await confirm({ title: `Switch ${BRAND.assistantName} off for everyone?`, body: "No one in the organisation can ask it anything until it's switched back on.", confirm: "Switch it off", danger: true }))) return;
-    if (!data.settings.allowExternal && s.allowExternal && !(await confirm({ title: "Allow models outside Cloudflare?", body: "Questions, and what Ask AI looks up to answer them, may then go to Anthropic, OpenAI or Google for the models your platform offers. Only what the person asking may see is ever sent.", confirm: "Allow them" }))) return;
+    if (!data.settings.allowExternal && s.allowExternal && !(await confirm({ title: "Allow models outside Cloudflare?", body: "Questions, and what " + BRAND.assistantName + " looks up to answer them, may then go to Anthropic, OpenAI or Google for the models your platform offers. Only what the person asking may see is ever sent.", confirm: "Allow them" }))) return;
     setSaving(true);
     try {
       const r = /** @type {{ settings: AiSettings }} */ (await api("/assistant/settings", "PUT", s));
@@ -80,7 +80,7 @@ function Settings() {
       }
     >
       {dialog}
-      <Help>These settings apply to every workspace in your organisation. Ask AI only ever sees what the person asking may see.</Help>
+      <Help>These settings apply to every workspace in your organisation. {BRAND.assistantName} only ever sees what the person asking may see.</Help>
       <div className="aiset-switches">
         <label className="aiset-switch">
           <input type="checkbox" checked={s.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
@@ -149,7 +149,7 @@ function Settings() {
       </div>
 
       <h4 className="aiset-h">Monthly budgets</h4>
-      <p className="muted aiset-note">Empty means no budget. At {Math.round(data.warnAt * 100)}% people see a warning and you&apos;re told; at 100% Ask AI stops until the next month (or until you raise it).</p>
+      <p className="muted aiset-note">Empty means no budget. At {Math.round(data.warnAt * 100)}% people see a warning and you&apos;re told; at 100% {BRAND.assistantName} stops until the next month (or until you raise it).</p>
       <div className="org-grid">
         {/** @type {[keyof AiSettings, string, string][]} */ ([
           ["orgTokens", "Organisation: tokens", "e.g. 5000000"],

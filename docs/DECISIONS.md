@@ -1569,3 +1569,13 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
 - **The evaluation is kept small on the free plan:** about 20 cases a model, run just after the reset on a quiet day,
   stopping as soon as the allowance runs low, so live isn't left without it. The full run (102 cases × 3 models) needs
   Workers Paid.
+
+## The assistant is called Navi (2026-11-30)
+
+- **Ask AI is now Navi** (the owner's choice), set in one place: `BRAND.assistantName` in `src/data/brand.js`. The
+  button, the panel, the settings pages, emails and the activity log all read it from there.
+- **No message writes the name itself any more:** the few that still said "Ask AI" (the usage-limit message, memory
+  refusals, the retention list, some errors) now read `BRAND.assistantName` too, so another rename is again one line.
+- **Internal names are kept:** the `/api/assistant` and `/api/ask` routes, the `ai_*` tables, the
+  `assistant_*` activity actions, the error codes and the code's own comments. Changing them would break saved
+  links, activity history and API clients for no visible gain.

@@ -13,6 +13,7 @@ import { itemAccess } from "./access";
 import { aiSwitchedOff, switchedOffError } from "./governance";
 import { KITS } from "../../project-management-system-frontend/src/data/documentKits";
 import { kitText, splitPassages } from "../../project-management-system-frontend/src/data/passages";
+import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 
 export const EMBED_MODEL = "@cf/baai/bge-m3";
 export const EMBED_DIMS = 1024;
@@ -67,7 +68,7 @@ async function readText(c, ai, doc) {
   if (/^image\//i.test(mime)) return { skip: "An image: there's no text to read" };
   const plain = PLAIN.test(mime) || PLAIN_NAME.test(doc.name);
   const convertible = CONVERTIBLE.test(mime) || CONVERTIBLE_NAME.test(doc.name);
-  if (!plain && !convertible) return { skip: "A file type Ask AI can't read" };
+  if (!plain && !convertible) return { skip: `A file type ${BRAND.assistantName} can't read` };
   if (Number(doc.size ?? 0) > MAX_FILE_BYTES) return { skip: "Larger than 10 MB" };
   const chunks = /** @type {{ data: ArrayBuffer | Uint8Array }[]} */ ((await c.db.prepare("SELECT data FROM document_chunks WHERE doc_id = ? ORDER BY seq").bind(doc.id).all()).results);
   const parts = chunks.map((x) => new Uint8Array(/** @type {ArrayBuffer} */ (x.data)));
@@ -283,7 +284,7 @@ export async function docIndexApi(c, path, method) {
   if (path === "/api/assistant/documents" && method === "GET") return json(await status());
   if (path === "/api/assistant/documents/index" && method === "POST") {
     const ai = /** @type {Env | undefined} */ (c.env)?.AI;
-    if (!ai) throw new HttpError(503, "Ask AI isn't switched on for this server", "assistant_off");
+    if (!ai) throw new HttpError(503, `${BRAND.assistantName} isn't switched on for this server`, "assistant_off");
     if (await aiSwitchedOff(c.db)) throw switchedOffError();
     // A few at a time, inside one request's time: the page asks again until none are waiting.
     const started = Date.now();

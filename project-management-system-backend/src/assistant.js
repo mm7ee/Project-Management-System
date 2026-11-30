@@ -359,7 +359,7 @@ export const TOOLS = [
   },
   {
     name: "list_documents",
-    description: "A project's documents (not work-item attachments): id, name, the lifecycle deliverable it is (brs, bss, pcn…) and its version, whether it's signed off, when it was added, whether it was written in PMS, and whether Ask AI has read it. Use the id with get_document, extract_from_document or check_traceability.",
+    description: "A project's documents (not work-item attachments): id, name, the lifecycle deliverable it is (brs, bss, pcn…) and its version, whether it's signed off, when it was added, whether it was written in PMS, and whether ${BRAND.assistantName} has read it. Use the id with get_document, extract_from_document or check_traceability.",
     schema: { type: "object", properties: { projectId: { type: "string", maxLength: 64 } }, required: ["projectId"] },
     label: () => "Listing the project's documents",
     available: (c) => !c.guest,

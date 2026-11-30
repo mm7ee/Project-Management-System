@@ -49,7 +49,7 @@
 </table>
 <p><b>Live site:</b> https://pms.utsa--wanza--ortfolio.workers.dev</p>
 <p>The old addresses (pulse.… and omni-tracker.utsa--wanza--ortfolio.workers.dev) redirect there, keeping view-only links and project pages. On pulse.…, calls to <code>/api/</code> are still passed on, so other systems using the old address keep working.</p>
-<p>When you run the system on your computer, it uses the Neon <code>dev</code> branch, never the live database. Nothing you do locally changes the live site or its users. One exception: Ask AI always uses Cloudflare's live AI service, even locally, and that usage counts towards the account.</p>
+<p>When you run the system on your computer, it uses the Neon <code>dev</code> branch, never the live database. Nothing you do locally changes the live site or its users. One exception: Navi always uses Cloudflare's live AI service, even locally, and that usage counts towards the account.</p>
 
 <h3>The Cloudflare Workers</h3>
 <table>
@@ -118,7 +118,7 @@ npm run dev:api</pre></li>
 <p><b>Passkeys</b> belong to the web address they were added on. A passkey added on the live site doesn't work locally, and the other way round.</p>
 
 <h2>6. What PMS does</h2>
-<p>PMS began as a project tracker (projects, feature requests, Concept Notes, reports, digests and Ask AI). The upgrade added Jira's core work management in six phases. UPGRADE-LOG.md and DECISIONS.md at the top of the repository describe each phase in full.</p>
+<p>PMS began as a project tracker (projects, feature requests, Concept Notes, reports, digests and Navi). The upgrade added Jira's core work management in six phases. UPGRADE-LOG.md and DECISIONS.md at the top of the repository describe each phase in full.</p>
 <table>
   <tr><th style="width:17%">Phase</th><th>What it added</th><th style="width:30%">Where to find it</th></tr>
   <tr><td>Postgres move</td><td>The database moved from Cloudflare D1 to Postgres on Neon, through Hyperdrive. Backups and migrations run from <code>scripts/db.mjs</code>.</td><td>Section 8 and 9 below</td></tr>
@@ -131,7 +131,7 @@ npm run dev:api</pre></li>
 </table>
 
 <h3>Who sees what</h3>
-<p>One rule decides who may see a work item, everywhere it appears: lists, item pages, boards, the timeline, reports, search, dashboards, subscriptions, digests, notifications, Ask AI, view-only links, the API, webhooks and automation (<code>frontend/worker/access.ts</code>).</p>
+<p>One rule decides who may see a work item, everywhere it appears: lists, item pages, boards, the timeline, reports, search, dashboards, subscriptions, digests, notifications, Navi, view-only links, the API, webhooks and automation (<code>frontend/worker/access.ts</code>).</p>
 <ul>
   <li><b>Developers</b> without "Log and assign feature requests" see only the items and feature requests assigned to them or that they reported, and only their own Concept Notes.</li>
   <li><b>Security levels:</b> an item with a level (such as "Confidential – Managers only" or "HR only") is seen only by administrators, its assignee and reporter, and the roles and people the level names.</li>
@@ -216,7 +216,7 @@ node scripts/db.mjs exec dev demo-data.sql</pre></td></tr>
 <h3>A. The code (in VS Code)</h3>
 <table>
   <tr><th style="width:38%">File</th><th>What is in it</th></tr>
-  <tr><td><code>src/index.ts</code></td><td>Sign-in, accounts, projects, feature requests, Concept Notes, settings, Ask AI's snapshot, the activity log, and the routing to everything below. Search for a path such as <code>/api/systems</code> to find the code behind it.</td></tr>
+  <tr><td><code>src/index.ts</code></td><td>Sign-in, accounts, projects, feature requests, Concept Notes, settings, Navi's snapshot, the activity log, and the routing to everything below. Search for a path such as <code>/api/systems</code> to find the code behind it.</td></tr>
   <tr><td><code>src/access.ts</code></td><td>The one visibility rule: own items for developers, and security levels.</td></tr>
   <tr><td><code>src/workitems.ts</code></td><td>Work items: create, edit, workflow moves, comments, links, attachments, time logs.</td></tr>
   <tr><td><code>src/workflows.ts</code>, <code>workflowData.ts</code>, <code>boards.ts</code></td><td>Statuses, workflows and boards.</td></tr>
@@ -226,7 +226,7 @@ node scripts/db.mjs exec dev demo-data.sql</pre></td></tr>
   <tr><td><code>src/integrations.ts</code></td><td>GitHub, API tokens (and their rate limit), outbound webhooks.</td></tr>
   <tr><td><code>src/schemes.ts</code>, <code>admin.ts</code>, <code>customfields.ts</code></td><td>Notification schemes, opt-outs, security levels and custom fields.</td></tr>
   <tr><td><code>src/servicedesk.ts</code></td><td>The service desk: queues, the portal, SLA clocks and alerts, reports.</td></tr>
-  <tr><td><code>src/notify.ts</code>, <code>digest.ts</code>, <code>ask.ts</code></td><td>The bell, email and Teams; the daily digests and Monday Briefing; Ask AI.</td></tr>
+  <tr><td><code>src/notify.ts</code>, <code>digest.ts</code>, <code>ask.ts</code></td><td>The bell, email and Teams; the daily digests and Monday Briefing; Navi.</td></tr>
   <tr><td><code>src/auth.ts</code>, <code>webauthn.ts</code></td><td>Password hashing, tokens, sealed secrets, authenticator codes; passkeys.</td></tr>
   <tr><td><code>src/retention.ts</code>, <code>schedule.ts</code>, <code>pg.ts</code></td><td>The retention clean-up; the hourly timetable; the Postgres adapter.</td></tr>
   <tr><td><code>database/migrations/*.sql</code></td><td>The tables and columns, in the order they were added (0001 to 0007).</td></tr>
@@ -295,7 +295,7 @@ git push</pre></li>
   <tr><td>Commits don't appear on a work item</td><td>Check Integrations &gt; GitHub &gt; Recent events: the secret must match GitHub's, and the key (INFRA-12) must be in the commit message, branch name or pull request title.</td></tr>
   <tr><td>A webhook isn't arriving</td><td>Open the webhook's Deliveries in Integrations: each shows the response or error, the next try, and a Retry button. Items with a security level are never sent.</td></tr>
   <tr><td>An API client gets 401, 403 or 429</td><td>401: the token expired or was revoked. 403: a read token tried to change something, or the path isn't open to tokens. 429: over 120 requests a minute; wait a minute.</td></tr>
-  <tr><td>Ask AI says it isn't switched on, or doesn't respond</td><td>Check the Workers AI line in <code>project-management-system-backend/wrangler.jsonc</code>, then the Logs for the omni-tracker Worker. Usage limits apply per person (or per view-only link).</td></tr>
+  <tr><td>Navi says it isn't switched on, or doesn't respond</td><td>Check the Workers AI line in <code>project-management-system-backend/wrangler.jsonc</code>, then the Logs for the omni-tracker Worker. Usage limits apply per person (or per view-only link).</td></tr>
 </table>
 
 </body>

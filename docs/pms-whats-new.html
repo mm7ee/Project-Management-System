@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's New in PMS</title>
+<!-- The source of "PMS - What's New, since Phase 5.pdf". Screenshots are in img/whats-new/, taken from the local
+     system on the Neon dev branch (demo data). Print with:
+     chrome --headless=new --no-pdf-header-footer --print-to-pdf="PMS - What's New, since Phase 5.pdf" docs/pms-whats-new.html -->
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.5 "Segoe UI", Arial, sans-serif; color: #1c2b45; margin: 0; background: #fff; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26pt; color: #2c3280; margin: 0 0 6px; }
+  h2 { font-size: 16pt; color: #2c3280; margin: 26px 0 6px; padding-top: 6px; border-top: 3px solid #e8eaf5; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #1a6fc4; margin: 14px 0 4px; break-after: avoid; }
+  p { margin: 0 0 8px; }
+  .lead { color: #4a5a75; font-size: 11pt; }
+  .tag { display: inline-block; background: #2c3280; color: #fff; font-size: 9pt; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-right: 6px; vertical-align: middle; }
+  code { font: 9pt Consolas, "Courier New", monospace; background: #eef1f6; padding: 1px 4px; border-radius: 3px; }
+  ul, ol { margin: 0 0 8px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  figure { margin: 10px 0 14px; break-inside: avoid; }
+  figure img { width: 100%; max-width: 100%; border: 1px solid #d5dbe6; border-radius: 6px; display: block; }
+  figure.half img { width: 62%; }
+  @media print { figure img { width: 80%; margin: 0 auto; } figure.half img { width: 55%; } figcaption { width: 80%; margin: 4px auto 0; } }
+  figcaption { font-size: 9pt; color: #4a5a75; margin-top: 4px; }
+  figcaption b { color: #1c2b45; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.5pt; }
+  th { background: #2c3280; color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
+  td { padding: 6px 8px; border-bottom: 1px solid #d5dbe6; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .how { border: 1px solid #a9c8e8; background: #eef5fc; border-radius: 6px; padding: 8px 12px; margin: 8px 0 12px; break-inside: avoid; }
+  .how b:first-child { color: #2c3280; }
+  .note { border: 1px solid #e8c77a; background: #fdf7e6; border-radius: 6px; padding: 8px 12px; margin: 8px 0 12px; break-inside: avoid; }
+  .small { font-size: 9pt; color: #4a5a75; }
+  @media print { main { padding: 0; max-width: none; } h2 { break-before: page; } h2.first { break-before: auto; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>What's new in PMS</h1>
+<p class="lead">Since Phase 5 (18 November 2026), Pulse has become <b>PMS, the Project Management System</b>: one system that several organisations can use, each in its own branded, private space. It now follows a project through a full lifecycle, writes its documents, shows everything about it on one page, and has an AI assistant. This guide explains each new phase simply: what it is, how it works, and where to find it.</p>
+<p class="small">The screenshots were taken on 29 November 2026 from a test copy of PMS with demo data (names ending in "(demo)", made-up projects such as "WhatsApp Customer Channel"). What you see depends on your role: menus and pages only show what your role may use.</p>
+
+<table>
+  <tr><th style="width:30%">Phase</th><th>In one line</th></tr>
+  <tr><td>1. Chat, password reset, insights, reports</td><td>Richer chat, resetting your own password by email, and reports for managers.</td></tr>
+  <tr><td>2. Organisations and workspaces</td><td>Several organisations on one system, each with its own workspaces, kept apart by the database.</td></tr>
+  <tr><td>3. Administration</td><td>An admin console, workflows drawn on a diagram, item types, automation rules, SLAs and approvals.</td></tr>
+  <tr><td>4. PMS and branding</td><td>A new name and a neutral platform; each organisation shows its own logo and colours.</td></tr>
+  <tr><td>5. Project lifecycles</td><td>Every project moves through stages with checks, sign-offs and registers.</td></tr>
+  <tr><td>6. Project documents</td><td>BRS, BSS, UAT script, change request and release notes, written and signed in PMS.</td></tr>
+  <tr><td>7. The project page</td><td>One page per project: health, what needs attention, forecasts, charts and tabs.</td></tr>
+  <tr><td>8. Navi</td><td>An assistant that looks things up, reads documents, and proposes changes you confirm.</td></tr>
+</table>
+
+<!-- ======================================================= -->
+<h2 class="first"><span class="tag">Phase 1</span>Chat, password reset, insights and reports</h2>
+<h3>Chat</h3>
+<p>Chat has direct messages, group chats, and a channel for each project. You can now share files and pictures, add emoji, GIFs and stickers, react to a message, reply to one, pin important ones and search a conversation.</p>
+<figure>
+  <img src="img/whats-new/chat.jpg" alt="Chat">
+  <figcaption><b>Chat.</b> A project's channel. The buttons under the message box attach a file, add emoji, find a GIF or send a sticker; the search and pin buttons are at the top.</figcaption>
+</figure>
+<h3>Forgot your password?</h3>
+<p>On the sign-in page, <b>Forgot your password?</b> asks for your username or email address. PMS emails you a link that works once, for 30 minutes. The reply looks the same whether or not the account exists, so nobody can use it to find out who has an account. Saving the new password signs you out everywhere and tells you by email.</p>
+<h3>Reports for managers</h3>
+<p><b>Reports</b> is now one place with tabs: <b>Overview</b> (an interactive dashboard: click a chart and the rest of the page filters to it), <b>Projects</b> (health of every project, with Excel and PDF exports), <b>Feature requests</b> (insights: is the backlog growing, what is late, which clients wait longest), <b>Delivery</b> (agile charts) and <b>Service desk</b>.</p>
+<figure>
+  <img src="img/whats-new/reports.jpg" alt="Reports → Overview">
+  <figcaption><b>Reports → Overview.</b> Every chart filters the others: click a slice, bar or tile, and the whole page narrows to it. Print / PDF gives an A4 copy under the letterhead.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/features-insights.jpg" alt="Feature requests → Insights">
+  <figcaption><b>Feature requests → Insights.</b> "The reading" says in plain sentences what changed, then five figures compared with the period before, and the weekly flow of requests in and out.</figcaption>
+</figure>
+<div class="how"><b>How it works:</b> the figures are worked out from the same data as the rest of PMS, and only from what you may see. When you ask a project for an update, you can now choose to send it through PMS chat, email or Teams.</div>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 2</span>Organisations and workspaces</h2>
+<p>PMS can now serve several <b>organisations</b> (companies) at once, and each organisation can have several <b>workspaces</b> (for example Projects, Development, Marketing, HR). Each workspace has its own projects, work, boards, chat and settings.</p>
+<ul>
+  <li><b>Signing in:</b> type your organisation's code, then your username and password, then your second step. You then choose among your own workspaces.</li>
+  <li><b>Switching workspace:</b> the card at the top of the sidebar lists your workspaces and your role in each.</li>
+  <li><b>Your role is per workspace:</b> you can be an Administrator in one and a Developer in another.</li>
+</ul>
+<figure>
+  <img src="img/whats-new/landing.jpg" alt="The platform's front page">
+  <figcaption><b>The platform's front page.</b> Neutral: only the PMS name and a box for your organisation's code. Nothing shows which organisations use PMS.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/signin-org.jpg" alt="Your organisation's sign-in page">
+  <figcaption><b>Your organisation's sign-in page.</b> After the code, the sign-in page carries the organisation's name and colour, with "Forgot your password?" under the button.</figcaption>
+</figure>
+<figure class="half">
+  <img src="img/whats-new/workspace-switcher.jpg" alt="Switching workspace">
+  <figcaption><b>Switching workspace.</b> The card at the top of the sidebar lists your workspaces and your role in each.</figcaption>
+</figure>
+<div class="how"><b>How it works:</b> the database itself keeps organisations and workspaces apart. Every record carries the organisation and workspace it belongs to, and the database only shows a request the records of the workspace it is working in. Even if a screen or report had a mistake, it couldn't show another organisation's data. Something that belongs to someone else simply looks as if it doesn't exist.</div>
+<h3>Who looks after what</h3>
+<ul>
+  <li><b>Platform Administrators</b> create organisations and give each its first administrator. They can't see inside an organisation.</li>
+  <li><b>Organisation Administrators</b> manage their organisation in Settings → Organisation: its profile, workspaces, members and roles, sign-in rules and email.</li>
+  <li><b>Workspace Administrators</b> manage one workspace: its workflows, fields, automations and users.</li>
+</ul>
+<figure>
+  <img src="img/whats-new/org-workspaces.jpg" alt="Settings → Organisation → Workspaces">
+  <figcaption><b>Settings → Organisation → Workspaces.</b> Organisation Administrators add, edit and archive workspaces, and choose who may see each.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/org-people.jpg" alt="Settings → Organisation → Members & roles">
+  <figcaption><b>Settings → Organisation → Members & roles.</b> Each person has a role in each workspace. Invite people by email or from a CSV file, and deactivate or remove them.</figcaption>
+</figure>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 3</span>Administration</h2>
+<p>Settings is now an admin console in three groups: <b>Organisation</b>, <b>This workspace</b>, and the remaining <b>Settings</b>.</p>
+<h3>A read-only Viewer role, and the audit log</h3>
+<p>The new <b>Viewer (read-only)</b> role can look at a workspace but change nothing except their own account. Every administration change (people, roles, workspaces, settings) goes into the <b>Audit log</b> with who did it, when, and the value before and after. The log can't be edited or deleted.</p>
+
+<h3>Workflows on a diagram</h3>
+<p>Each workspace has its own workflows. You draw the moves between statuses on a diagram, and give each move rules: who may make it, what must be done first (a comment, a field, an <b>approval</b>), and what happens after. Changes are saved as a <b>draft</b> and only take effect when you <b>publish</b>. Every published version is kept, so you can go back.</p>
+<figure>
+  <img src="img/whats-new/workflow-diagram.jpg" alt="Settings → This workspace → Workflows">
+  <figcaption><b>Settings → This workspace → Workflows.</b> Drag from one status to another to add a move; the table below gives each move its rules. Save draft, then Publish.</figcaption>
+</figure>
+<h3>Item types</h3>
+<p>A workspace can have its own kinds of work, such as Campaign or Leave Request, alongside Epic, Story, Task, Bug and Sub-task. Each one behaves like one of those five, so boards, sprints and reports keep working.</p>
+<figure>
+  <img src="img/whats-new/item-types.jpg" alt="Item types">
+  <figcaption><b>Item types.</b> The workspace's own kinds of work, each behaving like one of the five built-in kinds.</figcaption>
+</figure>
+<h3>Automation rules</h3>
+<p>Rules do routine work: <b>When</b> something happens (an item is created, moved or assigned, a due date is near, a time of day, a webhook, a button), <b>If</b> it matches your conditions, <b>Then</b> act (move, assign, comment, email, call a webhook, create work, even in another workspace). Test a rule on an item first: nothing changes, and it shows what it would do.</p>
+<figure>
+  <img src="img/whats-new/automations.jpg" alt="Automation rules">
+  <figcaption><b>Automation rules.</b> Each rule reads as a sentence (When … if … then …), with Test, Run now and its Run log.</figcaption>
+</figure>
+<h3>SLAs and approvals</h3>
+<p>An <b>SLA</b> sets how fast work items must get a first response and be resolved, counted in the organisation's working hours. PMS warns before the deadline and records a breach. An <b>approval</b> on a workflow move makes the item wait until the named people, a role, or enough of a group approve it.</p>
+<figure>
+  <img src="img/whats-new/slas.jpg" alt="SLAs">
+  <figcaption><b>SLAs.</b> How fast work items must get a first response and be resolved, for some item types and priorities or all.</figcaption>
+</figure>
+<div class="how"><b>How it works:</b> rules act through the same steps a person would, so workflow rules and permissions still apply. A rule that fails before changing anything is tried again a few times. Every run is logged with each condition's result.</div>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 4</span>PMS and branding</h2>
+<p>Pulse is now <b>PMS</b> (Project Management System), and <b>Ask Pulse</b> is <b>Navi</b>. The platform itself stays neutral; each organisation brands its own space.</p>
+<ul>
+  <li><b>The landing page</b> shows only the PMS name and asks for your organisation's code, so it never shows which organisations use PMS.</li>
+  <li><b>Your organisation's look:</b> after you enter its code, the sign-in page, the app, emails, exports and the customer portal carry your organisation's logo and colours.</li>
+  <li><b>Safe colours:</b> if a chosen colour would be hard to read, PMS uses the nearest shade that is easy to read. Green, amber and red always keep their meaning.</li>
+  <li><b>Themes from your logo:</b> PMS can suggest a whole colour theme from the uploaded logo. An administrator previews it, then publishes it.</li>
+</ul>
+<figure>
+  <img src="img/whats-new/branding.jpg" alt="Settings → Organisation → Branding">
+  <figcaption><b>Settings → Organisation → Branding.</b> The display name, colours and logos. When a colour is too faint, PMS says which readable shade it will use instead.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/branding-2.jpg" alt="Themes from the logo">
+  <figcaption><b>Themes from the logo.</b> A preview of the sign-in page and the app in the theme suggested from the logo, before an administrator publishes it.</figcaption>
+</figure>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 5</span>Project lifecycles</h2>
+<p>Every project now follows its organisation's <b>lifecycle</b>: a set of stages grouped in phases. Omnicontact's has 16 stages in six phases, from PCN Draft to Closure. Each stage has a target time, the people responsible, a checklist, deliverables, and the sign-offs it needs.</p>
+<ul>
+  <li><b>Gates:</b> a project can only move on when the stage's checks are met. PMS lists exactly what is missing.</li>
+  <li><b>Sign-offs:</b> named people or roles approve, each with an alternate. Whoever uploaded a document can't sign it off themselves.</li>
+  <li><b>Locked documents:</b> once signed, a stage's document is locked and can't be changed or deleted.</li>
+  <li><b>Registers:</b> risks, security findings, test cases and results, and environments, kept with the project.</li>
+  <li><b>Reminders:</b> PMS warns when a stage nears its target, escalates when it is overdue, and reminds people who still have to sign.</li>
+</ul>
+<figure>
+  <img src="img/whats-new/project-lifecycle.jpg" alt="A project's Lifecycle tab">
+  <figcaption><b>A project's Lifecycle tab.</b> The stages by phase, then the current stage: its exit criteria, its sign-offs and who still has to sign, and what is missing before it can move on.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/pipeline.jpg" alt="Pipeline">
+  <figcaption><b>Pipeline.</b> Every project by lifecycle stage, with its lead and how long it has been in the stage. Filter by phase or lead.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/lifecycle-settings.jpg" alt="Settings → Organisation → Project Lifecycle">
+  <figcaption><b>Settings → Organisation → Project Lifecycle.</b> Lifecycle templates and their versions. Edit a draft, then publish it as a new version; projects stay on the version they started with.</figcaption>
+</figure>
+<div class="how"><b>How it works:</b> the checks are worked out by the server, not your browser, and the screen shows the server's list. Every move, sign-off and decision is recorded and can't be changed afterwards. The project's status and progress now follow its stage.</div>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 6</span>Project documents</h2>
+<p>The <b>Documents</b> tab of every project lists the organisation's document templates in lifecycle order: Concept Note, BRS, BSS, UAT script, Change Request, Release Notes and Changelog. Each has one button to write, continue, print or open it.</p>
+<ul>
+  <li><b>Written in PMS:</b> the BRS, BSS and Release Notes are filled in from the project and its Concept Note, saved as you type, and printed under your organisation's letterhead.</li>
+  <li><b>Submitting a version</b> makes it that stage's deliverable, so the sign-off and locking above apply.</li>
+  <li><b>Built from the data:</b> the UAT script comes from the test cases and results, and the Release Notes from the finished work items and fixed bugs.</li>
+  <li><b>Previews:</b> PDFs and pictures open inside the page.</li>
+</ul>
+<figure>
+  <img src="img/whats-new/project-docs.jpg" alt="A project's Documents tab">
+  <figcaption><b>A project's Documents tab.</b> The templates in lifecycle order, each with its state and one button: write it, continue the draft, or print it.</figcaption>
+</figure>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 7</span>The project page</h2>
+<p>Opening a project now shows everything about it on one page, in tabs: Overview, Lifecycle, Work, Timeline, Risks &amp; Security, Testing, Documents, Team, Activity and Chat.</p>
+<h3>Overview</h3>
+<ul>
+  <li><b>The header</b> shows the stage, health (on track, at risk or off track, with the reasons) and the lead and dates.</li>
+  <li><b>KPI tiles</b> show progress, open, overdue and done work. Click one to see the list behind it.</li>
+  <li><b>What needs attention</b> lists blockers, sign-offs waiting, a stage over its target and overdue work, each with one button to deal with it.</li>
+  <li><b>A short summary</b> is written by AI from the project's figures. If it quotes a number that isn't in the figures, PMS uses a plain summary instead.</li>
+  <li><b>Forecast:</b> the likely finish date, from how fast work has been finished lately and the stages still to go.</li>
+</ul>
+<figure>
+  <img src="img/whats-new/project-overview.jpg" alt="A project's Overview">
+  <figcaption><b>A project's Overview.</b> The stage tracker, KPI tiles (click one for its list), what needs attention with one button each, the summary, and the next 14 days.</figcaption>
+</figure>
+<h3>Charts</h3>
+<p>Five charts: burn-up with the forecast, created vs resolved, work by status over time, time in each stage against its target, and this week's workload against capacity. Each has a one-line explanation, exact values on hover, and a table view. Click a bar or a week to see its work items.</p>
+<figure>
+  <img src="img/whats-new/project-charts.jpg" alt="The charts">
+  <figcaption><b>The charts.</b> Burn-up with the forecast (50% and 85% likely finish dates), and time in each stage against its target. Each chart has a one-line reading and a data table.</figcaption>
+</figure>
+<h3>The other tabs</h3>
+<p><b>Risks &amp; Security</b> shows a heat map of risks and the security findings. <b>Testing</b> shows each test suite's pass rate and what is failing. <b>Team</b> shows each person's hours and open work. <b>Activity</b> is the project's history. <b>Chat</b> is the project's channel. The <b>Work</b> tab has list, board and backlog views, saved views, bulk edit, and quick edits with Undo.</p>
+<figure>
+  <img src="img/whats-new/project-risks.jpg" alt="Risks & Security">
+  <figcaption><b>Risks & Security.</b> The heat map of open risks by likelihood and impact (click a square to filter the register), and security findings by severity.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/project-testing.jpg" alt="Testing">
+  <figcaption><b>Testing.</b> Each test suite's pass rate, what is failing now and the bug it raised, and every test case.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/project-team.jpg" alt="Team">
+  <figcaption><b>Team.</b> Each person's role, hours logged on the project, and their open and finished work here.</figcaption>
+</figure>
+<h3>The one-pager</h3>
+<p><b>One-pager</b> in the header prints the whole project on one A4 page, for a meeting or an email.</p>
+<figure>
+  <img src="img/whats-new/onepager.jpg" alt="The one-pager">
+  <figcaption><b>The one-pager.</b> A preview of the one-page summary; Print / Save as PDF prints just that page.</figcaption>
+</figure>
+<div class="how"><b>How it works:</b> the Overview comes from one request to the server, and uses the same figures as Reports → Projects, so the two always agree. Every figure counts only the work items you may see. Keyboard shortcuts: <code>g</code> then a letter moves between tabs (for example <code>g w</code> for Work), <code>/</code> searches the project, and <code>?</code> lists the shortcuts.</div>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 8</span>Navi</h2>
+<p class="small">The assistant was called Ask AI until 30 November 2026, so the screenshots below still show that name on its button and panel.</p>
+<p><b>Navi</b> (top right) answers questions about your projects in plain English, such as "Which projects are stuck in sign-off?" or "What is the pass rate of this project's tests?". It now works as an assistant.</p>
+<ul>
+  <li><b>It looks things up:</b> instead of guessing, it uses the same lookups as PMS (projects, work items, reports, lifecycle, risks, tests, documents), as you, so it only sees what you may see.</li>
+  <li><b>It shows its sources:</b> each answer says where its facts came from. Any number it can't find in the data is flagged for you to check.</li>
+  <li><b>It reads documents:</b> it searches uploaded documents by meaning, can pull requirements or risks out into a table, and checks whether a BSS covers every BRS requirement.</li>
+  <li><b>Skills:</b> ready-made tasks (for example "turn this document's requirements into work items"), plus your workspace's own.</li>
+  <li><b>It can propose changes, never make them alone:</b> creating work items, logging time, adding risks, moving a stage, and so on appear as a card. Nothing happens until you press <b>Confirm</b>, and then PMS checks your permissions exactly as if you had made the change yourself.</li>
+  <li><b>Choose the model, or Auto:</b> Auto picks a fast, balanced, reasoning or long-document model from the question. If one model fails, the next takes over.</li>
+  <li><b>Conversations are kept</b> for 180 days, and can be shared with colleagues who can see everything the answers mention.</li>
+  <li><b>Memory (optional):</b> turn it on in Settings → Navi memory and it remembers your preferences. You can edit or delete notes, and turning it off forgets everything.</li>
+</ul>
+<figure>
+  <img src="img/whats-new/ask-panel.jpg" alt="Navi on a project">
+  <figcaption><b>Navi on a project.</b> The panel knows which project is open and suggests questions about it. Choose a model, or leave it on Auto.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/ask-answer.jpg" alt="An answer with its source">
+  <figcaption><b>An answer with its source.</b> The answer cites where it came from (1: the risk register), says its figures were checked against the data, and offers Compare, Copy, Add as a comment, Print and Turn into a search.</figcaption>
+</figure>
+<h3>Your organisation's control</h3>
+<p>In Settings → Organisation → Navi, Organisation Administrators turn Navi on or off, choose which models each role may use, set monthly budgets for the organisation and per person, and see usage. Questions are never stored in the usage records, only who asked, which model, and the cost.</p>
+<figure>
+  <img src="img/whats-new/ai-settings.jpg" alt="Settings → Organisation → Navi">
+  <figcaption><b>Settings → Organisation → Navi.</b> The on/off switch, whether data may leave Cloudflare, and which models each role may use.</figcaption>
+</figure>
+<figure>
+  <img src="img/whats-new/ai-documents.jpg" alt="Settings → Navi documents">
+  <figcaption><b>Settings → Navi documents.</b> How many of the workspace's documents Navi can search, and any it couldn't read, with the reason.</figcaption>
+</figure>
+<div class="note"><b>The daily limit:</b> PMS uses Cloudflare's free AI allowance, which is shared by everyone and resets every night at 02:00 Harare time. When it runs out, Navi says so plainly and tells you when it will be back, instead of failing.</div>
+
+<!-- ======================================================= -->
+<h2>Who can do what</h2>
+<table>
+  <tr><th style="width:38%">New ability</th><th>Who</th></tr>
+  <tr><td>Create organisations</td><td>Platform Administrators only</td></tr>
+  <tr><td>Workspaces, members, roles, branding, lifecycle templates, Navi settings</td><td>Organisation Administrators</td></tr>
+  <tr><td>Workflows, item types, SLAs</td><td>Administrators and Team Leaders (Edit workflows)</td></tr>
+  <tr><td>Automation rules</td><td>Administrators and Team Leaders (Manage automation rules)</td></tr>
+  <tr><td>Move a project to its next stage</td><td>Its lead, Managers, Administrators, or the stage's owner, when the gate is met</td></tr>
+  <tr><td>Sign off a stage</td><td>The named signatories (or their alternates)</td></tr>
+  <tr><td>Write project documents</td><td>The project's lead and developers, and people who may update or manage any project</td></tr>
+  <tr><td>Navi</td><td>Every role the organisation allows; changes only with the person's own permission and confirmation</td></tr>
+  <tr><td>Look but not change</td><td>Viewer (read-only)</td></tr>
+</table>
+
+<h2 class="first">Where to read more</h2>
+<ul>
+  <li><b>PMS - System Documentation.pdf:</b> how the system is built, secured and run.</li>
+  <li><b>admin-guide-organisations.md:</b> step-by-step for administrators.</li>
+  <li><b>project-documents.md</b> and <b>omnicontact-project-lifecycle.md:</b> the documents and the 16 stages.</li>
+  <li><b>DECISIONS.md</b> and <b>UPGRADE-LOG.md:</b> every decision and change, with dates.</li>
+</ul>
+
+</main>
+</body>
+</html>

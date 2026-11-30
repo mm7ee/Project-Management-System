@@ -15,7 +15,7 @@ export const BRAND = Object.freeze({
   /** Where people can ask for help with the platform itself. Empty until one is set: then it isn't shown. */
   supportEmail: "",
   /** The AI assistant's name. Neutral, so it reads well under any organisation's brand. */
-  assistantName: "Ask AI",
+  assistantName: "Navi",
   /** The quiet credit on organisation-branded pages, emails and exports. */
   poweredBy: "Powered by Project Management System",
 });

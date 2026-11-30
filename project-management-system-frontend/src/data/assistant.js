@@ -2,6 +2,7 @@
 // The model plans and calls tools; each tool runs as the person asking. Here: reading the model's tool calls whatever
 // shape its reply takes, checking tool arguments against their schemas, fencing data so it can't act as instructions,
 // checking that every number in an answer came from what the tools returned, and keeping only citations that exist.
+import { BRAND } from "./brand";
 
 /**
  * Whether an error is Workers AI's usage limit (4006: the daily free allocation used up). Every model shares it, so
@@ -10,7 +11,7 @@
  */
 export const isQuotaError = (e) => /\b4006\b|daily free allocation|neurons/i.test(e instanceof Error ? e.message : String(e ?? ""));
 /** What people are told when the usage limit is reached. */
-export const QUOTA_MESSAGE = "Ask AI has reached today's usage limit on this server, so it can't answer until the limit resets at 00:00 UTC (02:00 in Harare). To lift it, the platform's Cloudflare account needs the Workers Paid plan.";
+export const QUOTA_MESSAGE = `${BRAND.assistantName} has reached today's usage limit on this server, so it can't answer until the limit resets at 00:00 UTC (02:00 in Harare). To lift it, the platform's Cloudflare account needs the Workers Paid plan.`;
 
 /** Tool calls one request may make. */
 export const MAX_TOOL_CALLS = 8;

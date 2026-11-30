@@ -17,6 +17,7 @@ import { HttpError, body, json } from "./http";
 import { newToken } from "./auth";
 import { itemAccess, viewersOf } from "./access";
 import { MAX_MEMORIES, memoryProblem } from "../../project-management-system-frontend/src/data/memory";
+import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 
 const KEY = /\b[A-Z][A-Z0-9]{1,9}-\d{1,7}\b/g;
 /** Work item keys in a text (what a thread's answers drew on). @param {string} text */
@@ -185,10 +186,10 @@ async function memoryApi(c, path, method) {
     return text;
   };
   if (!m[1] && method === "POST") {
-    if (!(await memoryOn(c))) throw new HttpError(409, "Turn memory on first, in Settings → Ask AI memory", "memory_off");
+    if (!(await memoryOn(c))) throw new HttpError(409, `Turn memory on first, in Settings → ${BRAND.assistantName} memory`, "memory_off");
     const text = check(/** @type {{ text?: unknown }} */ (await body(c.req)).text);
     const n = /** @type {{ n: number } | null} */ (await c.db.prepare("SELECT COUNT(*) AS n FROM ai_memories WHERE user_id = ?").bind(c.me.id).first());
-    if (Number(n?.n ?? 0) >= MAX_MEMORIES) throw new HttpError(409, `Ask AI remembers up to ${MAX_MEMORIES} things: delete one first`);
+    if (Number(n?.n ?? 0) >= MAX_MEMORIES) throw new HttpError(409, `${BRAND.assistantName} remembers up to ${MAX_MEMORIES} things: delete one first`);
     const id = newToken().slice(0, 16);
     await c.db.prepare("INSERT INTO ai_memories (id, user_id, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").bind(id, c.me.id, text, c.now, c.now).run();
     return json({ id, text }, 201);

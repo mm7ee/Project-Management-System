@@ -3,6 +3,7 @@
 // a short note in their own words, shown to the assistant as their preferences. It never holds credentials or other
 // people's contact details: memoryProblem refuses them.
 import { stripSecrets } from "./assistant.js";
+import { BRAND } from "./brand";
 
 export const MAX_MEMORIES = 30;
 export const MEMORY_CHARS = 300;
@@ -16,9 +17,9 @@ export function memoryProblem(text) {
   const t = text.trim();
   if (!t) return "Write what to remember";
   if (t.length > MEMORY_CHARS) return `Keep it under ${MEMORY_CHARS} characters`;
-  if (stripSecrets(t) !== t || /\b(password|passcode|pin|otp|secret|api key|token)\b\s*(is|:|=)/i.test(t)) return "That looks like a password or a key: Ask AI never remembers those";
-  if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(t)) return "Leave out email addresses: Ask AI doesn't remember people's contact details";
-  if (/(\+?\d[\d\s().-]{8,}\d)/.test(t)) return "Leave out phone and other long numbers: Ask AI doesn't remember those";
+  if (stripSecrets(t) !== t || /\b(password|passcode|pin|otp|secret|api key|token)\b\s*(is|:|=)/i.test(t)) return `That looks like a password or a key: ${BRAND.assistantName} never remembers those`;
+  if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(t)) return `Leave out email addresses: ${BRAND.assistantName} doesn't remember people's contact details`;
+  if (/(\+?\d[\d\s().-]{8,}\d)/.test(t)) return `Leave out phone and other long numbers: ${BRAND.assistantName} doesn't remember those`;
   return null;
 }
 

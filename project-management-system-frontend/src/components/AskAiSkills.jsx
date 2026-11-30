@@ -145,7 +145,7 @@ function Skills() {
                         if (
                           await confirm({
                             title: `Delete the skill ${s.name}?`,
-                            body: "It goes from the Ask AI panel for everyone in this workspace.",
+                            body: `It goes from the ${BRAND.assistantName} panel for everyone in this workspace.`,
                             confirm: "Delete",
                             danger: true,
                           })
