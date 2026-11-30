@@ -27,7 +27,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { ApiError, api } from "../data/api";
-import { ROLES, ROLE_LABEL } from "../data/roles";
+import { ROLES, ROLE_LABEL, membershipsProblem } from "../data/roles";
 import { AUDIT_ACTIONS, WEEKDAYS, WORKSPACE_ICONS } from "../data/orgAdmin";
 import { formatDate } from "../time";
 import Panel from "./Panel";
@@ -457,6 +457,8 @@ function People({ org, active, me, act }) {
     const rest = p.workspaces.filter((m) => m.workspaceId !== w);
     const next = role ? [...rest, { workspaceId: w, role }] : rest;
     if (!next.length) return toast(`${p.name} must stay in at least one workspace. To take them out of the organisation, use Remove.`, false);
+    const problem = membershipsProblem(next.map((m) => m.role));
+    if (problem) return toast(`${p.name}: ${problem}`, false);
     act(() => api(`/org/people/${p.id}/workspaces`, "PUT", { workspaces: next }), role ? `${p.name}'s role is saved.` : `${p.name} is no longer in that workspace.`);
   };
   const status = /** @param {Person} p */ (p) =>
@@ -637,6 +639,8 @@ function NewPerson({ active, invite = false, onCancel, onMade }) {
         const workspaces = Object.entries(roles)
           .filter(([, r]) => r)
           .map(([workspaceId, role]) => ({ workspaceId, role }));
+        const problem = membershipsProblem(workspaces.map((w) => /** @type {Role} */ (w.role)));
+        if (problem) return setError(problem);
         try {
           if (invite) {
             const r = /** @type {{ username: string; link?: string }} */ (await api("/org/invites", "POST", { ...form, username: form.username || undefined, workspaces }));
@@ -670,6 +674,10 @@ function NewPerson({ active, invite = false, onCancel, onMade }) {
       </div>
       <fieldset className="org-fieldset">
         <legend>Workspaces and roles</legend>
+        <p className="muted org-sub">
+          A developer works in one workspace only. Administrators, Managers and Projects Assistants can also see every other workspace,
+          read-only.
+        </p>
         {active.map((w) => (
           <label key={w.id} className="org-role">
             <span>{w.name}</span>

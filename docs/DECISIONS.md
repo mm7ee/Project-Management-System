@@ -1632,3 +1632,47 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
     resumes. Both go into the activity log with the reason, and resuming records how many days it was on hold.
   - **Not paused:** the stage clock itself. Pausing it needs the held time recorded per stage, which is a further
     step if it's wanted.
+
+## Developers work in one workspace; Administrators, Managers and Projects Assistants see them all (2026-11-30)
+
+- **A developer is a member of one workspace only** (the owner's rule):
+  - **The rule:** someone with the Developer role in a workspace may be in no other, and someone in several can't be
+    made a Developer in one. The roles are `ONE_WORKSPACE_ROLES` and the check is `membershipsProblem`, both in
+    `src/data/roles.js`.
+  - **Where it's checked:** the screens and the API refuse it with a sentence saying why (409
+    `developer_one_workspace`): adding a person, changing their workspaces, invitations, a CSV row, and a
+    workspace's People page making a member of several a Developer.
+  - **The database backs it up:** migration 0035's constraint trigger, checked at the end of each transaction, so
+    replacing someone's memberships in one go still works.
+  - **What a developer sees:** only their own workspace. Not even an organisation-wide workspace is open to them.
+- **Administrators, Managers and Projects Assistants see every workspace of their organisation** (`ALL_WORKSPACES_ROLES`,
+  and Organisation Administrators):
+  - **Who:** anyone with one of those roles in any of the organisation's active workspaces.
+  - **What they get:** every other workspace is listed in their workspace switcher as "View only · not a member".
+    Opening one makes them its Viewer, read-only, as an organisation-wide workspace already did. The membership is
+    in the audit log, and administrators see and can change it like any other.
+  - **Why read-only:** it's visibility, not authority. A Manager who should change things in another workspace is
+    given a role there by an administrator.
+  - **The tenancy rules hold:** another organisation's workspace is still the same 404 as one that doesn't exist.
+- **Team Leaders, Standard users and Viewers are as before:** the workspaces they are members of, any number.
+- **Existing developers in several workspaces** (the move to organisations made everyone a member of every workspace):
+  - **What 0035 kept:** each kept the workspace where they lead or are assigned to projects and left the others.
+  - **When that's unclear:** with projects in several workspaces, or none, they kept the first workspace, and the
+    audit entry says "check it".
+  - **The record:** every removal is in the organisation's audit log, as "System (migration 0035)". The projects,
+    work and history stay as they were.
+  - **On dev:** 7 developers each left HR and kept Projects.
+- **On live (released 2026-11-30), rebalanced rather than left to the fallback:** 8 of the 11 developers worked on
+  projects in both workspaces, so the fallback would have cut them off from about 20 projects. As the owner asked, the
+  work was rebalanced first (a one-off script, run in one transaction before 0035):
+  - **The split:** each developer went where most of their running projects were, and those with equal work went
+    where developers were short. Then the workspaces were balanced to their share of the running work: HR has 13 of
+    35 running projects, so 4 of the 11 developers.
+    - **HR:** Remedy, Donald, Tino and Kundai.
+    - **Projects:** Anesu, Ashell, Collins, Michael, Paul, Tennyson and Vunganayi.
+  - **The projects:** a running project whose lead or developer left got the remaining developer with the least
+    running work, else the least-loaded developer in its workspace. A Completed project kept its lead. 16 projects
+    changed.
+  - **The load:** each developer now has 3 to 5 running projects (before: 2 to 8).
+  - **The record:** every change is in the audit log ("System (rebalance, 0035)"), the project's history and the
+    notifications of those given projects. 0035 then found nothing left to change.

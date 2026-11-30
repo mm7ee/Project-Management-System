@@ -23,11 +23,12 @@ describe("administrator module, phase 1: roles, organisation and workspace admin
   const org = `zzo${tag}`;
   const other = `zzp${tag}`;
   const ws = { MKT: `zzmkt${tag}`, DEV: `zzdev${tag}`, OTHER: `zzoth${tag}` };
-  // owen: Organisation Administrator, admin in both. wanda: Workspace Admin of Marketing, developer in Development.
+  // owen: Organisation Administrator, admin in both. wanda: Workspace Admin of Marketing, Team Leader in Development
+  // (a developer works in one workspace only, migration 0035).
   // vic: Viewer in Marketing only. pat: Organisation Administrator of the other organisation.
   const people = {
     owen: { org, orgAdmin: 1, spaces: { MKT: "admin", DEV: "admin" } },
-    wanda: { org, orgAdmin: 0, spaces: { MKT: "admin", DEV: "developer" } },
+    wanda: { org, orgAdmin: 0, spaces: { MKT: "admin", DEV: "team_lead" } },
     vic: { org, orgAdmin: 0, spaces: { MKT: "reader" } },
     pat: { org: other, orgAdmin: 1, spaces: { OTHER: "admin" } },
   };
@@ -178,7 +179,7 @@ describe("administrator module, phase 1: roles, organisation and workspace admin
     expect(refused.status).toBe(400);
     expect(refused.data.problems.map((/** @type {any} */ p) => p.line)).toEqual([3, 4]);
     expect((await db`SELECT 1 FROM accounts WHERE email = ${`ann-${tag}@example.test`}`).length).toBe(0);
-    const good = ["Email,Name,Title,Workspace,Role,OrgAdmin", `ann-${tag}@example.test,Ann Ade,Designer,MKT,Viewer,no`, `ann-${tag}@example.test,Ann Ade,Designer,Development,Team Leader,no`, `"bo-${tag}@example.test","Bo, the Second",,DEV;MKT,developer,`].join("\r\n");
+    const good = ["Email,Name,Title,Workspace,Role,OrgAdmin", `ann-${tag}@example.test,Ann Ade,Designer,MKT,Viewer,no`, `ann-${tag}@example.test,Ann Ade,Designer,Development,Team Leader,no`, `"bo-${tag}@example.test","Bo, the Second",,DEV,developer,`].join("\r\n");
     const check = await as("owen", "/api/org/people/import", { method: "POST", body: { csv: good, check: true } });
     expect(check.status).toBe(200);
     expect(check.data.people).toHaveLength(2);
@@ -187,8 +188,13 @@ describe("administrator module, phase 1: roles, organisation and workspace admin
     expect(made.status, JSON.stringify(made.data)).toBe(201);
     const roles = await db`SELECT a.name, m.workspace_id, m.role FROM accounts a JOIN workspace_members m ON m.user_id = a.id WHERE a.email IN (${`ann-${tag}@example.test`}, ${`bo-${tag}@example.test`}) ORDER BY a.name, m.workspace_id`;
     expect(roles.map((/** @type {any} */ r) => `${r.name}:${r.workspace_id === ws.MKT ? "MKT" : "DEV"}:${r.role}`).sort()).toEqual(
-      ["Ann Ade:DEV:team_lead", "Ann Ade:MKT:reader", "Bo, the Second:DEV:developer", "Bo, the Second:MKT:developer"].sort(),
+      ["Ann Ade:DEV:team_lead", "Ann Ade:MKT:reader", "Bo, the Second:DEV:developer"].sort(),
     );
+    // A developer in two workspaces is a problem on their line, and nobody is invited.
+    const twice = ["email,name,workspace,role", `cal-${tag}@example.test,Cal,DEV;MKT,Developer`].join("\n");
+    const two = await as("owen", "/api/org/people/import", { method: "POST", body: { csv: twice } });
+    expect(two.status).toBe(400);
+    expect(two.data.problems).toEqual([{ line: 2, problem: expect.stringContaining("one workspace only") }]);
   }, SLOW);
 
   it("deactivating ends their sessions and sign-in looks like a wrong password; reactivating lets them back", async () => {

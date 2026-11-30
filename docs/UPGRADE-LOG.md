@@ -1670,3 +1670,19 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **No migration.** The figures are refreshed on every change and hourly, so existing projects take their measured
   figure within the hour of the release.
 - **Tests:** `tests/progress.test.js` in both halves (12 frontend, 5 backend).
+
+## Developers in one workspace; managers see every workspace (2026-11-30)
+
+- **Developers work in one workspace.** Settings → Members & roles (and invitations, CSV import, a workspace's
+  People page) refuse a second workspace for a developer, and the database refuses it too. A developer sees only
+  their own workspace.
+- **Administrators, Managers and Projects Assistants see every workspace.** The workspace switcher lists the
+  organisation's other workspaces as "View only · not a member". Opening one makes them its Viewer, read-only.
+- **Existing developers** in more than one workspace keep the one where their projects are and leave the others.
+  Anyone with projects in several workspaces (or none) keeps the first, flagged "check it" in the audit log.
+- **Migration `0035_developer_one_workspace.sql`** (reverse in `down/`): the clean-up, the audit entries, and the
+  rule.
+- **Tests:**
+  - `tests/tenancy.isolation.test.js`: a developer opens only their own workspace, an administrator opens the
+    others read-only, and the database refuses a second membership.
+  - `tests/admin.rbac.test.js`: a CSV row with a developer in two workspaces is refused.

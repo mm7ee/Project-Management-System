@@ -14,7 +14,7 @@ import { auditEntry, adminAudit, changed } from "./audit";
 import { hashPassword, newToken, tokenHash } from "./auth";
 import { HttpError, body, json } from "./http";
 import { readDelivery, securityEmail, sendEmail, noteFailure } from "./notify";
-import { ROLES, ROLE_LABEL } from "../../project-management-system-frontend/src/data/roles";
+import { ROLES, ROLE_LABEL, membershipsProblem } from "../../project-management-system-frontend/src/data/roles";
 import { IMPORT_COLUMNS, MAX_IMPORT_ROWS, parseCsv } from "../../project-management-system-frontend/src/data/csv";
 import { WORKSPACE_ICONS } from "../../project-management-system-frontend/src/data/orgAdmin";
 import { applyBlueprint, exportBlueprint } from "./blueprints";
@@ -251,6 +251,8 @@ export function cleanInvite(b, spaces, taken) {
     if (!role) throw new HttpError(400, "Unknown role");
     workspaces.set(ws.id, role);
   }
+  const problem = membershipsProblem([...workspaces.values()]);
+  if (problem) throw new HttpError(409, problem, "developer_one_workspace");
   return { email, name, username, title: String(b.title ?? "").trim().slice(0, 80), orgAdmin: !!b.orgAdmin, workspaces };
 }
 

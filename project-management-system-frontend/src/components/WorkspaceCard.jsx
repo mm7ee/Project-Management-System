@@ -113,7 +113,7 @@ export default function WorkspaceCard({ tenant, viewOnly = false }) {
                   </span>
                   <span className="wsc-opt">
                     <b>{w.name}</b>
-                    <small>{w.open ? "Open to everyone · view only" : roleLabel(w.role)}</small>
+                    <small>{w.open ? "View only · not a member" : roleLabel(w.role)}</small>
                   </span>
                   {here ? <Check size={15} aria-label="You're here" /> : w.open ? <Eye size={14} aria-hidden="true" /> : null}
                   {busy === w.id && <span className="wsc-spin" aria-label="Switching…" />}

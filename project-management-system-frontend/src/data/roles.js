@@ -97,6 +97,23 @@ export function permissionsFor(role, matrix) {
  * @returns {boolean}
  */
 export const assignable = (role) => role !== "viewer" && role !== "reader";
+/** Roles that work in one workspace only: someone with this role in a workspace is a member of no other. */
+export const ONE_WORKSPACE_ROLES = /** @type {const} */ (["developer"]);
+/**
+ * Roles that may see every workspace in their organisation: where they aren't a member they open it read-only, as a
+ * Viewer. Organisation Administrators may too.
+ */
+export const ALL_WORKSPACES_ROLES = /** @type {const} */ (["admin", "manager", "assistant"]);
+/** What a refused second workspace for a developer says, on the screen and from the server. */
+export const ONE_WORKSPACE_MESSAGE = "A developer works in one workspace only. Choose one workspace for them, or give them another role.";
+/**
+ * Whether a set of memberships breaks the one-workspace rule (a developer membership beside any other).
+ * @param {Role[]} roles  one per workspace
+ * @returns {string | null}  the problem, or null
+ */
+export function membershipsProblem(roles) {
+  return roles.length > 1 && roles.some((r) => /** @type {readonly string[]} */ (ONE_WORKSPACE_ROLES).includes(r)) ? ONE_WORKSPACE_MESSAGE : null;
+}
 /**
  * A developer on the project, or its lead: what "Assigned to me" shows.
  * @param {User} user

@@ -77,6 +77,7 @@ import { itemAccess, levelsFor } from "./access";
  */
 const VIA_TOKEN = /** @type {WeakMap<Request, string>} */ (/** @type {unknown} */ (new WeakMap()));
 import { EFFECTIVE_WORKFLOW, loadWorkflow } from "./workflowData";
+import { ALL_WORKSPACES_ROLES, ONE_WORKSPACE_MESSAGE, membershipsProblem } from "../../project-management-system-frontend/src/data/roles";
 import { DEFAULT_ROLE_PERMISSIONS, ROLES, ROLE_LABEL, START_KEYS, assignable, cleanPrefs, mfaRequiredFor, permissionsFor } from "../../project-management-system-frontend/src/data/roles";
 import { settingRow, saveSetting, removeSetting, workspacesRow } from "./settings";
 // The session cookie. Its old name (omni_session) is still read, so nobody is signed out by the rename.
@@ -1461,19 +1462,23 @@ async function api(req, env, path, ctx) {
       ),
       guest || apiToken
         ? { results: [] }
-        : // Theirs, and the organisation-wide ones anyone in the organisation may open read-only (`open`).
-          /** @type {Promise<D1Result<{ id: string; name: string; key: string; icon: string; colour: string | null; role: Role | null }>>} */ (
-            /** @type {unknown} */ (
-              orgDb(env, scope.orgId)
-                .prepare(
-                  `SELECT w.id, w.name, w.key, w.icon, w.colour, m.role FROM workspaces w
-                   LEFT JOIN workspace_members m ON m.workspace_id = w.id AND m.user_id = ?
-                   WHERE w.status = 'active' AND (m.user_id IS NOT NULL OR w.visibility = 'organization') ORDER BY w.position, w.name`,
-                )
-                .bind(me.id)
-                .all()
-            )
-          ),
+        : (async () => {
+            // Theirs; every workspace for those who oversee them (ALL_WORKSPACES_ROLES); and, except for developers, the
+            // organisation-wide ones anyone may open read-only (`open`).
+            const reach = await workspaceReach();
+            return /** @type {D1Result<{ id: string; name: string; key: string; icon: string; colour: string | null; role: Role | null }>} */ (
+              /** @type {unknown} */ (
+                await orgDb(env, scope.orgId)
+                  .prepare(
+                    `SELECT w.id, w.name, w.key, w.icon, w.colour, m.role FROM workspaces w
+                     LEFT JOIN workspace_members m ON m.workspace_id = w.id AND m.user_id = ?
+                     WHERE w.status = 'active' AND (m.user_id IS NOT NULL OR ? = 1 OR (w.visibility = 'organization' AND ? = 0)) ORDER BY w.position, w.name`,
+                  )
+                  .bind(me.id, reach.all ? 1 : 0, reach.developer ? 1 : 0)
+                  .all()
+              )
+            );
+          })(),
     ]);
     return {
       organization: org && { id: org.id, name: org.name, code: org.code, branding: await brandingFor(db, org.id) },
@@ -1482,6 +1487,23 @@ async function api(req, env, path, ctx) {
       orgAdmin: !!me.org_admin,
     };
   };
+  /**
+   * How far this person's view reaches: every workspace for Organisation Administrators and anyone who is an
+   * Administrator, Manager or Projects Assistant in one of the organisation's workspaces; only their own for a
+   * developer (not even the organisation-wide ones).
+   * @returns {Promise<{ all: boolean; developer: boolean }>}
+   */
+  async function workspaceReach() {
+    const who = /** @type {NonNullable<typeof me>} */ (me);
+    const rows = /** @type {{ role: Role }[]} */ (
+      (await orgDb(env, scope.orgId).prepare("SELECT m.role FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id AND w.status = 'active' WHERE m.user_id = ?").bind(who.id).all()).results
+    );
+    const roles = rows.map((r) => r.role);
+    return {
+      all: !!who.org_admin || roles.some((r) => /** @type {readonly string[]} */ (ALL_WORKSPACES_ROLES).includes(r)),
+      developer: roles.includes("developer"),
+    };
+  }
   if (path === "/api/me/workspaces" && method === "GET") {
     if (guest || apiToken) throw new HttpError(403, "Only a signed-in person can switch workspace");
     return json(await tenantInfo());
@@ -1500,9 +1522,12 @@ async function api(req, env, path, ctx) {
         .bind(me.id, target)
         .first()
     );
-    if (!member || (!member.role && member.visibility !== "organization")) throw new HttpError(404, "Workspace not found");
-    // An organisation-wide workspace they aren't in: they join it as a Viewer, which the organisation's administrators
-    // see (and can change) like any other membership.
+    // Not theirs: open to those who oversee every workspace, or organisation-wide (but never to a developer, who
+    // works in one workspace). Anything else is the same 404 as a workspace that doesn't exist.
+    const reach = member && !member.role ? await workspaceReach() : { all: false, developer: false };
+    if (!member || (!member.role && !reach.all && (member.visibility !== "organization" || reach.developer))) throw new HttpError(404, "Workspace not found");
+    // A workspace they aren't in: they join it as a Viewer (read-only), which the organisation's administrators see
+    // (and can change) like any other membership.
     if (!member.role) {
       await odb.prepare("INSERT INTO workspace_members (workspace_id, user_id, role, joined_at) VALUES (?, ?, 'reader', ?) ON CONFLICT (workspace_id, user_id) DO NOTHING").bind(target, me.id, new Date().toISOString()).run();
       await adminAudit(odb, req, me, { action: "member_joined_open_workspace", type: "membership", id: me.id, workspaceId: target, after: { workspace: member.name, role: "reader" } });
@@ -1688,6 +1713,8 @@ async function api(req, env, path, ctx) {
         if (!(await workspaceRow(id))) throw new HttpError(404, "Workspace not found");
         out.set(id, checkRole(m?.role));
       }
+      const problem = membershipsProblem([...out.values()]);
+      if (problem) throw new HttpError(409, problem, "developer_one_workspace");
       return out;
     };
     if (path === "/api/org/people" && method === "POST") {
@@ -3368,6 +3395,10 @@ async function api(req, env, path, ctx) {
     if (!row) throw new HttpError(404, "User not found");
     const b = await /** @type {Promise<Partial<User> & { password?: string; }>} */ (/** @type {unknown} */ (body(req)));
     const role = b.role !== undefined ? checkRole(b.role) : row.role;
+    if (role === "developer" && row.role !== "developer") {
+      const n = /** @type {{ n: unknown } | null} */ (await orgDb(env, scope.orgId).prepare("SELECT COUNT(*) AS n FROM workspace_members WHERE user_id = ?").bind(row.id).first());
+      if (Number(n?.n ?? 0) > 1) throw new HttpError(409, `${row.name} is in other workspaces too. ${ONE_WORKSPACE_MESSAGE} An Organisation Administrator changes their workspaces in Settings → Members & roles.`, "developer_one_workspace");
+    }
     if (row.role === "admin" && role !== "admin" && (await adminCount(db)) <= 1) {
       throw new HttpError(400, "There must always be at least one administrator");
     }
@@ -3622,6 +3653,8 @@ export default {
       return await api(req, env, path, ctx);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, ...(e.code ? { code: e.code } : {}), ...(e.extra ?? {}) }, e.status);
+      // Migration 0035's rule, refused by the database itself.
+      if (e instanceof Error && e.message.includes("A developer works in one workspace only")) return json({ error: ONE_WORKSPACE_MESSAGE, code: "developer_one_workspace" }, 409);
       console.error(e);
       return json({ error: "Something went wrong" }, 500);
     }

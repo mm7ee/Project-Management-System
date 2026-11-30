@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hashPassword } from "../src/auth.js";
 import { NO_TENANT } from "../src/pg.js";
+import { purgeDueOrganizations } from "../src/platform.js";
 import { testBackend, testDatabase, workerClient } from "./helpers/worker.js";
 
 const url = testDatabase();
@@ -14,35 +15,6 @@ const tag = Date.now().toString(36);
 const PASSWORD = "Tenancy-Isolation-Pass-9!";
 // In PGlite this takes seconds; against Neon from a laptop every query crosses to Singapore.
 const SLOW = url === "pglite" ? 120_000 : 900_000;
-
-/**
- * Removes test organisations and everything they hold, in one statement run by the database: every table with an
- * organisation column, retried until the foreign keys let each go. Only ids made by these tests (zz…) are accepted.
- * @param {any} db
- * @param {string[]} orgs
- */
-async function removeOrganizations(db, orgs) {
-  if (!orgs.length || !orgs.every((o) => /^zz[a-z0-9]+$/.test(o))) throw new Error("Only test organisations can be removed");
-  const list = orgs.map((o) => `'${o}'`).join(", "); const quoted = orgs.map((o) => `''${o}''`).join(", ");
-  await db.unsafe(`DO $$
-DECLARE t TEXT; pass INT;
-BEGIN
-  FOR pass IN 1..6 LOOP
-    FOR t IN SELECT DISTINCT c.table_name FROM information_schema.columns c JOIN information_schema.tables x USING (table_schema, table_name)
-             WHERE c.table_schema = 'public' AND c.column_name = 'organization_id' AND x.table_type = 'BASE TABLE'
-               AND c.table_name NOT IN ('organizations', 'workspaces', 'accounts', 'workspace_members') LOOP
-      BEGIN
-        EXECUTE format('DELETE FROM %I WHERE organization_id IN (${quoted})', t);
-      EXCEPTION WHEN foreign_key_violation THEN NULL;
-      END;
-    END LOOP;
-  END LOOP;
-  DELETE FROM workspace_members WHERE organization_id IN (${list});
-  DELETE FROM accounts WHERE organization_id IN (${list});
-  DELETE FROM workspaces WHERE organization_id IN (${list});
-  DELETE FROM organizations WHERE id IN (${list});
-END $$`);
-}
 
 /** The direct connection, tried once more if the far-away connection drops (as the Worker's is in tests). */
 const DROPPED = new Set(["ECONNRESET", "CONNECTION_CLOSED", "CONNECTION_ENDED", "CONNECT_TIMEOUT", "EPIPE", "ETIMEDOUT"]);
@@ -62,9 +34,12 @@ describe("multi-tenancy: nothing crosses between organisations or workspaces", (
   };
   const org = { A: `zza${tag}`, B: `zzb${tag}` };
   const ws = { A1: `zza1${tag}`, A2: `zza2${tag}`, B1: `zzb1${tag}`, B2: `zzb2${tag}` };
-  // Five people: alice in A1; arthur in A1 and A2; amy in A2; bob in B1; bea in B2.
+  // Six people: alice in A1; arthur in A1 and A2; amy in A2; bob in B1; bea in B2, all administrators; and dora, a
+  // developer in A1, who sees only her own workspace (administrators may also see their organisation's others).
+  /** @type {Record<string, { org: string; spaces: string[]; role?: string }>} */
   const people = {
     alice: { org: "A", spaces: ["A1"] },
+    dora: { org: "A", spaces: ["A1"], role: "developer" },
     arthur: { org: "A", spaces: ["A1", "A2"] },
     amy: { org: "A", spaces: ["A2"] },
     bob: { org: "B", spaces: ["B1"] },
@@ -95,10 +70,10 @@ describe("multi-tenancy: nothing crosses between organisations or workspaces", (
       }
       for (const [p, d] of Object.entries(people)) {
         await tx`INSERT INTO accounts (id, username, name, role, password_hash, organization_id, org_admin)
-                 VALUES (${id(/** @type {keyof typeof people} */ (p))}, ${id(/** @type {keyof typeof people} */ (p))}, ${`${p[0].toUpperCase()}${p.slice(1)} ${tag}`}, 'admin', ${hash}, ${org[/** @type {"A" | "B"} */ (d.org)]}, 1)`;
+                 VALUES (${id(/** @type {keyof typeof people} */ (p))}, ${id(/** @type {keyof typeof people} */ (p))}, ${`${p[0].toUpperCase()}${p.slice(1)} ${tag}`}, ${d.role ?? "admin"}, ${hash}, ${org[/** @type {"A" | "B"} */ (d.org)]}, ${d.role ? 0 : 1})`;
         for (const s of d.spaces) {
           await tx`INSERT INTO workspace_members (organization_id, workspace_id, user_id, role, joined_at)
-                   VALUES (${org[/** @type {"A" | "B"} */ (d.org)]}, ${ws[/** @type {keyof typeof ws} */ (s)]}, ${id(/** @type {keyof typeof people} */ (p))}, 'admin', ${now})`;
+                   VALUES (${org[/** @type {"A" | "B"} */ (d.org)]}, ${ws[/** @type {keyof typeof ws} */ (s)]}, ${id(/** @type {keyof typeof people} */ (p))}, ${d.role ?? "admin"}, ${now})`;
         }
       }
     });
@@ -130,7 +105,9 @@ describe("multi-tenancy: nothing crosses between organisations or workspaces", (
 
   afterAll(async () => {
     if (!db) return;
-    await removeOrganizations(db, Object.values(org));
+    // Archived and purged as the hourly job does, which also clears their append-only audit log.
+    await db`UPDATE organizations SET status = 'archived', delete_after = '2000-01-01T00:00:00.000Z' WHERE id = ${org.A} OR id = ${org.B}`;
+    await purgeDueOrganizations(backend.root);
     await backend.close();
   }, SLOW);
 
@@ -161,7 +138,7 @@ describe("multi-tenancy: nothing crosses between organisations or workspaces", (
   it("people from other workspaces and organisations aren't listed, and can't be assigned", async () => {
     const data = (await api.call("/api/data", { cookie: cookie.alice })).data;
     const ids = data.users.map((/** @type {{ id: string }} */ u) => u.id).sort();
-    expect(ids).toEqual([id("alice"), id("arthur")].sort());
+    expect(ids).toEqual([id("alice"), id("arthur"), id("dora")].sort());
     const r = await api.call(`/api/items/${made.A1.item}`, { method: "PATCH", cookie: cookie.alice, body: { assignee: id("bob") } });
     expect(r.status).toBeGreaterThanOrEqual(400);
     const r2 = await api.call(`/api/items/${made.A1.item}`, { method: "PATCH", cookie: cookie.alice, body: { assignee: id("amy") } });
@@ -263,16 +240,41 @@ describe("multi-tenancy: nothing crosses between organisations or workspaces", (
     expect((await api.call(`/api/items/BTWO-1`, { headers })).status).toBe(404);
   }, SLOW);
 
-  it("switching workspace is refused without membership, in your organisation or another", async () => {
-    const before = await api.call("/api/me/workspaces", { cookie: cookie.alice });
+  it("a developer can open no workspace but their own: not in their organisation, nor another", async () => {
+    const before = await api.call("/api/me/workspaces", { cookie: cookie.dora });
     expect(before.data.workspace.id).toBe(ws.A1);
     for (const target of [ws.A2, ws.B1, ws.B2, "no-such-workspace"]) {
-      const r = await api.call("/api/me/workspace", { method: "POST", cookie: cookie.alice, body: { workspaceId: target } });
+      const r = await api.call("/api/me/workspace", { method: "POST", cookie: cookie.dora, body: { workspaceId: target } });
       expect(r.status, target).toBe(404);
     }
-    const after = await api.call("/api/me/workspaces", { cookie: cookie.alice });
+    // Not even an organisation-wide one.
+    await db`UPDATE workspaces SET visibility = 'organization' WHERE id = ${ws.A2}`;
+    expect((await api.call("/api/me/workspace", { method: "POST", cookie: cookie.dora, body: { workspaceId: ws.A2 } })).status).toBe(404);
+    expect((await api.call("/api/me/workspaces", { cookie: cookie.dora })).data.workspaces.map((/** @type {{ id: string }} */ w) => w.id)).toEqual([ws.A1]);
+    await db`UPDATE workspaces SET visibility = 'private' WHERE id = ${ws.A2}`;
+    // And the database refuses her a second membership, however it is made.
+    await expect(db`INSERT INTO workspace_members (organization_id, workspace_id, user_id, role, joined_at) VALUES (${org.A}, ${ws.A2}, ${id("dora")}, 'reader', ${new Date().toISOString()})`).rejects.toThrow(/one workspace only/);
+    const after = await api.call("/api/me/workspaces", { cookie: cookie.dora });
     expect(after.data.workspace.id).toBe(ws.A1);
     expect(after.data.workspaces.map((/** @type {{ id: string }} */ w) => w.id)).toEqual([ws.A1]);
+  }, SLOW);
+
+  it("an administrator may open the organisation's other workspaces read-only, never another organisation's", async () => {
+    const list = await api.call("/api/me/workspaces", { cookie: cookie.amy });
+    expect(list.data.workspaces.map((/** @type {{ id: string; role: string; open?: boolean }} */ w) => [w.id, w.role, !!w.open])).toEqual([
+      [ws.A1, "reader", true],
+      [ws.A2, "admin", false],
+    ]);
+    for (const target of [ws.B1, ws.B2]) expect((await api.call("/api/me/workspace", { method: "POST", cookie: cookie.amy, body: { workspaceId: target } })).status, target).toBe(404);
+    const r = await api.call("/api/me/workspace", { method: "POST", cookie: cookie.amy, body: { workspaceId: ws.A1 } });
+    expect(r.status).toBe(200);
+    // In as a Viewer: she reads A1 and changes nothing there.
+    expect((await db`SELECT role FROM workspace_members WHERE user_id = ${id("amy")} AND workspace_id = ${ws.A1}`)[0].role).toBe("reader");
+    expect(await everythingSeenBy("amy")).toContain(made.A1.word);
+    expect((await api.call("/api/items", { method: "POST", cookie: cookie.amy, body: { systemId: made.A1.project, type: "TASK", summary: "Not allowed" } })).status).toBe(403);
+    // Back as she was: her own workspace, and only that membership.
+    await db`DELETE FROM workspace_members WHERE user_id = ${id("amy")} AND workspace_id = ${ws.A1}`;
+    cookie.amy = await api.signIn(id("amy"), PASSWORD);
   }, SLOW);
 
   it("switching works with membership, and then shows only the new workspace", async () => {
@@ -290,7 +292,7 @@ describe("multi-tenancy: nothing crosses between organisations or workspaces", (
     const count = /** @type {{ n: number }} */ (await a1.prepare("SELECT COUNT(*) AS n FROM work_items").first()).n;
     expect(count).toBe(Number((await q`SELECT count(*)::int AS n FROM work_items WHERE workspace_id = ${ws.A1}`)[0].n));
     const people = /** @type {D1Result<{ id: string }>} */ (await a1.prepare("SELECT id FROM users").all()).results.map((u) => u.id).sort();
-    expect(people).toEqual([id("alice"), id("arthur")].sort());
+    expect(people).toEqual([id("alice"), id("arthur"), id("dora")].sort());
     const none = api.root.withScope(NO_TENANT);
     for (const t of ["work_items", "systems", "users", "notifications", "chat_messages", "api_tokens", "share_links", "activity", "org_settings"]) {
       expect(/** @type {{ n: number }} */ (await none.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first()).n, t).toBe(0);
