@@ -20,7 +20,6 @@
   --lp-dim: #5b6776;
   --lp-line: #dfe4ea;
   --lp-input: #ffffff;
-  --lp-dots: rgba(31, 41, 51, 0.09);
   --lp-shadow: 0 12px 36px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.06);
   --lp-error: #b00d27;
   --lp-error-bg: #fdf0f1;
@@ -32,7 +31,6 @@
   flex-direction: column;
   color: var(--lp-ink);
   background:
-    radial-gradient(circle at 1px 1px, var(--lp-dots) 1px, transparent 0) 0 0 / 22px 22px,
     linear-gradient(160deg, color-mix(in srgb, var(--brand-steel) 12%, var(--lp-bg)) 0%, var(--lp-bg) 55%);
   isolation: isolate;
 }
@@ -43,7 +41,6 @@
   --lp-dim: #a3afbd;
   --lp-line: #2a3441;
   --lp-input: #10161d;
-  --lp-dots: rgba(230, 235, 241, 0.07);
   --lp-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   --lp-error: #ff9ea1;
   --lp-error-bg: rgba(229, 72, 77, 0.14);
@@ -55,9 +52,7 @@
   --lp-card: rgba(255, 255, 255, 0.06);
   --lp-line: rgba(160, 175, 255, 0.2);
   --lp-input: rgba(255, 255, 255, 0.05);
-  --lp-dots: rgba(170, 190, 255, 0.13);
   background:
-    radial-gradient(circle at 1px 1px, var(--lp-dots) 1px, transparent 0) 0 0 / 22px 22px,
     radial-gradient(1100px 520px at 85% -10%, color-mix(in srgb, var(--accent-dark) 26%, transparent), transparent),
     radial-gradient(800px 420px at 0% 110%, rgba(0, 220, 255, 0.1), transparent),
     var(--lp-bg);
@@ -67,12 +62,10 @@
 /* State B: the organisation's tint (or its accent) washes the top of the page. */
 .landing.lp-branded {
   background:
-    radial-gradient(circle at 1px 1px, var(--lp-dots) 1px, transparent 0) 0 0 / 22px 22px,
     linear-gradient(160deg, color-mix(in srgb, var(--org-tint, var(--accent-light)) 16%, var(--lp-bg)) 0%, var(--lp-bg) 60%);
 }
 :root:is([data-theme="dark"], [data-theme="futuristic"]) .landing.lp-branded {
   background:
-    radial-gradient(circle at 1px 1px, var(--lp-dots) 1px, transparent 0) 0 0 / 22px 22px,
     linear-gradient(160deg, color-mix(in srgb, var(--org-tint, var(--accent-dark)) 22%, var(--lp-bg)) 0%, var(--lp-bg) 60%);
 }
 
@@ -210,7 +203,7 @@
   --lp-teal: #1d7368;   /* the turning word and the timeline's "Today": 5.4:1 on the light page */
   --lp-band: color-mix(in srgb, var(--brand-steel) 14%, transparent);
   overflow: hidden;
-  background: radial-gradient(circle at 1px 1px, var(--lp-dots) 1px, transparent 0) 0 0 / 22px 22px, var(--lp-bg);
+  background: var(--lp-bg);
 }
 :root:is([data-theme="dark"], [data-theme="futuristic"]) .landing.lp-a { --lp-teal: #4fd1c0; --lp-band: rgba(143, 179, 212, 0.18); }
 :root[data-theme="futuristic"] .landing.lp-a { --lp-teal: #3ee6d4; --lp-band: rgba(110, 140, 255, 0.22); }
