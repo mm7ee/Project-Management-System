@@ -3,7 +3,7 @@ import { ArrowRight, KeyRound, LockKeyhole } from "lucide-react";
 import { api } from "../data/api";
 import ParticleField from "./ParticleField";
 import PasswordRules from "./PasswordRules";
-import { PASSWORD_MIN, passwordProblem } from "../data/password";
+import { DEFAULT_PASSWORD_POLICY, passwordProblem } from "../data/password";
 import "./landing.css";
 /**
  * Shown after signing in with a temporary password from an administrator. The server refuses
@@ -11,6 +11,8 @@ import "./landing.css";
  * @param {Props} props
  */
 export default function ForcePasswordChange({ message, who, onDone }) {
+  // The organisation's rules, sent with the request to change it (the defaults if they didn't come).
+  const policy = /** @type {{ policy?: import("../data/password").PasswordPolicy } | undefined} */ (who)?.policy ?? DEFAULT_PASSWORD_POLICY;
   // The server says why: an administrator-issued password, or one that predates the policy.
   const policyChange = /password policy/i.test(message);
   const [next, setNext] = useState("");
@@ -33,7 +35,7 @@ export default function ForcePasswordChange({ message, who, onDone }) {
           onSubmit={async (e) => {
             e.preventDefault();
             if (next !== confirm) return setError("The two passwords don't match.");
-            if (passwordProblem(next, who)) return setError(/** @type {string} */ (passwordProblem(next, who)));
+            if (passwordProblem(next, who, policy)) return setError(/** @type {string} */ (passwordProblem(next, who, policy)));
             setBusy(true);
             setError("");
             try {
@@ -63,7 +65,7 @@ export default function ForcePasswordChange({ message, who, onDone }) {
             <span>New password</span>
             <span className="lp-input">
               <LockKeyhole size={17} />
-              <input type="password" autoFocus autoComplete="new-password" required minLength={PASSWORD_MIN} value={next} onChange={(e) => setNext(e.target.value)} />
+              <input type="password" autoFocus autoComplete="new-password" required minLength={policy.minLength} value={next} onChange={(e) => setNext(e.target.value)} />
             </span>
           </label>
           <label className="lp-field">
@@ -73,13 +75,13 @@ export default function ForcePasswordChange({ message, who, onDone }) {
               <input type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </span>
           </label>
-          <PasswordRules password={next} confirm={confirm} who={who} showReuse className="lp-rules" />
+          <PasswordRules password={next} confirm={confirm} who={who} showReuse className="lp-rules" policy={policy} />
           {error && (
             <p className="lp-error" role="alert">
               {error}
             </p>
           )}
-          <button type="submit" className="lp-submit" disabled={busy || !!passwordProblem(next, who) || next !== confirm}>
+          <button type="submit" className="lp-submit" disabled={busy || !!passwordProblem(next, who, policy) || next !== confirm}>
             {busy ? "Saving…" : "Save and continue"} {!busy && <ArrowRight size={18} />}
           </button>
           <button

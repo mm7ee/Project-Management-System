@@ -12,11 +12,12 @@ export const SIGNIN_WINDOW_MINUTES = 15;
  * @type {15}
  */
 export const ADMIN_MAX_LOCK_MINUTES = 15;
-/** @type {SigninRules} */ export const DEFAULT_SIGNIN_RULES = { attempts: 5, lockMinutes: 15, ipAttempts: 20 };
+/** @type {SigninRules} */ export const DEFAULT_SIGNIN_RULES = { attempts: 5, lockMinutes: 15, ipAttempts: 20, sessionDays: 7 };
 /** @type {{ [K in keyof SigninRules]: [number, number] }} */ export const SIGNIN_BOUNDS = {
   attempts: [3, 20],
   lockMinutes: [5, 1440],
   ipAttempts: [10, 500],
+  sessionDays: [1, 30],
 };
 /**
  * Keeps whole numbers within bounds; anything missing or unreadable falls back to the default.
@@ -51,4 +52,5 @@ export const signinRefusal =
  * @property {number} attempts
  * @property {number} lockMinutes
  * @property {number} ipAttempts
+ * @property {number} sessionDays  how long someone stays signed in before signing in again
  */

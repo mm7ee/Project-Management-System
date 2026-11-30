@@ -12,12 +12,13 @@ import { PERMISSIONS, ROLES, ROLE_LABEL, MFA_EXEMPT_USER, mfaRequiredFor } from 
 import PasswordRules, { generatePassword } from "./PasswordRules";
 import ShareLinks from "./ShareLinks";
 import WipLimits from "./WipLimits";
-import { PASSWORD_MIN, passwordProblem } from "../data/password";
+import { DEFAULT_PASSWORD_POLICY, passwordProblem } from "../data/password";
+import PasswordPolicyEditor from "./PasswordPolicyEditor";
 import { ADMIN_MAX_LOCK_MINUTES, DEFAULT_SIGNIN_RULES, SIGNIN_BOUNDS, SIGNIN_WINDOW_MINUTES } from "../data/signin";
 /**
  * @param {Props} props
  */
-export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaPolicy, mfaHelp, signinRules, workload, onChanged, section }) {
+export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaPolicy, mfaHelp, signinRules, passwordPolicy = DEFAULT_PASSWORD_POLICY, workload, onChanged, section }) {
   const now = Date.now();
   const [mfaResetting, setMfaResetting] = useState(/** @type {string | null | (() => string | null)} */ (null));
   const [confirmHelp, setConfirmHelp] = useState(/** @type {string | null | (() => string | null)} */ (null));
@@ -349,6 +350,8 @@ export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaP
         </>
       )}
 
+      {section === "password" && <PasswordPolicyEditor policy={passwordPolicy} onSave={(p) => run(() => api("/settings/password", "PUT", p))} />}
+
       {section === "twostep" && <MfaPolicyEditor me={me} policy={mfaPolicy} users={users} onSave={(p) => run(() => api("/settings/mfa", "PUT", p))} />}
 
       {section === "signin" && <SigninRulesEditor rules={signinRules ?? DEFAULT_SIGNIN_RULES} onSave={(r) => run(() => api("/settings/signin", "PUT", r))} />}
@@ -373,6 +376,7 @@ export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaP
 
       {editing && (
         <UserModal
+          passwordPolicy={passwordPolicy}
           user={editing === "new" ? null : editing}
           systems={systems}
           limit={limits.projects}
@@ -402,7 +406,7 @@ function MfaPolicyEditor({ me, policy, users, onSave }) {
       <header className="page-head">
         <div>
           <h2>Two-step rules</h2>
-          <p>Required roles sign in with a password and a code from an authenticator app. Anyone without it set up is asked to set it up before they can do anything else; everyone else can turn it on in Settings.</p>
+          <p>Off by default: nobody has to use two-step verification until you tick a role here. Required roles sign in with a password and a code from an authenticator app (or a passkey). Anyone without it set up is asked to set it up before they can do anything else; everyone else can turn it on in Settings.</p>
         </div>
         <button className="btn btn-navy" disabled={!dirty} onClick={async () => setSaved(await onSave({ roles: draft }))}>
           {saved && !dirty ? "Saved" : "Save"}
@@ -466,7 +470,7 @@ function SigninRulesEditor({ rules, onSave }) {
     <section className="matrix-section">
       <header className="page-head">
         <div>
-          <h2>Sign-in security</h2>
+          <h2>Sign-in security and sessions</h2>
           <p>Stops anyone guessing passwords. Too many wrong passwords on one account within {SIGNIN_WINDOW_MINUTES} minutes locks it; too many failed sign-ins from one internet address refuses that address. Both see the same message as a wrong password, so nobody can tell which usernames exist.</p>
         </div>
         <button className="btn btn-navy" disabled={!dirty || !valid} onClick={async () => setSaved(await onSave(draft))}>
@@ -477,6 +481,7 @@ function SigninRulesEditor({ rules, onSave }) {
         {field("attempts", "Wrong passwords before an account locks", `Counted over ${SIGNIN_WINDOW_MINUTES} minutes. Wrong two-step codes count too.`)}
         {field("lockMinutes", "Minutes an account stays locked", "It unlocks itself after this. You can unlock it sooner in Users.")}
         {field("ipAttempts", "Failed sign-ins from one address before it's refused", `Counted over ${SIGNIN_WINDOW_MINUTES} minutes, across every account.`)}
+        {field("sessionDays", "Days before people sign in again", "How long a sign-in lasts on a device. Signing out ends it sooner. Applies from each person's next sign-in.")}
       </div>
       <p className="set-note">The built-in admin account can be locked too, but always unlocks itself within {ADMIN_MAX_LOCK_MINUTES} minutes, so the organisation can't be left without an administrator. Locks and unlocks are recorded in the activity log, and administrators are told under the bell.</p>
     </section>
@@ -624,9 +629,10 @@ function TempPasswordDialog({ name, password, onClose }) {
  *   limit: number; // most projects a developer may have
  *   onSave: (u: UserForm) => Promise<boolean>;
  *   onClose: () => void;
+ *   passwordPolicy: import("../data/password").PasswordPolicy;
  * }} props
  */
-function UserModal({ user, systems, limit, onSave, onClose }) {
+function UserModal({ user, systems, limit, onSave, onClose, passwordPolicy }) {
   const [f, setF] = useState(/** @type {UserForm | (() => UserForm)} */ (user ? { ...user, password: "" } : { role: "viewer", name: "", username: "", title: "", email: "", phone: "", password: "" }));
   const set = /** @param {keyof UserForm} k */ (k) => /** @param {{ target: { value: string } }} e */ (e) => setF((v) => ({ ...v, [k]: e.target.value }));
   // Only projects that still exist count; at the limit, the rest can't be ticked.
@@ -732,12 +738,12 @@ function UserModal({ user, systems, limit, onSave, onClose }) {
         <div className="field">
           <span>{user ? "Set a temporary password (leave blank to keep). They choose their own at their next sign-in." : "Temporary password. They choose their own at first sign-in."}</span>
           <div className="pw-issue">
-            <input type="text" autoComplete="off" required={!user} minLength={PASSWORD_MIN} value={f.password ?? ""} onChange={set("password")} aria-label="Temporary password" />
-            <button type="button" className="btn btn-ghost sm" onClick={() => setF((v) => ({ ...v, password: generatePassword() }))}>
+            <input type="text" autoComplete="off" required={!user} minLength={passwordPolicy.minLength} value={f.password ?? ""} onChange={set("password")} aria-label="Temporary password" />
+            <button type="button" className="btn btn-ghost sm" onClick={() => setF((v) => ({ ...v, password: generatePassword(passwordPolicy) }))}>
               <KeyRound size={14} /> Generate
             </button>
           </div>
-          {(!user || f.password) && <PasswordRules password={f.password ?? ""} who={{ username: f.username, name: f.name }} />}
+          {(!user || f.password) && <PasswordRules password={f.password ?? ""} who={{ username: f.username, name: f.name }} policy={passwordPolicy} />}
           {f.password && <small className="field-hint">Give it to them privately; it's only shown here.</small>}
         </div>
 
@@ -745,7 +751,7 @@ function UserModal({ user, systems, limit, onSave, onClose }) {
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-amber" disabled={!!f.password && !!passwordProblem(f.password, { username: f.username, name: f.name })}>
+          <button type="submit" className="btn btn-amber" disabled={!!f.password && !!passwordProblem(f.password, { username: f.username, name: f.name }, passwordPolicy)}>
             {user ? "Save" : "Add user"}
           </button>
         </div>
@@ -766,5 +772,6 @@ function UserModal({ user, systems, limit, onSave, onClose }) {
  * @property {SigninRules} [signinRules]
  * @property {(u: User) => Workload} workload
  * @property {() => Promise<void>} onChanged
- * @property {"people" | "twostep" | "signin" | "links" | "limits" | "roles"} section
+ * @property {"people" | "password" | "twostep" | "signin" | "links" | "limits" | "roles"} section
+ * @property {import("../data/password").PasswordPolicy} [passwordPolicy]
  */

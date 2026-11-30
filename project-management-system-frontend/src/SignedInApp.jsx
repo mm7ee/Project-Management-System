@@ -12,7 +12,7 @@
 /** @import { User } from './data/roles' */
 import { BRAND } from "./data/brand";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertOctagon, Palette, ArrowLeft, Building2, Eye, FileText, Fingerprint, Gauge, History, LifeBuoy, Link2, LockKeyhole, Menu, Zap, Plug, BellRing, Lock, ListPlus, Headset, Layers, LayoutTemplate, Plus, ScrollText, Shapes, Timer, Search, Send, ShieldCheck, Sparkles, Users, Workflow, Milestone } from "lucide-react";
+import { AlertOctagon, Palette, ArrowLeft, Building2, Eye, FileText, Gauge, History, LifeBuoy, Link2, LockKeyhole, Menu, Zap, Plug, BellRing, Lock, ListPlus, Headset, Layers, LayoutTemplate, Plus, ScrollText, Shapes, Timer, Search, Send, ShieldCheck, Sparkles, Users, Workflow, Milestone } from "lucide-react";
 import { getSchedule } from "./data/systems";
 import { api } from "./data/api";
 import { isAssigned } from "./data/roles";
@@ -432,6 +432,15 @@ export default function Dashboard({ data, reload }) {
   // Things waiting on this person, shown above the Dashboard and the Projects page.
   const banners = (
     <>
+      {data.passwordExpiry?.soon && (
+        <div className="pcn-banner" role="status">
+          <LockKeyhole size={18} />
+          <span>
+            <b>Your password expires in {data.passwordExpiry.daysLeft === 1 ? "1 day" : `${data.passwordExpiry.daysLeft} days`}.</b> Change it in Settings → Security &amp; privacy, or
+            you&apos;ll be asked to at your next sign-in after it expires.
+          </span>
+        </div>
+      )}
       {can("manage_users") && data.mfaHelp.length > 0 && (
         <div className="pcn-banner mfa-help-banner" role="status">
           <LifeBuoy size={18} />
@@ -480,6 +489,7 @@ export default function Dashboard({ data, reload }) {
     mfaPolicy: data.mfaPolicy,
     mfaHelp: data.mfaHelp,
     signinRules: data.signinRules,
+    passwordPolicy: data.passwordPolicy,
     workload: /** @param {User} u */ (u) => workloadOf(u, systems, features, limits, now),
     onChanged: reload,
   };
@@ -718,6 +728,7 @@ export default function Dashboard({ data, reload }) {
             permissions={data.permissions}
             projects={myProjects}
             mfaRequired={mfaRequiredFor(me, data.mfaPolicy)}
+            passwordPolicy={data.passwordPolicy}
             recoveryCodesLeft={data.recoveryCodesLeft}
             twoStep={data.twoStep}
             viewOnly={data.viewOnly}
@@ -775,8 +786,19 @@ export default function Dashboard({ data, reload }) {
                   : []),
                 ...(can("manage_users") && orgAdmin
                   ? [
-                      { group: SET, key: "twostep", label: "Two-step rules", icon: Fingerprint, content: <UsersPage section="twostep" {...usersPageProps} /> },
-                      { group: SET, key: "signin", label: "Sign-in security", icon: LockKeyhole, content: <UsersPage section="signin" {...usersPageProps} /> },
+                      {
+                        group: SET,
+                        key: "security-policy",
+                        label: "Password & sign-in",
+                        icon: LockKeyhole,
+                        content: (
+                          <>
+                            <UsersPage section="password" {...usersPageProps} />
+                            <UsersPage section="twostep" {...usersPageProps} />
+                            <UsersPage section="signin" {...usersPageProps} />
+                          </>
+                        ),
+                      },
                       { group: SET, key: "delivery", label: "Email & Teams", icon: Send, content: <DeliverySection /> },
                     ]
                   : []),

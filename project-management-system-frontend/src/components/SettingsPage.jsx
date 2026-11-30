@@ -15,7 +15,7 @@ import { useHistoryTab } from "../history";
 import MfaSetup, { RecoveryCodes } from "./MfaSetup";
 import PasswordRules from "./PasswordRules";
 import AiMemorySettings from "./AiMemorySettings";
-import { PASSWORD_MIN, passwordProblem } from "../data/password";
+import { DEFAULT_PASSWORD_POLICY, passwordProblem } from "../data/password";
 import { initials } from "../data/systems";
 import { PERMISSIONS, ROLE_LABEL } from "../data/roles";
 import { Choice, Section } from "./SettingsParts";
@@ -27,7 +27,7 @@ const PAGE_STORE = "pms:settings-page"; // the page last opened, per browser
 /**
  * @param {Props} props
  */
-export default function SettingsPage({ me, prefs, permissions, projects, mfaRequired, recoveryCodesLeft, twoStep, viewOnly, onPrefs, onProfileSaved, onSignedOut, signOutJump = 0, adminPages = [], openPage, onPage }) {
+export default function SettingsPage({ me, prefs, permissions, projects, mfaRequired, passwordPolicy: pwPolicy = DEFAULT_PASSWORD_POLICY, recoveryCodesLeft, twoStep, viewOnly, onPrefs, onProfileSaved, onSignedOut, signOutJump = 0, adminPages = [], openPage, onPage }) {
   const [saved, setSaved] = useState(false);
   const [email, setEmail] = useState(me.email ?? "");
   const [phone, setPhone] = useState(me.phone ?? "");
@@ -353,7 +353,7 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (next !== confirm) return setPwMsg({ ok: false, text: "The new passwords don't match." });
-                    if (passwordProblem(next, me)) return setPwMsg({ ok: false, text: /** @type {string} */ (passwordProblem(next, me)) });
+                    if (passwordProblem(next, me, pwPolicy)) return setPwMsg({ ok: false, text: /** @type {string} */ (passwordProblem(next, me, pwPolicy)) });
                     try {
                       await api("/me/password", "POST", { current, next });
                       setPwMsg({ ok: true, text: "Password changed." });
@@ -372,17 +372,17 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
                   <div className="field-row">
                     <label className="field">
                       <span>New password</span>
-                      <input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} value={next} onChange={(e) => setNext(e.target.value)} />
+                      <input type="password" autoComplete="new-password" required minLength={pwPolicy.minLength} value={next} onChange={(e) => setNext(e.target.value)} />
                     </label>
                     <label className="field">
                       <span>Confirm new password</span>
                       <input type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                     </label>
                   </div>
-                  <PasswordRules password={next} confirm={confirm} who={me} showReuse />
+                  <PasswordRules password={next} confirm={confirm} who={me} showReuse policy={pwPolicy} />
                   <p className="set-note">Use a password you don't use anywhere else.</p>
                   {pwMsg && <p className={pwMsg.ok ? "form-ok" : "form-error"}>{pwMsg.text}</p>}
-                  <button type="submit" className="btn btn-navy" disabled={!!passwordProblem(next, me) || next !== confirm}>
+                  <button type="submit" className="btn btn-navy" disabled={!!passwordProblem(next, me, pwPolicy) || next !== confirm}>
                     Change password
                   </button>
                 </form>
@@ -811,6 +811,7 @@ function TwoStepSection({ me, required, recoveryCodesLeft, twoStep, onChanged })
 /**
  * @typedef {Object} Props
  * @property {User} me
+ * @property {import("../data/password").PasswordPolicy} [passwordPolicy]  the organisation's rules, for changing your password
  * @property {Prefs} prefs
  * @property {Permission[]} permissions
  * @property {System[]} projects

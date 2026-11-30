@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, KeyRound, LockKeyhole, MailCheck, UserRound } from "lucide-react";
 import { ApiError, api } from "../data/api";
-import { PASSWORD_MIN, passwordProblem } from "../data/password";
+import { DEFAULT_PASSWORD_POLICY, passwordProblem } from "../data/password";
 import PasswordRules from "./PasswordRules";
 /**
  * "Forgot your password?": asks for a username or email; the reply is the same either way.
@@ -72,13 +72,14 @@ export function ForgotPassword({ initial, organization, onBack }) {
  * @param {{ token: string; onDone: () => void; onBack: (message?: string) => void }} props
  */
 export function ResetPassword({ token, onDone, onBack }) {
-  const [who, setWho] = useState(/** @type {{ name: string; username: string } | null | (() => { name: string; username: string } | null)} */ (null));
+  const [who, setWho] = useState(/** @type {{ name: string; username: string; policy?: import("../data/password").PasswordPolicy } | null | (() => { name: string; username: string } | null)} */ (null));
+  const policy = /** @type {{ policy?: import("../data/password").PasswordPolicy } | null} */ (who)?.policy ?? DEFAULT_PASSWORD_POLICY;
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    /** @type {Promise<{ name: string; username: string; }>} */ (/** @type {unknown} */ (api("/password/reset/check", "POST", { token }))).then(setWho).catch((err) => onBack(err instanceof Error ? err.message : "That reset link doesn't work."));
+    /** @type {Promise<{ name: string; username: string; policy?: import("../data/password").PasswordPolicy }>} */ (/** @type {unknown} */ (api("/password/reset/check", "POST", { token }))).then(setWho).catch((err) => onBack(err instanceof Error ? err.message : "That reset link doesn't work."));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
   if (!who) {
@@ -88,7 +89,7 @@ export function ResetPassword({ token, onDone, onBack }) {
       </div>
     );
   }
-  const problem = passwordProblem(next, who);
+  const problem = passwordProblem(next, who, policy);
   return (
     <form
       className="lp-card"
@@ -123,7 +124,7 @@ export function ResetPassword({ token, onDone, onBack }) {
         <span>New password</span>
         <span className="lp-input">
           <LockKeyhole size={17} />
-          <input type="password" autoFocus autoComplete="new-password" required minLength={PASSWORD_MIN} value={next} onChange={(e) => setNext(e.target.value)} />
+          <input type="password" autoFocus autoComplete="new-password" required minLength={policy.minLength} value={next} onChange={(e) => setNext(e.target.value)} />
         </span>
       </label>
       <label className="lp-field">
@@ -133,7 +134,7 @@ export function ResetPassword({ token, onDone, onBack }) {
           <input type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </span>
       </label>
-      <PasswordRules password={next} confirm={confirm} who={who} showReuse className="lp-rules" />
+      <PasswordRules password={next} confirm={confirm} who={who} showReuse className="lp-rules" policy={policy} />
       {error && (
         <p className="lp-error" role="alert">
           {error}

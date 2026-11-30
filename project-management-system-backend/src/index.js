@@ -20,7 +20,7 @@ import { STATUS_META, initials } from "../../project-management-system-frontend/
 import { FEATURE_KINDS, FEATURE_STATUSES, PRIORITIES } from "../../project-management-system-frontend/src/data/features";
 import { DEFAULT_LIMITS, DEFAULT_WORKSPACES, MAX_DOCUMENT_BYTES, formatBytes } from "../../project-management-system-frontend/src/data/project";
 import { buildShowcase } from "../../project-management-system-frontend/src/data/showcase";
-import { PASSWORD_HISTORY, passwordProblem } from "../../project-management-system-frontend/src/data/password";
+import { PASSWORD_BOUNDS, cleanPasswordPolicy, passwordExpiry, passwordProblem } from "../../project-management-system-frontend/src/data/password";
 import { CHANNEL_LABEL, cleanChannels } from "../../project-management-system-frontend/src/data/updateRequests";
 import { RESET_ADDRESS_MINUTES, RESET_KEEP_HOURS, RESET_LINK_MINUTES, RESET_REPLY, resetOutcome } from "../../project-management-system-frontend/src/data/passwordReset";
 import { SESSION_DAYS, SIGNIN_FAILURE_HOURS } from "../../project-management-system-frontend/src/data/retention";
@@ -197,6 +197,15 @@ function mfaKey(env) {
 }
 /**
  * Which roles must use two-step verification. Set by an admin; nobody until then.
+ * The organisation's password policy (Settings → Password & sign-in), or the defaults until one is saved.
+ * @param {D1Database} db  an organisation-scoped handle
+ * @returns {Promise<import("../../project-management-system-frontend/src/data/password").PasswordPolicy>}
+ */
+async function passwordPolicy(db) {
+  const row = await settingRow(db, "password_policy");
+  return cleanPasswordPolicy(row ? JSON.parse(row.value) : null);
+}
+/**
  * @param {D1Database} db
  * @returns {Promise<MfaPolicy>}
  */
@@ -298,9 +307,10 @@ async function issueRecoveryCodes(db, userId) {
  * @param {Request} req
  * @param {UserRow} row
  * @param {Record<string, unknown>} detail
+ * @param {number} [days]  how long the session lasts (the organisation's sign-in rules)
  * @returns {Promise<Response>}
  */
-async function startSession(db, req, row, detail) {
+async function startSession(db, req, row, detail, days = SESSION_DAYS) {
   // The workspaces this person may open. The session opens the first; with more than one the sign-in page asks
   // which (POST /api/me/workspace). Shown only now, after the password and any second step have been checked.
   const spaces = /** @type {D1Result<{ id: string; name: string }>} */ (
@@ -316,12 +326,12 @@ async function startSession(db, req, row, detail) {
   if (!spaces.length) throw new HttpError(403, "Your account isn't in any workspace yet. Ask your organisation's administrator to add you.", "no_workspace");
   const token = newToken();
   await db.batch([
-    db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await tokenHash(token), row.id, Date.now() + SESSION_DAYS * 86_400_000),
+    db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await tokenHash(token), row.id, Date.now() + days * 86_400_000),
     // A full sign-in starts the count of wrong passwords again.
     db.prepare("DELETE FROM login_failures WHERE user_id = ?").bind(row.id),
   ]);
   await audit(db, req, row, "login", null, { ...detail, ...(row.must_change_password ? { temporaryPassword: true } : {}) });
-  return json({ ok: true, workspace: spaces[0], workspaces: spaces }, 200, { "set-cookie": sessionCookie(token, req, SESSION_DAYS * 86_400) });
+  return json({ ok: true, workspace: spaces[0], workspaces: spaces }, 200, { "set-cookie": sessionCookie(token, req, days * 86_400) });
 }
 // ---------- sign-in lockout ----------
 // Every failed password (and wrong two-step code) is a row in login_failures, so the limits hold
@@ -566,14 +576,15 @@ function checkRole(r) {
   return /** @type {Role} */ (r);
 }
 /**
- * A new password must meet the policy: 12+ characters, letters, numbers, symbols, not your name.
+ * A new password must meet the organisation's policy (length, kinds of character, not your name).
  * @param {unknown} p
  * @param {{ username?: string; name?: string }} who
+ * @param {import("../../project-management-system-frontend/src/data/password").PasswordPolicy} policy
  * @returns {string}
  */
-function checkPassword(p, who) {
+function checkPassword(p, who, policy) {
   if (typeof p !== "string") throw new HttpError(400, "Password is required");
-  const problem = passwordProblem(p, who);
+  const problem = passwordProblem(p, who, policy);
   if (problem) throw new HttpError(400, problem, "password_policy");
   return p;
 }
@@ -583,20 +594,22 @@ function checkPassword(p, who) {
  * @param {string} userId
  * @param {string} fresh
  * @param {string} currentHash
+ * @param {number} history  how many recent passwords (the current one included) can't be used again; 0: no check
  * @returns {Promise<void>}
  */
-async function checkNotReused(db, userId, fresh, currentHash) {
+async function checkNotReused(db, userId, fresh, currentHash, history) {
+  if (history <= 0) return;
   const old = await /** @type {Promise<D1Result<{ hash: string; }>>} */ (
     /** @type {unknown} */ (
       db
         .prepare("SELECT hash FROM password_history WHERE user_id = ? ORDER BY changed_at DESC LIMIT ?")
-        .bind(userId, PASSWORD_HISTORY - 1)
+        .bind(userId, history - 1)
         .all()
     )
   );
   for (const h of [currentHash, ...old.results.map((r) => r.hash)]) {
     if (await verifyPassword(fresh, h)) {
-      throw new HttpError(400, `Choose a password you haven't used before: your last ${PASSWORD_HISTORY} can't be reused`, "password_reused");
+      throw new HttpError(400, history === 1 ? "Choose a different password from the one you have now" : `Choose a password you haven't used before: your last ${history} can't be reused`, "password_reused");
     }
   }
 }
@@ -616,7 +629,7 @@ function rememberPassword(db, userId, outgoingHash, at) {
         `DELETE FROM password_history WHERE user_id = ? AND rowid NOT IN
          (SELECT rowid FROM password_history WHERE user_id = ? ORDER BY changed_at DESC LIMIT ?)`,
       )
-      .bind(userId, userId, PASSWORD_HISTORY - 1),
+      .bind(userId, userId, PASSWORD_BOUNDS.history[1] - 1),
   ];
 }
 const text =
@@ -849,9 +862,18 @@ async function api(req, env, path, ctx) {
     }
     // Passwords set before the policy may fall short of it. Only now, while we hold the plain text,
     // can that be checked; such accounts must choose a compliant one before doing anything else.
-    if (!row.must_change_password && passwordProblem(String(password), row)) {
+    const policy = orgEnv ? await passwordPolicy(orgEnv.DB) : cleanPasswordPolicy(null);
+    if (!row.must_change_password && passwordProblem(String(password), row, policy)) {
       await db.prepare("UPDATE users SET must_change_password = 2 WHERE id = ?").bind(row.id).run();
       row.must_change_password = 2;
+    }
+    // An expired password must be replaced before anything else works (must_change_password 3).
+    if (!row.must_change_password && policy.expiryDays) {
+      const set = /** @type {{ password_changed_at: string | null } | null} */ (await db.prepare("SELECT password_changed_at FROM accounts WHERE id = ?").bind(row.id).first());
+      if (passwordExpiry(set?.password_changed_at, policy, at)?.expired) {
+        await db.prepare("UPDATE users SET must_change_password = 3 WHERE id = ?").bind(row.id).run();
+        row.must_change_password = 3;
+      }
     }
     // With two-step verification on, the right password only earns a short-lived ticket to
     // trade for a session together with a code from the authenticator app.
@@ -862,7 +884,7 @@ async function api(req, env, path, ctx) {
       // Which ways through the second step this account has, so the screen offers the right ones.
       return json({ mfa: true, ticket, methods: { app: !!row.mfa_secret, passkey: keys > 0 } });
     }
-    return startSession(db, req, row, {});
+    return startSession(db, req, row, {}, rules.sessionDays);
   }
   if (path === "/api/login/mfa" && method === "POST") {
     const b = await /** @type {Promise<{ ticket?: string; code?: string; }>} */ (/** @type {unknown} */ (body(req)));
@@ -892,7 +914,7 @@ async function api(req, env, path, ctx) {
       throw new HttpError(401, `That code didn't work. ${MFA_MAX_ATTEMPTS - attempts} ${MFA_MAX_ATTEMPTS - attempts === 1 ? "try" : "tries"} left.`);
     }
     await db.prepare("DELETE FROM mfa_challenges WHERE token_hash = ?").bind(hash).run();
-    return startSession(db, req, row, { twoStep: used });
+    return startSession(db, req, row, { twoStep: used }, (await signinRules(tenantEnv(env, { orgId: row.organization_id, workspaceId: "" }).DB)).sessionDays);
   }
   // Sign-in with a passkey or security key instead of a code: first a challenge for this ticket...
   if (path === "/api/login/passkey/options" && method === "POST") {
@@ -942,7 +964,7 @@ async function api(req, env, path, ctx) {
         ...webauthnSite(req),
       });
       await db.batch([db.prepare("UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?").bind(signCount, new Date().toISOString(), key.id), db.prepare("DELETE FROM mfa_challenges WHERE token_hash = ?").bind(hash)]);
-      return startSession(db, req, row, { twoStep: "passkey", passkey: key.name });
+      return startSession(db, req, row, { twoStep: "passkey", passkey: key.name }, (await signinRules(tenantEnv(env, { orgId: row.organization_id, workspaceId: "" }).DB)).sessionDays);
     } catch (e) {
       const attempts = ticket.attempts + 1;
       await audit(db, req, row, "login_failed", null, { username: row.username, reason: `passkey: ${e instanceof Error ? e.message : "failed"}` });
@@ -1101,13 +1123,15 @@ async function api(req, env, path, ctx) {
   };
   if (path === "/api/password/reset/check" && method === "POST") {
     const row = await resetLink((await /** @type {Promise<{ token?: string; }>} */ (/** @type {unknown} */ (body(req)))).token);
-    return json({ name: row.name, username: row.username });
+    // The organisation's rules, so the page can show them while the new password is typed.
+    return json({ name: row.name, username: row.username, policy: await passwordPolicy(orgDb(env, row.organization_id)) });
   }
   if (path === "/api/password/reset" && method === "POST") {
     const b = await /** @type {Promise<{ token?: string; password?: string; }>} */ (/** @type {unknown} */ (body(req)));
     const row = await resetLink(b.token);
-    const fresh = checkPassword(b.password, row);
-    await checkNotReused(db, row.id, fresh, row.password_hash);
+    const policy = await passwordPolicy(orgDb(env, row.organization_id));
+    const fresh = checkPassword(b.password, row, policy);
+    await checkNotReused(db, row.id, fresh, row.password_hash, policy.history);
     const at = Date.now();
     // The link works once, even if it's submitted twice at the same moment.
     const claimed = await db.prepare("UPDATE password_resets SET used_at = ? WHERE id = ? AND used_at IS NULL").bind(at, row.reset_id).run();
@@ -1115,6 +1139,7 @@ async function api(req, env, path, ctx) {
     await db.batch([
       // Proving they hold the email address lifts any sign-in lock. Two-step verification still applies.
       db.prepare("UPDATE users SET password_hash = ?, must_change_password = 0, locked_until = NULL, locked_at = NULL WHERE id = ?").bind(await hashPassword(fresh), row.id),
+      db.prepare("UPDATE accounts SET password_changed_at = ? WHERE id = ?").bind(new Date(at).toISOString(), row.id),
       ...rememberPassword(db, row.id, row.password_hash, new Date(at).toISOString()),
       db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.id),
       db.prepare("DELETE FROM login_failures WHERE user_id = ?").bind(row.id),
@@ -1262,10 +1287,14 @@ async function api(req, env, path, ctx) {
   if (me.must_change_password && !["/api/me/password", "/api/logout", "/api/logout-all"].includes(path)) {
     throw new HttpError(
       403,
-      me.must_change_password === 2 ? `Hi ${me.name}, the password policy has changed and your password no longer meets it` : `Hi ${me.name}, you signed in with a temporary password`,
+      me.must_change_password === 2
+        ? `Hi ${me.name}, the password policy has changed and your password no longer meets it`
+        : me.must_change_password === 3
+          ? `Hi ${me.name}, your password has expired. Choose a new one to carry on.`
+          : `Hi ${me.name}, you signed in with a temporary password`,
       "password_change_required",
-      // So the change-password screen can check "not your name or username" before submitting.
-      { who: { username: me.username, name: me.name } },
+      // So the change-password screen can show the organisation's rules and check them before submitting.
+      { who: { username: me.username, name: me.name }, policy: await passwordPolicy(orgDb(env, me.organization_id)) },
     );
   }
   // When the admin requires two-step verification for this role, nothing works until it's set up.
@@ -2187,6 +2216,16 @@ async function api(req, env, path, ctx) {
     await audit(db, req, me, "mfa_policy_updated", null, { from: policy.roles, to: next.roles });
     return json(next);
   }
+  // The password policy: length, the kinds of character, not their name, reuse and expiry (Organisation Administrators).
+  if (path === "/api/settings/password" && method === "PUT") {
+    need("manage_users");
+    needOrgAdmin();
+    const before = await passwordPolicy(db);
+    const next = cleanPasswordPolicy(await body(req));
+    await saveSetting(db, "password_policy").bind(JSON.stringify(next)).run();
+    if (JSON.stringify(before) !== JSON.stringify(next)) await audit(db, req, me, "password_policy_updated", null, { from: before, to: next });
+    return json(next);
+  }
   // How many wrong passwords lock an account, for how long, and the per-address limit.
   if (path === "/api/settings/signin" && method === "PUT") {
     need("manage_users");
@@ -2293,6 +2332,12 @@ async function api(req, env, path, ctx) {
       ...(guest ? { viewOnly: { label: guest.label, expiresAt: guest.expires_at } } : {}),
       mfaPolicy: policy,
       ...(can("manage_users") ? { signinRules: await signinRules(db) } : {}),
+      ...(await (async () => {
+        if (guest || apiToken) return {};
+        const pwPolicy = await passwordPolicy(db);
+        const set = /** @type {{ password_changed_at: string | null } | null} */ (await db.prepare("SELECT password_changed_at FROM accounts WHERE id = ?").bind(me.id).first());
+        return { passwordPolicy: pwPolicy, passwordExpiry: passwordExpiry(set?.password_changed_at, pwPolicy, Date.now()) };
+      })()),
       templates: templates.results.map(toTemplate),
       recoveryCodesLeft: /** @type {{ n: number; }} */ (await /** @type {Promise<{ n: number; } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT COUNT(*) AS n FROM mfa_recovery WHERE user_id = ? AND used_at IS NULL").bind(me.id).first()))).n,
       // Your own second-step methods, for Settings.
@@ -2428,10 +2473,15 @@ async function api(req, env, path, ctx) {
     if (!me.must_change_password && !(await verifyPassword(String(current ?? ""), me.password_hash))) {
       throw new HttpError(400, "Current password is wrong");
     }
-    const fresh = checkPassword(next, me);
-    await checkNotReused(db, me.id, fresh, me.password_hash);
-    await db.batch([db.prepare("UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?").bind(await hashPassword(fresh), me.id), ...rememberPassword(db, me.id, me.password_hash, now)]);
-    await audit(db, req, me, me.must_change_password === 1 ? "password_set_after_reset" : "password_changed", null, me.must_change_password === 2 ? { reason: "policy" } : {});
+    const policy = await passwordPolicy(db);
+    const fresh = checkPassword(next, me, policy);
+    await checkNotReused(db, me.id, fresh, me.password_hash, policy.history);
+    await db.batch([
+      db.prepare("UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?").bind(await hashPassword(fresh), me.id),
+      db.prepare("UPDATE accounts SET password_changed_at = ? WHERE id = ?").bind(now, me.id),
+      ...rememberPassword(db, me.id, me.password_hash, now),
+    ]);
+    await audit(db, req, me, me.must_change_password === 1 ? "password_set_after_reset" : "password_changed", null, me.must_change_password === 2 ? { reason: "policy" } : me.must_change_password === 3 ? { reason: "expired" } : {});
     return json({ ok: true });
   }
   if (path === "/api/me/prefs" && method === "PUT") {
@@ -3346,7 +3396,7 @@ async function api(req, env, path, ctx) {
         `INSERT INTO users (id, username, name, title, email, phone, role, password_hash, must_change_password)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
       )
-      .bind(id, username, text(b.name, "Name", true), text(b.title, "Title") ?? "", text(b.email, "Email") ?? null, text(b.phone, "Phone") ?? null, role, await hashPassword(checkPassword(b.password, { username, name: text(b.name, "Name", true) })))
+      .bind(id, username, text(b.name, "Name", true), text(b.title, "Title") ?? "", text(b.email, "Email") ?? null, text(b.phone, "Phone") ?? null, role, await hashPassword(checkPassword(b.password, { username, name: text(b.name, "Name", true) }, await passwordPolicy(db))))
       .run();
     if (projectIds.length) {
       await db.batch(projectIds.map((p) => db.prepare("INSERT INTO assignments (user_id, system_id) VALUES (?, ?)").bind(id, p)));
@@ -3411,10 +3461,11 @@ async function api(req, env, path, ctx) {
     );
     /** @type {string | null} */ let newHash = null;
     if (b.password) {
-      const pw = checkPassword(b.password, { username: row.username, name: b.name ?? row.name });
+      const policy = await passwordPolicy(db);
+      const pw = checkPassword(b.password, { username: row.username, name: b.name ?? row.name }, policy);
       // Your own password is yours to choose, so the no-reuse rule applies; one set for someone
       // else is temporary and replaced at their next sign-in.
-      if (row.id === me.id) await checkNotReused(db, row.id, pw, row.password_hash);
+      if (row.id === me.id) await checkNotReused(db, row.id, pw, row.password_hash, policy.history);
       newHash = await hashPassword(pw);
     }
     await db

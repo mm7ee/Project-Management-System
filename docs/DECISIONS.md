@@ -1676,3 +1676,36 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   - **The load:** each developer now has 3 to 5 running projects (before: 2 to 8).
   - **The record:** every change is in the audit log ("System (rebalance, 0035)"), the project's history and the
     notifications of those given projects. 0035 then found nothing left to change.
+
+## The organisation sets its password and sign-in policy (2026-11-30)
+
+- **One page:** Settings → **Password & sign-in** holds the password policy, two-step verification and sign-in
+  security. Organisation Administrators only; the server refuses others with 403 `org_admin_only`.
+- **The password policy** (`src/data/password.js`, org_settings `password_policy`):
+  - **What it sets:** the minimum length (8 to 64), which kinds of character are required (a letter, upper and lower
+    case, a number, a symbol), whether the person's name or username is refused, how many old passwords can't be
+    used again (0 to 24), and expiry.
+  - **The defaults** are the rules PMS always had: 12 characters with a letter, a number and a symbol, not your
+    name, not your last 5, no expiry. Nothing changes for an organisation until it saves its own.
+  - **Cleaned on both sides** (`cleanPasswordPolicy`): at least one kind of character always stays required.
+  - **One set of rules:** the same function checks every new password (your own change, a reset link, an
+    administrator's temporary password) and the live checklist on each of those screens. The reset page and the
+    forced-change screen get the organisation's rules from the server.
+  - **Platform Administrators** keep the defaults.
+- **A tighter rule applies at the next sign-in:** while the plain password is in hand, a password that no longer
+  meets the policy must be replaced first, as before.
+- **Expiry:**
+  - **The default is never,** and the page says so, in line with current guidance (NIST SP 800-63B): forced periodic
+    changes push people to weak, predictable passwords.
+  - **When set, it's at least 30 days.** `accounts.password_changed_at` (migration 0036) records when each person
+    last chose their own password. The migration fills it from the password history, else from now, so turning
+    expiry on gives everyone a full period.
+  - **When it runs out,** the next sign-in leads only to choosing a new one (must_change_password 3, "your password
+    has expired").
+  - **Before that,** a reminder shows in the app for the chosen number of days (`passwordExpiry` in /api/data).
+- **History** keeps up to 23 old hashes whatever the setting, so raising it applies at once. 0 turns the reuse check
+  off; 1 refuses only the current password.
+- **Two-step verification is off by default** (as it always was for organisations): nobody must use it until an
+  administrator ticks roles. Platform Administrators always use an authenticator app; that console is separate.
+- **Session length** joins the sign-in rules (`sessionDays`, 1 to 30, default 7). It applies from each person's next
+  sign-in; signing out ends a session sooner.

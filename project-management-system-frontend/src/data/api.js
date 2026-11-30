@@ -81,7 +81,7 @@ export async function uploadDocument(systemId, file) {
 export function useAppData() {
   const [data, setData] = useState(/** @type {AppData | null | (() => AppData | null)} */ (null));
   const [mustChange, setMustChange] = useState(/** @type {string | null | (() => string | null)} */ (null));
-  const [changeFor, setChangeFor] = useState(/** @type {{ username?: string; name?: string } | undefined | undefined} */ (undefined)); // whose password it is
+  const [changeFor, setChangeFor] = useState(/** @type {{ username?: string; name?: string; policy?: import("./password").PasswordPolicy } | undefined} */ (undefined)); // whose password it is
   const [mfaSetup, setMfaSetup] = useState(/** @type {string | null | (() => string | null)} */ (null));
   const [shareError, setShareError] = useState(/** @type {string | null | (() => string | null)} */ (null)); // a view-only link that no longer works
   const [loading, setLoading] = useState(true);
@@ -101,7 +101,8 @@ export function useAppData() {
       } else if (e instanceof ApiError && e.code === "password_change_required") {
         setData(null);
         setMustChange(e.message);
-        setChangeFor(/** @type {{ username?: string; name?: string } | undefined} */ (e.payload.who));
+        // Whose password it is, and the organisation's rules to show while they choose one.
+        setChangeFor(/** @type {{ username?: string; name?: string; policy?: import("./password").PasswordPolicy }} */ ({ ...(e.payload.who ?? {}), policy: e.payload.policy }));
       } else if (e instanceof ApiError && e.code === "mfa_setup_required") {
         setData(null);
         setMfaSetup(e.message);
@@ -162,6 +163,8 @@ export function useAppData() {
  * @property {Tenant} [tenant] the organisation, the open workspace, and the workspaces you can switch to
  * @property {import("./updateRequests").ChannelAvailability} [requestChannels]
  * @property {MfaPolicy} mfaPolicy
+ * @property {import("./password").PasswordPolicy} [passwordPolicy]  the organisation's rules (absent on view-only links)
+ * @property {{ expiresAt: string; expired: boolean; daysLeft: number; soon: boolean } | null} [passwordExpiry]  your own password's
  * @property {SigninRules} [signinRules]
  * @property {number} recoveryCodesLeft
  * @property {TwoStep} twoStep

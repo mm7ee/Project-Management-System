@@ -12,6 +12,7 @@ import { FEATURE_STATUS_META, PRIORITY_META } from "../data/features";
 import { PERMISSIONS, ROLE_LABEL } from "../data/roles";
 import { STATUS_META as ITEM_STATUS, TYPE_META, WORK_PRIORITY_META, formatMinutes } from "../data/workitems";
 import { timeAgo } from "../time";
+import { cleanPasswordPolicy, describePasswordPolicy } from "../data/password";
 /** @type {{ key: Kind; label: string }[]} */ const KINDS = [
   { key: "", label: "Everything" },
   { key: "signin", label: "Sign-ins" },
@@ -122,8 +123,14 @@ export function describe(e, users, systems) {
     case "signin_ip_blocked":
       return `Refused sign-ins from ${str(d.ip)} after ${str(d.failures)} failures in ${str(d.minutes)} minutes`;
     case "signin_rules_updated": {
-      const to = /** @type {{ attempts: number; lockMinutes: number; ipAttempts: number } | undefined} */ (d.to);
-      return to ? `Set sign-in security: lock after ${to.attempts} wrong passwords for ${to.lockMinutes} minutes; refuse an address after ${to.ipAttempts} failures` : "Changed sign-in security";
+      const to = /** @type {{ attempts: number; lockMinutes: number; ipAttempts: number; sessionDays?: number } | undefined} */ (d.to);
+      return to
+        ? `Set sign-in security: lock after ${to.attempts} wrong passwords for ${to.lockMinutes} minutes; refuse an address after ${to.ipAttempts} failures${to.sessionDays ? `; sign in again every ${to.sessionDays} days` : ""}`
+        : "Changed sign-in security";
+    }
+    case "password_policy_updated": {
+      const to = d.to ? cleanPasswordPolicy(d.to) : null;
+      return to ? `Set the password policy: ${describePasswordPolicy(to)}` : "Changed the password policy";
     }
     case "mfa_enabled":
       return "Turned on two-step verification";

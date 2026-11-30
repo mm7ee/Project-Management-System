@@ -1686,3 +1686,18 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   - `tests/tenancy.isolation.test.js`: a developer opens only their own workspace, an administrator opens the
     others read-only, and the database refuses a second membership.
   - `tests/admin.rbac.test.js`: a CSV row with a developer in two workspaces is refused.
+
+## Password & sign-in policy for administrators (2026-11-30)
+
+- **Settings → Password & sign-in** (Organisation Administrators) replaces Two-step rules and Sign-in security, with
+  three sections:
+  - **Password policy:** minimum length; letters, upper and lower case, numbers, symbols; not your name; how many old
+    passwords can't be reused; expiry (never by default, else 30 days or more) with a reminder beforehand; and a box
+    to try a password against the rules.
+  - **Two-step verification:** off by default; tick the roles that must use it.
+  - **Sign-in security and sessions:** lockout as before, and how many days a sign-in lasts (default 7).
+- **Everyone's password screens** (change, reset link, forced change, an administrator's temporary password) show and
+  check the organisation's rules. Generated temporary passwords meet any policy.
+- **Expired passwords** must be changed at the next sign-in, and the app reminds people beforehand.
+- **Migration `0036_password_policy.sql`** (reverse in `down/`): `accounts.password_changed_at`.
+- **Tests:** `tests/passwordPolicy.test.js` in both halves (9 frontend, 6 backend).
