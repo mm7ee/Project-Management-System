@@ -128,9 +128,27 @@ function slaText(v, s) {
 }
 
 /**
- * @param {{ system: System; me: User; users: User[]; now: number; readOnly?: boolean; onChanged?: () => void }} p
+ * The stage a link asks for: "uat_tests" (the stage with the UAT test cases), "change_request" (the Deployment stage's
+ * form), or a stage's code in lower case ("uat"). "" when this lifecycle has no such stage.
+ * @param {{ stages: Stage[] }} def @param {string | undefined} asked
+ * @returns {string}
  */
-export default function LifecyclePage({ system, me, users, now, readOnly = false, onChanged }) {
+function stageAsked(def, asked) {
+  if (!asked) return "";
+  const found =
+    asked === "uat_tests"
+      ? def.stages.find((st) => st.testing?.suite === "UAT" || st.exit.some((c) => c.kind === "test_pass_rate" && c.suite === "UAT"))
+      : asked === "change_request"
+        ? def.stages.find((st) => st.exit.some((c) => c.kind === "deployment_recorded" || c.kind === "change_approved"))
+        : def.stages.find((st) => st.code === asked.toUpperCase());
+  return found?.code ?? "";
+}
+
+/**
+ * @param {{ system: System; me: User; users: User[]; now: number; readOnly?: boolean; onChanged?: () => void; stage?: string }} p
+ *   stage: the stage to open, from the address (#/projects/<id>/lifecycle/uat); the current one when not given
+ */
+export default function LifecyclePage({ system, me, users, now, readOnly = false, onChanged, stage: asked }) {
   const [view, setView] = useState(/** @type {LifecycleView | null | undefined} */ (undefined));
   const [start, setStart] = useState(/** @type {{ defaultTemplate: { id: string; name: string } | null; canStart: boolean } | null} */ (null));
   const [picked, setPicked] = useState("");
@@ -141,8 +159,14 @@ export default function LifecyclePage({ system, me, users, now, readOnly = false
   const take = (/** @type {any} */ r) => {
     setView(r.lifecycle);
     if (!r.lifecycle) setStart({ defaultTemplate: r.defaultTemplate, canStart: r.canStart });
-    else setPicked((x) => x || r.lifecycle.stage);
+    else setPicked((x) => x || stageAsked(r.lifecycle.template.definition, asked) || r.lifecycle.stage);
   };
+  // A link to a stage (the Documents tab's "Add and run tests", "Fill it in") opens that stage.
+  useEffect(() => {
+    const code = view ? stageAsked(view.template.definition, asked) : "";
+    if (code) setPicked(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
   useEffect(() => {
     // Another project: start again from its own current stage.
     setView(undefined);

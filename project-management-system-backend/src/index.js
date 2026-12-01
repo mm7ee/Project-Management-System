@@ -2745,7 +2745,8 @@ async function api(req, env, path, ctx) {
     // in through Econet. Authors can't mark their own PCN approved: their sign-off changes are ignored.
     /** @type {Record<string, unknown> | null} */ let pcnChange = null;
     if (b.pcn !== undefined) {
-      if (!can("manage_systems") && current.pcnBy !== me.id) throw new HttpError(403, "Only whoever wrote the PCN or a manager can change it");
+      // The project's lead writes its first Concept Note (the lifecycle's PCN Draft is theirs); then its author keeps it.
+      if (!can("manage_systems") && current.pcnBy !== me.id && !(!current.pcn && current.lead === me.id)) throw new HttpError(403, "Only whoever wrote the PCN, the project's lead or a manager can change it");
       const pcn = cleanPcn(b.pcn);
       if (!pcn.title) throw new HttpError(400, "The PCN needs a title");
       // Editing never changes a sign-off: each signatory keeps what they (or, for someone without an

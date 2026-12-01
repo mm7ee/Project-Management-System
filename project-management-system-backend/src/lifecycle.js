@@ -601,7 +601,8 @@ async function lifecycleView(c, systemId) {
         skip: !closed && stage.transitions.canSkip && isActor(def.settings.advanceBy, who),
         decideRequests: isActor(def.settings.skipApprovedBy, who),
         requestSignoff: !closed && !!stage.signoff && stage.signoff.source !== "pcn_signatories" && isActor(def.settings.advanceBy, who),
-        edit: c.can("edit_any") || c.can("manage_systems") || sys.lead === c.me.id,
+        // The same people the server lets change it (lifecycleApi mayEdit): on the project, leading it, or managing.
+        edit: c.can("edit_any") || c.can("manage_systems") || sys.lead === c.me.id || (await isAssigned(c, sys.id)),
         acceptRisk: ["manager", "admin"].includes(c.me.role),
       },
       history: history.results,

@@ -51,20 +51,20 @@ function Toolbar({ onBack, children }) {
 }
 
 /**
- * @param {{ system: System; me: User; users: User[]; doc?: string; readOnly?: boolean; onChanged?: () => void }} p  doc: "brs", "brs-2", "uat", "change_request", "changelog"
+ * @param {{ system: System; me: User; users: User[]; doc?: string; readOnly?: boolean; onChanged?: () => void; onWritePcn?: () => void }} p  doc: "brs", "brs-2", "uat", "change_request", "changelog"; onWritePcn: opens the Concept Note's editor (for those who may write it)
  */
-export default function DocumentsTab({ system, me, users, doc, readOnly = false, onChanged }) {
+export default function DocumentsTab({ system, me, users, doc, readOnly = false, onChanged, onWritePcn }) {
   const go = (/** @type {string} */ d) => (window.location.hash = `#/projects/${system.id}/docs${d ? `/${d}` : ""}`);
   if (doc === "uat") return <UatScript system={system} me={me} onBack={() => go("")} />;
   if (doc === "change_request") return <ChangeRequestDoc system={system} onBack={() => go("")} />;
   if (doc === "changelog") return <ChangelogDoc system={system} onBack={() => go("")} />;
   const m = doc?.match(/^([a-z_]+?)(?:-(\d+))?$/);
   if (m && KITS[m[1]]) return <KitDocument key={doc} system={system} kit={KITS[m[1]]} version={m[2] ? Number(m[2]) : null} readOnly={readOnly} onBack={() => go("")} onSubmitted={onChanged} />;
-  return <DocumentsHome system={system} users={users} go={go} />;
+  return <DocumentsHome system={system} users={users} go={go} onWritePcn={onWritePcn} />;
 }
 
-/** The list, in lifecycle order. @param {{ system: System; users: User[]; go: (d: string) => void }} p */
-function DocumentsHome({ system, go }) {
+/** The list, in lifecycle order. @param {{ system: System; users: User[]; go: (d: string) => void; onWritePcn?: () => void }} p */
+function DocumentsHome({ system, go, onWritePcn }) {
   const [state, setState] = useState(/** @type {{ kits: KitState[]; canEdit: boolean } | null} */ (null));
   const [life, setLife] = useState(/** @type {any} */ (null));
   const [error, setError] = useState("");
@@ -82,7 +82,10 @@ function DocumentsHome({ system, go }) {
   const uat = life?.testSummary?.UAT;
   const cr = life?.records?.deployment;
   const releases = kit("release_notes").versions.length;
-  /** @type {{ key: string; icon: typeof FileText; name: string; stage: string; status: string; tone: string; actions: { label: string; to: string; primary?: boolean }[] }[]} */
+  // The buttons open the lifecycle stage that holds the UAT tests or the Change Request (LifecyclePage finds it in
+  // the project's own lifecycle), rather than whichever stage is current.
+  const lifecycleAt = (/** @type {"uat_tests" | "change_request"} */ what) => `#/projects/${system.id}/lifecycle/${what}`;
+  /** @type {{ key: string; icon: typeof FileText; name: string; stage: string; status: string; tone: string; actions: { label: string; to: string; primary?: boolean; onClick?: () => void }[] }[]} */
   const rows = [
     {
       key: "pcn",
@@ -91,7 +94,12 @@ function DocumentsHome({ system, go }) {
       stage: "1 PCN Draft · 3 PCN Sign Off",
       status: system.pcn ? "Written" : "Not written yet",
       tone: system.pcn ? "ok" : "",
-      actions: [{ label: system.pcn ? "Open" : "Write it on the project's Overview", to: system.pcn ? `#/projects/${system.id}/pcn` : `#/projects/${system.id}`, primary: !system.pcn }],
+      actions: system.pcn
+        ? [{ label: "Open", to: `#/projects/${system.id}/pcn` }]
+        : onWritePcn
+          ? [{ label: "Write it", to: "", onClick: onWritePcn, primary: true }]
+          : [],
+      ...(!system.pcn && !onWritePcn ? { status: "Not written yet: the project's lead or a manager writes it" } : {}),
     },
     ...["brs", "bss"].map((k) => {
       const s = kit(k);
@@ -116,7 +124,7 @@ function DocumentsHome({ system, go }) {
       stage: "13 UATs",
       status: uat ? `${uat.total} test case${uat.total === 1 ? "" : "s"}: ${uat.pass} passed, ${uat.fail} failed, ${uat.waived ?? 0} waived` : "No UAT test cases yet: add them in the UATs stage",
       tone: uat?.total ? "info" : "",
-      actions: [{ label: "Add and run tests", to: `#/projects/${system.id}/lifecycle` }, { label: "Print the UAT script", to: `#/projects/${system.id}/docs/uat`, primary: !!uat?.total }],
+      actions: [{ label: "Add and run tests", to: lifecycleAt("uat_tests") }, { label: "Print the UAT script", to: `#/projects/${system.id}/docs/uat`, primary: !!uat?.total }],
     },
     {
       key: "change_request",
@@ -125,7 +133,7 @@ function DocumentsHome({ system, go }) {
       stage: "14 Deployment",
       status: cr?.plan ? `Filled in${cr.approver ? `, approved by ${cr.approver}` : ""}` : "Not filled in yet: it's the Deployment stage's record",
       tone: cr?.approver ? "ok" : cr?.plan ? "info" : "",
-      actions: [{ label: "Fill it in", to: `#/projects/${system.id}/lifecycle` }, { label: "Print the form", to: `#/projects/${system.id}/docs/change_request`, primary: !!cr?.plan }],
+      actions: [{ label: "Fill it in", to: lifecycleAt("change_request") }, { label: "Print the form", to: `#/projects/${system.id}/docs/change_request`, primary: !!cr?.plan }],
     },
     {
       key: "release_notes",
@@ -167,11 +175,17 @@ function DocumentsHome({ system, go }) {
             </span>
             <span className={`lc-pill ${r.tone}`}>{r.status}</span>
             <span className="docs-actions">
-              {r.actions.map((a) => (
-                <a key={a.label} className={`btn ${a.primary ? "btn-navy" : "btn-ghost"} sm`} href={a.to} onClick={(e) => (a.to.includes("/docs/") ? (e.preventDefault(), go(a.to.split("/docs/")[1])) : undefined)}>
-                  {a.label}
-                </a>
-              ))}
+              {r.actions.map((a) =>
+                a.onClick ? (
+                  <button key={a.label} type="button" className={`btn ${a.primary ? "btn-navy" : "btn-ghost"} sm`} onClick={a.onClick}>
+                    {a.label}
+                  </button>
+                ) : (
+                  <a key={a.label} className={`btn ${a.primary ? "btn-navy" : "btn-ghost"} sm`} href={a.to} onClick={(e) => (a.to.includes("/docs/") ? (e.preventDefault(), go(a.to.split("/docs/")[1])) : undefined)}>
+                    {a.label}
+                  </a>
+                ),
+              )}
             </span>
           </li>
         ))}
@@ -784,7 +798,7 @@ export function ChangeRequestForm({ value, disabled, onSave, systemId }) {
       }}
     >
       {CHANGE_REQUEST_FIELDS.map((g) => (
-        <fieldset key={g.group} className="lcs-fs">
+        <fieldset key={g.group} className="lcs-fs" disabled={disabled}>
           <legend>{g.group}</legend>
           <div className="doc-fields">
             {g.fields.map((f) => (
@@ -798,8 +812,10 @@ export function ChangeRequestForm({ value, disabled, onSave, systemId }) {
         </fieldset>
       ))}
       <div className="lc-row">
-        {!disabled && (
-          <button className="btn btn-ghost sm">
+        {disabled ? (
+          <span className="muted">Only people on this project can fill this in.</span>
+        ) : (
+          <button className="btn btn-navy sm">
             <Check size={14} /> Save the change request
           </button>
         )}

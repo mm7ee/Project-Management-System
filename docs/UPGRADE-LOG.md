@@ -1728,3 +1728,16 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   `max_people`, `max_workspaces`, `navi_enabled`, `navi_models`; `accounts.platform_operator`; the triggers for the
   limits and the owner-only flag.
 - **Tests:** `tests/organisationOperators.test.js` (backend).
+
+## Project documents: every button opens what it says (2026-12-01)
+
+- **Write the PCN from the Documents tab:** "Write it" opens the Concept Note form there and then. On the Overview,
+  "Add a Project Concept Note" now shows whatever the project's status (it showed only for Ideas, so most projects had
+  no way to write one). The project's lead may write its first PCN too, as well as managers (the lifecycle's PCN
+  Draft is the lead's); after that, its author and managers keep it.
+- **"Add and run tests"** opens the lifecycle's UATs stage, with its test cases, and **"Fill it in"** opens the
+  Deployment stage's Change Request form, rather than whichever stage the project is at. A stage can be linked to:
+  `#/projects/<id>/lifecycle/uat_tests`, `/change_request`, or a stage's code (`/lifecycle/uat`).
+- **Everyone on the project can fill in the lifecycle's records** (the Change Request, tests, risks, environments):
+  the page used a narrower rule than the server and showed people assigned to the project a read-only form. The
+  Change Request form now says when it is read-only, and its Save button stands out.

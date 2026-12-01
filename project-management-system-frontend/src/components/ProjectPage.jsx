@@ -128,6 +128,17 @@ export default function ProjectPage(p) {
   }, [system.id, section]);
   const [onePager, setOnePager] = useState(false);
   useEffect(() => setOnePager(false), [system.id]);
+  // A new Concept Note, filled in from the project.
+  const startPcn = () =>
+    setEditingPcn({
+      ...emptyPcn(
+        me.name,
+        new Date().toISOString().slice(0, 10),
+        users.filter((u) => u.role === "manager"),
+      ),
+      title: system.name,
+      concept: system.description,
+    });
   // Request update from the header: the form lives in the Overview's side column.
   const askForUpdate = () => {
     if (p.section !== "overview") window.location.hash = `#/projects/${system.id}`;
@@ -164,6 +175,40 @@ export default function ProjectPage(p) {
 
       {error && <p className="form-error banner">{error}</p>}
       <ProjectKeys system={system} readOnly={p.readOnly} canCreate={p.canCreateItems} />
+      {/* The Concept Note's editor: from the Overview, or the Documents tab's "Write it". */}
+      {editingPcn && (
+        <div className="backdrop modal-backdrop" onClick={() => setEditingPcn(null)}>
+          <form
+            className="modal modal-wide pcn-modal"
+            role="dialog"
+            aria-label="Edit Project Concept Note"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const pcn = { ...editingPcn, proposedDates: editingPcn.proposedDates.filter((d) => d) };
+              if (await attempt(() => api(`/systems/${system.id}`, "PATCH", { pcn }).then(p.onChanged))) setEditingPcn(null);
+            }}
+          >
+            <button type="button" className="close-btn" onClick={() => setEditingPcn(null)} aria-label="Close">
+              <X size={18} />
+            </button>
+            <button type="button" className="modal-back" onClick={() => setEditingPcn(null)} aria-label="Back to the previous page (nothing is saved)">
+              <ArrowLeft size={16} aria-hidden="true" /> Back
+            </button>
+            <h2>{system.pcn ? "Edit Project Concept Note" : "Add a Project Concept Note"}</h2>
+            <PcnForm value={editingPcn} onChange={setEditingPcn} users={users} />
+            {error && <p className="form-error">{error}</p>}
+            <div className="modal-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setEditingPcn(null)}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-amber" disabled={!editingPcn.title.trim()}>
+                Save PCN
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {onePager && overview.data && <OnePager system={system} data={overview.data} me={me} onClose={() => setOnePager(false)} />}
 
       {p.section === "risks" ? (
@@ -178,11 +223,11 @@ export default function ProjectPage(p) {
         <ProjectChat system={system} me={me} users={users} />
       ) : p.section === "docs" ? (
         <>
-          <DocumentsTab system={system} me={me} users={users} doc={p.itemKey} readOnly={p.readOnly} onChanged={p.onChanged} />
+          <DocumentsTab system={system} me={me} users={users} doc={p.itemKey} readOnly={p.readOnly} onChanged={p.onChanged} onWritePcn={p.canEditPcn && !p.readOnly ? startPcn : undefined} />
           {!p.itemKey && <ProjectFiles system={system} documents={p.documents} users={users} now={now} readOnly={p.readOnly} canSeeHistory={!!p.canManage && !p.readOnly} onChanged={p.onChanged} />}
         </>
       ) : p.section === "lifecycle" ? (
-        <LifecyclePage system={system} me={me} users={users} now={now} readOnly={p.readOnly} onChanged={p.onChanged} />
+        <LifecyclePage system={system} me={me} users={users} now={now} readOnly={p.readOnly} onChanged={p.onChanged} stage={p.itemKey} />
       ) : null}
       {(p.section === "items" || p.section === "board" || p.section === "backlog") && !p.itemKey && (
         <nav className="ck-work-switch seg" aria-label="Work views">
@@ -257,58 +302,12 @@ export default function ProjectPage(p) {
                   onMoveOn={() => attempt(() => api(`/systems/${system.id}`, "PATCH", { status: "UPCOMING" }).then(p.onChanged)).then(() => undefined)}
                 />
               ) : (
-                p.canManage &&
-                system.status === "IDEA" && (
-                  <button
-                    className="btn btn-ghost block-sm pcn-add"
-                    onClick={() =>
-                      setEditingPcn({
-                        ...emptyPcn(
-                          me.name,
-                          new Date().toISOString().slice(0, 10),
-                          users.filter((u) => u.role === "manager"),
-                        ),
-                        title: system.name,
-                        concept: system.description,
-                      })
-                    }
-                  >
+                p.canEditPcn &&
+                !p.readOnly && (
+                  <button className="btn btn-ghost block-sm pcn-add" onClick={startPcn}>
                     <FileText size={15} /> Add a Project Concept Note
                   </button>
                 )
-              )}
-              {editingPcn && (
-                <div className="backdrop modal-backdrop" onClick={() => setEditingPcn(null)}>
-                  <form
-                    className="modal modal-wide pcn-modal"
-                    role="dialog"
-                    aria-label="Edit Project Concept Note"
-                    onClick={(e) => e.stopPropagation()}
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const pcn = { ...editingPcn, proposedDates: editingPcn.proposedDates.filter((d) => d) };
-                      if (await attempt(() => api(`/systems/${system.id}`, "PATCH", { pcn }).then(p.onChanged))) setEditingPcn(null);
-                    }}
-                  >
-                    <button type="button" className="close-btn" onClick={() => setEditingPcn(null)} aria-label="Close">
-                      <X size={18} />
-                    </button>
-                    <button type="button" className="modal-back" onClick={() => setEditingPcn(null)} aria-label="Back to the previous page (nothing is saved)">
-                      <ArrowLeft size={16} aria-hidden="true" /> Back
-                    </button>
-                    <h2>{system.pcn ? "Edit Project Concept Note" : "Add a Project Concept Note"}</h2>
-                    <PcnForm value={editingPcn} onChange={setEditingPcn} users={users} />
-                    {error && <p className="form-error">{error}</p>}
-                    <div className="modal-actions">
-                      <button type="button" className="btn btn-ghost" onClick={() => setEditingPcn(null)}>
-                        Cancel
-                      </button>
-                      <button type="submit" className="btn btn-amber" disabled={!editingPcn.title.trim()}>
-                        Save PCN
-                      </button>
-                    </div>
-                  </form>
-                </div>
               )}
               <Card title="Overview">
                 {system.description ? <p className="drawer-desc flush">{system.description}</p> : <p className="lead-none">No description yet.</p>}

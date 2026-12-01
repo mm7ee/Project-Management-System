@@ -626,8 +626,8 @@ export default function Dashboard({ data, reload }) {
                   projectId: selectedId,
                   section: projectTab ?? "overview",
                   // The work item open (KEY-n), or the PMS document open on the Documents tab (brs-2).
-                  ...(itemKey && /^[A-Z]{2,10}-d{1,7}$/.test(itemKey) ? { itemKey } : {}),
-                  ...(projectTab === "docs" && itemKey && /^[a-z_]{2,30}-d{1,4}$/.test(itemKey) ? { document: itemKey } : {}),
+                  ...(itemKey && /^[A-Z]{2,10}-\d{1,7}$/.test(itemKey) ? { itemKey } : {}),
+                  ...(projectTab === "docs" && itemKey && /^[a-z_]{2,30}(?:-\d{1,4})?$/.test(itemKey) ? { document: itemKey } : {}),
                 }
               : { page: view }
           }
@@ -699,10 +699,10 @@ export default function Dashboard({ data, reload }) {
               onOpenFeature={(feature) => setFeatureEdit({ feature })}
               onNewFeature={() => setFeatureEdit({ feature: null, systemId: selected.id })}
               onChanged={reload}
-              canEditPcn={can("manage_systems") || selected.pcnBy === me.id}
+              canEditPcn={can("manage_systems") || selected.pcnBy === me.id || (!selected.pcn && selected.lead === me.id)}
               section={projectTab === "docs" ? "docs" : projectTab === "lifecycle" ? "lifecycle" : projectTab === "risks" || projectTab === "testing" || projectTab === "team" || projectTab === "activity" || projectTab === "chat" ? projectTab : projectTab === "backlog" ? "backlog" : projectTab === "timeline" ? "timeline" : showBoard ? "board" : showItems ? "items" : "overview"}
               canAssignOthers={can("edit_work_items")}
-              itemKey={showItems || projectTab === "docs" ? itemKey : undefined}
+              itemKey={showItems || projectTab === "docs" || projectTab === "lifecycle" ? itemKey : undefined}
               canCreateItems={can("create_work_items")}
               readOnly={!!data.viewOnly}
               onSignPcn={(index, decision, remarks) => signPcn(selected.id, index, decision, remarks)}
