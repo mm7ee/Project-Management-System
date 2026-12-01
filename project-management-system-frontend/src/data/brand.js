@@ -16,8 +16,8 @@ export const BRAND = Object.freeze({
   supportEmail: "",
   /** The AI assistant's name. Neutral, so it reads well under any organisation's brand. */
   assistantName: "Navi",
-  /** The quiet credit on organisation-branded pages, emails and exports. */
-  poweredBy: "Powered by Project Management System",
+  /** The quiet credit on organisation-branded pages, emails and exports: the platform is Omnicontact's. */
+  poweredBy: "Powered by Omnicontact",
 });
 
 /**

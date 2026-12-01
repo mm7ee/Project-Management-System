@@ -1,6 +1,7 @@
 /* The sign-in pages (docs/branding-plan.md):
-     State A, the platform page: no organisation chosen. Neutral: the PMS wordmark in platform ink, a soft gradient
-       and a dot grid in CSS, no images and no organisation's anything.
+     State A, the platform page: no organisation chosen. In Omnicontact's blue (the platform is Omnicontact's, and
+       "Powered by Omnicontact" says so on every organisation's pages): the PMS wordmark and main button in its logo
+       blue, a brighter blue for the accents. No images and no organisation's logo.
      State B, an organisation's sign-in page: its logo (or monogram) and name, its accent on the main button and
        focus rings, and its sign-in tint in the background. "Powered by" stays small, in the footer.
    Both follow the theme the browser remembers (light, dark, futuristic). */
@@ -203,13 +204,15 @@
    stops for reduced motion, and pauses while the tab is hidden or the art is off screen.
    ===================================================================================================================== */
 .landing.lp-a {
-  --lp-teal: #1d7368;   /* the turning word and the timeline's "Today": 5.4:1 on the light page */
-  --lp-band: color-mix(in srgb, var(--brand-steel) 14%, transparent);
+  --lp-brand: #153d77;  /* Omnicontact's logo blue: the wordmark and the main button (10.5:1 on the light page) */
+  --lp-teal: #1f63b8;   /* the brighter blue: the turning word, icons and the timeline's "Today" (5.6:1 on the light page) */
+  --focus: #1f63b8;
+  --lp-band: color-mix(in srgb, var(--lp-brand) 14%, transparent);
   overflow: hidden;
   background: var(--lp-bg);
 }
-:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing.lp-a { --lp-teal: #4fd1c0; --lp-band: rgba(143, 179, 212, 0.18); }
-:root[data-theme="futuristic"] .landing.lp-a { --lp-teal: #3ee6d4; --lp-band: rgba(110, 140, 255, 0.22); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing.lp-a { --lp-brand: #9dbdf0; --lp-teal: #7fb2ff; --focus: #7fb2ff; --lp-band: rgba(127, 178, 255, 0.18); }
+:root[data-theme="futuristic"] .landing.lp-a { --lp-teal: #8ab8ff; --lp-band: rgba(110, 160, 255, 0.22); }
 
 /* The timeline behind everything */
 .lp-a-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
@@ -234,7 +237,10 @@
 .lp-a-hero { display: grid; gap: 16px; align-content: start; justify-items: center; text-align: center; min-width: 0; }
 @media (min-width: 1024px) { .lp-a-hero { justify-items: start; text-align: left; } }
 .lp-a-wm { margin: 0; display: grid; gap: 10px; line-height: 1; justify-items: inherit; }
-.lp-a-pms { font-size: clamp(56px, 8vw, 92px); font-weight: 900; letter-spacing: -0.04em; color: var(--lp-ink); }
+.lp-a-pms { font-size: clamp(56px, 8vw, 92px); font-weight: 900; letter-spacing: -0.04em; color: var(--lp-brand); }
+/* The main button in the logo blue; on dark themes a brighter shade of it, so it stands out (white text 6.5:1). */
+.landing.lp-a .lp-submit { background: #153d77; color: #fff; }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing.lp-a .lp-submit { background: #2a5aa8; color: #fff; }
 .lp-a-full { font-size: 12.5px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: var(--lp-dim); }
 .lp-a-head { margin: 8px 0 0; font-size: clamp(26px, 3.6vw, 42px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--lp-ink); }
 .lp-a-rot { display: inline-block; height: 1.15em; overflow: hidden; vertical-align: bottom; color: var(--lp-teal); }

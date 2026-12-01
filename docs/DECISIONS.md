@@ -1746,3 +1746,19 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
 - **Every download says which version it is:** `x-document-revision` and `x-content-sha256`. An old version always
   downloads (never opens in the page), named "Name (v2).ext".
 - **Existing documents became version 1,** with their SHA-256 worked out from their bytes.
+
+## The platform is Omnicontact's: "Powered by Omnicontact", and its blue on the home page (2026-12-01)
+
+- **The owner's decision,** replacing part of "The platform is neutral" (2026-11-27):
+  - **The credit line** on every organisation's pages, emails, exports, portal and executive page is "Powered by
+    Omnicontact" (`BRAND.poweredBy`). Omnicontact provides the platform; other organisations use it.
+  - **The platform's home page (State A)** uses Omnicontact's logo blue, `#153d77`, for the PMS wordmark and the
+    Continue button, and a brighter blue, `#1f63b8` (5.6:1 on the page), for the turning word, icons, focus rings and
+    the timeline's "Today". Dark themes use lighter shades (`#9dbdf0`, `#7fb2ff`) and a `#2a5aa8` button.
+- **Still kept:**
+  - No organisation's logo on the home page, and no list of organisations.
+  - Each organisation's own sign-in page and app carry its own branding.
+  - An email or page never shows another organisation's name or colours as its own; the credit line is the one
+    exception, and `tests/brandEmail.test.js` checks exactly that.
+- **Omnicontact's logo** (light backgrounds) is now the official blue one, set in its branding row on 2026-12-01, and
+  every organisation's sign-in heading takes its own accent colour.

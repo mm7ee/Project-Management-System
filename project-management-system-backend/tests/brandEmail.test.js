@@ -29,13 +29,16 @@ describe("branded emails", () => {
     expect(b.html).toContain("Demo Co");
   });
 
-  it("is neutral without an organisation, and never names another one", () => {
+  it("is neutral without an organisation, and never names another one (only the credit line: Powered by Omnicontact)", () => {
     const b = brandEmail(env, null, mail.subject, mail.html);
     expect(b.subject).toBe(mail.subject);
     expect(b.html).toContain(`>${BRAND.shortName}</p>`);
-    expect(b.html).not.toMatch(/Omni|Pulse|PULSE|#ed0000|#2c3280|#101553/);
+    expect(b.html).toContain(BRAND.poweredBy);
+    // Apart from the platform's credit line, nothing of Omnicontact or any other organisation: not its name, nor its colours.
+    const withoutCredit = (/** @type {string} */ h) => h.split(BRAND.poweredBy).join("");
+    expect(withoutCredit(b.html)).not.toMatch(/Omni|Pulse|PULSE|#ed0000|#2c3280|#101553/);
     const alpha = brandEmail(env, view({}), mail.subject, mail.html).html;
-    expect(alpha).not.toMatch(/Omni|Bravo/);
+    expect(withoutCredit(alpha)).not.toMatch(/Omni|Bravo/);
   });
 
   it("escapes the organisation's name and leaves user text alone", () => {
