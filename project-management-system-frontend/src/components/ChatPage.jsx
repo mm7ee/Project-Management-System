@@ -8,6 +8,7 @@ import { api, uploadChatFile } from "../data/api";
 import { initials } from "../data/systems";
 import { INLINE_IMAGE, MAX_CHAT_FILE, MAX_CHAT_FILES, MAX_GROUP_NAME, MAX_MESSAGE, POLL_BADGE_MS, POLL_LIST_MS, POLL_OPEN_MS, QUICK_REACTIONS, conversationTitle, fileSize, messagePreview } from "../data/chat";
 import Markdown from "./Markdown";
+import { BRAND } from "../data/brand";
 import { EmojiPicker, FileList, GifPicker, GifView, PendingFiles, Sticker, StickerPicker } from "./ChatExtras";
 /**
  * Whether the tab is in view: polling slows to nothing while it isn't.
@@ -105,7 +106,8 @@ export default function ChatPage({ me, users, canModerate, openId, onUnread, doc
   const [error, setError] = useState("");
   const synced = useRef(false);
   const byId = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
-  const nameOf = useCallback(/** @param {string} id */ (id) => byId.get(id)?.name ?? "Someone", [byId]);
+  // "pms": PMS's own lines, such as project alerts in a project's channel (src/projectAlerts.js in the Worker).
+  const nameOf = useCallback(/** @param {string} id */ (id) => (id === "pms" ? BRAND.shortName : (byId.get(id)?.name ?? "Someone")), [byId]);
   const loadList = useCallback(async () => {
     // The first load also adds you to the channels of the projects you lead or work on.
     const res = await /** @type {Promise<{ conversations: Conversation[]; unread: number; }>} */ (/** @type {unknown} */ (api(`/chat${synced.current ? "" : "?sync=1"}`)));
@@ -483,7 +485,7 @@ function ConversationView({ id, conversation, me, users, nameOf, canModerate, on
                   </div>
                 )}
                 {m.kind === "event" ? (
-                  <p className="chat-event">
+                  <p className={`chat-event${m.userId === "pms" ? " chat-alert" : ""}`}>
                     <b>{mine ? "You" : nameOf(m.userId)}</b> {m.body} · {clock(m.createdAt)}
                   </p>
                 ) : (

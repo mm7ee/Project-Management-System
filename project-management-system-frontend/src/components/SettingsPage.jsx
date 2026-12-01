@@ -19,7 +19,7 @@ import { DEFAULT_PASSWORD_POLICY, passwordProblem } from "../data/password";
 import { initials } from "../data/systems";
 import { PERMISSIONS, ROLE_LABEL } from "../data/roles";
 import { Choice, Section } from "./SettingsParts";
-import { InstallSection, NotificationPrefs } from "./NotificationSettings";
+import { InstallSection, NotificationPrefs, ProjectAlertPrefs } from "./NotificationSettings";
 import { ApiTokensSection, NotificationOptOuts } from "./AdminSettings";
 import { RETENTION } from "../data/retention";
 const PAGE_STORE = "pms:settings-page"; // the page last opened, per browser
@@ -341,6 +341,7 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
           {shown === "notifications" && (
             <>
               <NotificationPrefs prefs={prefs} hasEmail={!!me.email} setPref={setPref} />
+              <ProjectAlertPrefs prefs={prefs} setPref={setPref} />
               <NotificationOptOuts />
             </>
           )}

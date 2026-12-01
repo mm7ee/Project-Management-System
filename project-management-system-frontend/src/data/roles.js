@@ -123,7 +123,7 @@ export function membershipsProblem(roles) {
 export function isAssigned(user, system) {
   return system.lead === user.id || !!user.projectIds?.includes(system.id);
 }
-/** @type {Prefs} */ export const DEFAULT_PREFS = { theme: "light", motion: "full", density: "comfortable", start: "DASHBOARD", projectsView: "grid", glass: "2", emailAlerts: "on", emailSummaries: "on", aiMemory: "off" };
+/** @type {Prefs} */ export const DEFAULT_PREFS = { theme: "light", motion: "full", density: "comfortable", start: "DASHBOARD", projectsView: "grid", glass: "2", emailAlerts: "on", emailSummaries: "on", aiMemory: "off", alertCritical: "all", alertOverdue: "all", alertOnHold: "all" };
 /** @type {{ [K in Exclude<keyof Prefs, keyof PagePrefs>]: readonly string[] | null }} */ const PREF_CHOICES = {
   theme: ["light", "futuristic", "system"],
   motion: ["full", "reduced"],
@@ -134,6 +134,10 @@ export function isAssigned(user, system) {
   emailAlerts: ["on", "off"],
   emailSummaries: ["on", "off"],
   aiMemory: ["off", "on"],
+  // Project alerts (src/data/projectAlerts.js): the notifications panel and email, the panel only, or off.
+  alertCritical: ["all", "panel", "off"],
+  alertOverdue: ["all", "panel", "off"],
+  alertOnHold: ["all", "panel", "off"],
 };
 /**
  * Keeps only known keys with allowed values; anything else falls back to the default.
@@ -230,6 +234,9 @@ export const START_KEYS = /** @type {const} */ (["DASHBOARD", "ALL", "MINE", "BL
  * @property {"on" | "off"} emailAlerts
  * @property {"on" | "off"} emailSummaries
  * @property {"on" | "off"} aiMemory  Ask AI may remember preferences (Settings → Ask AI memory)
+ * @property {"all" | "panel" | "off"} alertCritical  a project of theirs turns critical (src/data/projectAlerts.js)
+ * @property {"all" | "panel" | "off"} alertOverdue  a project of theirs goes past its due date
+ * @property {"all" | "panel" | "off"} alertOnHold  a project of theirs is put on hold, or resumes
  * @property {PagePrefs["workViews"]} [workViews] Saved views on projects' Work tabs.
  * @property {PagePrefs["workFilters"]} [workFilters] The filters last chosen on each project's Work tab.
  * @property {PagePrefs["lastTabs"]} [lastTabs] The tab last open on each project.

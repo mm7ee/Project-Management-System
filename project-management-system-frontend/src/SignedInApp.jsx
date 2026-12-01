@@ -27,7 +27,7 @@ import ProjectPage from "./components/ProjectPage";
 import UpdateModal from "./components/UpdateModal";
 import AddSystemModal from "./components/AddSystemModal";
 import SettingsPage from "./components/SettingsPage";
-import { DeliverySection } from "./components/NotificationSettings";
+import { DeliverySection, ProjectAlertChannels } from "./components/NotificationSettings";
 import ReportsHub from "./components/reports/ReportsHub";
 import ActivityPage from "./components/ActivityPage";
 import UsersPage from "./components/UsersPage";
@@ -819,7 +819,12 @@ export default function Dashboard({ data, reload }) {
                           </>
                         ),
                       },
-                      { group: SET, key: "delivery", label: "Email & Teams", icon: Send, content: <DeliverySection /> },
+                      { group: SET, key: "delivery", label: "Email & Teams", icon: Send, content: (
+                          <>
+                            <DeliverySection />
+                            <ProjectAlertChannels />
+                          </>
+                        ) },
                     ]
                   : []),
                 ...(can("manage_users")

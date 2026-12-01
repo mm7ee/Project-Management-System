@@ -3,7 +3,8 @@
 import { BRAND } from "../data/brand";
 import { useEffect, useState } from "react";
 import qrcode from "qrcode-generator";
-import { Bell, Download, Send, Smartphone } from "lucide-react";
+import { Bell, Download, Send, Siren, Smartphone } from "lucide-react";
+import { ALERT_CHOICES, ALERT_CHOICE_LABEL, PROJECT_ALERT_KINDS, PROJECT_ALERT_META, REMINDER_DAYS } from "../data/projectAlerts";
 import { api } from "../data/api";
 import { canPromptInstall, isInstalled, isIos, onInstallChange, promptInstall } from "../data/install";
 import { Choice, Section } from "./SettingsParts";
@@ -33,6 +34,73 @@ export function NotificationPrefs({ prefs, hasEmail, setPref }) {
         <Choice label="Email me summaries" value={prefs.emailSummaries} onChange={(v) => setPref("emailSummaries", v)} options={ON_OFF} />
       </div>
       {!hasEmail && <p className="set-note">Add your work email under Profile to receive these by email.</p>}
+    </Section>
+  );
+}
+const ALERT_OPTIONS = ALERT_CHOICES.map((value) => ({ value, label: ALERT_CHOICE_LABEL[value] }));
+/**
+ * Project alerts (src/data/projectAlerts.js): for the projects this person leads or works on, what they get when one
+ * turns critical, goes overdue or is put on hold.
+ * @param {{ prefs: Prefs; setPref: <K extends keyof Prefs>(k: K, v: Prefs[K]) => void }} props
+ */
+export function ProjectAlertPrefs({ prefs, setPref }) {
+  return (
+    <Section
+      icon={<Siren size={18} />}
+      title="Project alerts"
+      sub={`For the projects you lead or work on: told when it starts, reminded every ${REMINDER_DAYS} days while it lasts, and told when it's over. They're also posted in the project's chat and the team's Teams channel, if your organisation has those on.`}
+    >
+      {PROJECT_ALERT_KINDS.map((k) => (
+        <div className="set-row" key={k}>
+          <div>
+            <b>{PROJECT_ALERT_META[k].label}</b>
+            <span>{PROJECT_ALERT_META[k].about}</span>
+          </div>
+          <Choice label={PROJECT_ALERT_META[k].label} value={prefs[PROJECT_ALERT_META[k].pref]} onChange={(v) => setPref(PROJECT_ALERT_META[k].pref, v)} options={ALERT_OPTIONS} />
+        </div>
+      ))}
+      <p className="set-note">"Panel only" never emails you. "Email me alerts" above off stops every alert email, these included.</p>
+    </Section>
+  );
+}
+/**
+ * Administrators: whether project alerts are also posted in each project's chat channel and in the Teams channel.
+ */
+export function ProjectAlertChannels() {
+  const [v, setV] = useState(/** @type {{ chat: boolean; teams: boolean } | null} */ (null));
+  const [msg, setMsg] = useState(/** @type {{ ok: boolean; text: string } | null} */ (null));
+  useEffect(() => {
+    api("/settings/project-alerts")
+      .then((r) => setV(/** @type {{ chat: boolean; teams: boolean }} */ (r)))
+      .catch(() => undefined);
+  }, []);
+  if (!v) return null;
+  const save = /** @param {Partial<{ chat: boolean; teams: boolean }>} change */ async (change) => {
+    setMsg(null);
+    try {
+      setV(/** @type {{ chat: boolean; teams: boolean }} */ (await api("/settings/project-alerts", "PUT", change)));
+      setMsg({ ok: true, text: "Saved." });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "Couldn't save" });
+    }
+  };
+  return (
+    <Section icon={<Siren size={18} />} title="Project alerts in chat and Teams" sub="When a project turns critical, goes overdue or is put on hold, its lead and team are told on their panel and by email, as each chooses. These post it for the whole team too.">
+      <div className="set-row">
+        <div>
+          <b>In the project's chat</b>
+          <span>One line from {BRAND.shortName} in the project's channel; the people told join it.</span>
+        </div>
+        <Choice label="Project alerts in the project's chat" value={v.chat ? "on" : "off"} onChange={(x) => save({ chat: x === "on" })} options={ON_OFF} />
+      </div>
+      <div className="set-row">
+        <div>
+          <b>In the Teams channel</b>
+          <span>Posted to the Teams channel connected above (nothing is sent until one is).</span>
+        </div>
+        <Choice label="Project alerts in Teams" value={v.teams ? "on" : "off"} onChange={(x) => save({ teams: x === "on" })} options={ON_OFF} />
+      </div>
+      {msg && <p className={msg.ok ? "form-ok" : "form-error"}>{msg.text}</p>}
     </Section>
   );
 }

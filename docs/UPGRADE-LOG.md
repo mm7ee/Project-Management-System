@@ -1741,3 +1741,16 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Everyone on the project can fill in the lifecycle's records** (the Change Request, tests, risks, environments):
   the page used a narrower rule than the server and showed people assigned to the project a read-only form. The
   Change Request form now says when it is read-only, and its Save button stands out.
+
+## Project alerts: critical, overdue, on hold (2026-12-01)
+
+- **The lead and team of a project are told when it turns critical, goes overdue or is put on hold,** again each week
+  while it lasts, and when it's over: on the notifications panel (a siren icon), by email, as a highlighted line from
+  PMS in the project's chat channel, and in the Teams channel.
+- **Settings → Notifications → Project alerts:** each person chooses, for each kind, "Panel and email", "Panel only"
+  or "Off".
+- **Settings → Email & Teams → Project alerts in chat and Teams** (administrators): post them in projects' chat
+  channels and the Teams channel, or not.
+- **On hold** used to send a plain "assigned" notification; it's now a project alert, with the same choices.
+- **Migration `0039_project_alerts.sql`** (reverse in `down/`): `project_alert_state`.
+- **Tests:** `tests/projectAlerts.test.js` (backend); `tests/progress.test.js` updated for the new wording.

@@ -1792,3 +1792,27 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   - **Branding:** its logo, colours and theme, opened straight after it is made.
 - **Not editable by the organisation:** the limits and Navi columns are readable by the app's role but only the owner
   connection writes them.
+
+## Project alerts: critical, overdue, on hold (2026-12-01)
+
+- **Three states, one rule each** (src/data/projectAlerts.js, shared by the Worker and Settings):
+  - **Critical:** the project's health is Red (Off track) for a reason other than its date: blocked for over a week,
+    far behind pace, a stage at twice its target, no update for twice the stall limit, many overdue work items.
+  - **Overdue:** past its due date and not finished. Being late is not also called critical: past the due date the
+    plan expects 100%, so "behind pace" says the same thing and isn't counted.
+  - **On hold:** paused on purpose, with its reason. A project on hold is neither critical nor overdue meanwhile.
+- **When:** told when it starts, a reminder every 7 days while it lasts, and once when it's over (on the panel only,
+  never by email). On hold is told the moment someone sets it; the others within the hour (the cron), or at once when
+  the project's progress, status, due date or lead changes. `project_alert_state` (migration 0039) remembers each
+  project's states and when it was last told, and each change is claimed in one statement, so nothing is said twice.
+- **Who:** the project's lead and the developers assigned to it, never whoever made the change.
+- **Where, and who chooses:**
+  - **The notifications panel and email:** each person, per kind, in Settings → Notifications → Project alerts:
+    "Panel and email" (default), "Panel only" or "Off". "Email me alerts" off still stops every alert email.
+  - **The project's chat channel:** one highlighted line from PMS (sender `pms`, not an account); those told join
+    the channel, unless they left it.
+  - **The Teams channel:** one post.
+  - Chat and Teams are shared by the team, so they're the organisation's choice: Settings → Email & Teams → Project
+    alerts in chat and Teams (on by default). Teams is one channel webhook, so there are no personal Teams messages.
+- **The first run tells everyone about what is already critical or overdue:** on the live data, 11 critical and 10
+  overdue projects, 37 notifications to 14 people.

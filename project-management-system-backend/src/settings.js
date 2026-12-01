@@ -4,9 +4,9 @@
 // read every organisation's settings. The old `settings` table is no longer used (pulse_app can't even read it).
 import { DEFAULT_WORKSPACES } from "../../project-management-system-frontend/src/data/project";
 
-/** @typedef {"role_permissions" | "mfa_policy" | "signin_rules" | "password_policy" | "delivery" | "delivery_error"} OrgKey */
+/** @typedef {"role_permissions" | "mfa_policy" | "signin_rules" | "password_policy" | "delivery" | "delivery_error" | "project_alerts"} OrgKey */
 /** @typedef {"workload_limits" | "latest_briefing"} WorkspaceKey */
-/** @type {ReadonlySet<string>} */ const ORG_KEYS = new Set(["role_permissions", "mfa_policy", "signin_rules", "password_policy", "delivery", "delivery_error"]);
+/** @type {ReadonlySet<string>} */ const ORG_KEYS = new Set(["role_permissions", "mfa_policy", "signin_rules", "password_policy", "delivery", "delivery_error", "project_alerts"]);
 /** @type {ReadonlySet<string>} */ const WORKSPACE_KEYS = new Set(["workload_limits", "latest_briefing"]);
 
 /**

@@ -2657,6 +2657,9 @@ span.backlog-points { border-color: transparent; background: var(--track); }
 .chat-day::before, .chat-day::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .chat-event { text-align: center; font-size: 12.5px; color: var(--faint); margin: 8px 0; }
 .chat-event b { color: var(--muted); }
+/* PMS's own lines, such as project alerts: a highlighted note, not a whisper. */
+.chat-event.chat-alert { display: block; max-width: 640px; margin: 10px auto; padding: 8px 12px; text-align: left; color: var(--text); background: color-mix(in srgb, var(--warning, #d97706) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--warning, #d97706) 35%, transparent); border-radius: 10px; }
+.chat-event.chat-alert b { color: var(--warning-ink, #8a5a00); }
 .chat-msg { position: relative; display: flex; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; }
 .chat-msg.continued { padding-top: 1px; }
 .chat-msg:hover { background: var(--track); }

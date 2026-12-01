@@ -52,7 +52,7 @@ export function expectedProgress(s, now) {
  * @param {HealthFacts} facts
  * @param {number} now
  * @param {Limits} limits
- * @returns {{ rag: Rag; reasons: string[] }}
+ * @returns {{ rag: Rag; reasons: string[]; red?: string[] }}  red: the Red reasons alone
  */
 export function ragOf(s, facts, now, limits) {
   // Paused on purpose: not rated until it resumes, and the reason says why.
@@ -94,7 +94,8 @@ export function ragOf(s, facts, now, limits) {
     if (share > R.overdueShareRed) red.push(words);
     else if (share > R.overdueShareAmber) amber.push(words);
   }
-  if (red.length) return { rag: "RED", reasons: [...red, ...amber] };
+  // `red`: the Red reasons alone (project alerts tell a critical project's team why: src/data/projectAlerts.js).
+  if (red.length) return { rag: "RED", reasons: [...red, ...amber], red };
   if (amber.length) return { rag: "AMBER", reasons: amber };
   return { rag: "GREEN", reasons: ["On pace, unblocked and recently updated"] };
 }

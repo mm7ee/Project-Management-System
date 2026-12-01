@@ -34,6 +34,7 @@ import { runBriefing, runDailyDigests } from "./digest";
 import { toFeature } from "./rows";
 import { NO_TENANT, pgDatabase, tenantEnv } from "./pg";
 import { organizationsApi, platformApi, purgeDueOrganizations } from "./platform";
+import { alertChannels, runProjectAlerts } from "./projectAlerts";
 import { brandingFor, publicBrandingApi } from "./branding";
 import { HttpError, body, json } from "./http";
 import { adminAudit, auditEntry, changed } from "./audit";
@@ -1993,6 +1994,21 @@ async function api(req, env, path, ctx) {
     else await db.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL").bind(now, me.id).run();
     return json({ ok: true });
   }
+  // ----- project alerts: the project's chat and the Teams channel (the organisation's choice) -----
+  if (path === "/api/settings/project-alerts" && method === "GET") {
+    need("manage_users");
+    return json(await alertChannels(db));
+  }
+  if (path === "/api/settings/project-alerts" && method === "PUT") {
+    need("manage_users");
+    needOrgAdmin();
+    const b = /** @type {{ chat?: unknown; teams?: unknown }} */ (await body(req));
+    const before = await alertChannels(db);
+    const next = { chat: b.chat === undefined ? before.chat : !!b.chat, teams: b.teams === undefined ? before.teams : !!b.teams };
+    await saveSetting(db, "project_alerts").bind(JSON.stringify(next)).run();
+    if (next.chat !== before.chat || next.teams !== before.teams) await audit(db, req, me, "delivery_updated", null, { changed: [`project alerts: chat ${next.chat ? "on" : "off"}, Teams ${next.teams ? "on" : "off"}`] });
+    return json(next);
+  }
   // ----- email and Teams delivery (administrators) -----
   if (path === "/api/settings/delivery" && method === "GET") {
     need("manage_users");
@@ -2865,13 +2881,11 @@ async function api(req, env, path, ctx) {
         ...(holdChange && "on" in holdChange ? { hold: holdChange.on } : {}),
         ...(holdChange && "off" in holdChange ? { resumed: holdChange.off } : {}),
       });
-      if (holdChange) {
-        // The lead and developers hear when their project is paused or resumed (not whoever did it).
-        const team = [...new Set([next.lead, ...(await db.prepare("SELECT user_id FROM assignments WHERE system_id = ?").bind(id).all()).results.map((r) => /** @type {{ user_id: string }} */ (r).user_id)])].filter((u) => u && u !== me.id);
-        const title = "on" in holdChange ? `${next.name} is on hold` : `${next.name} has resumed`;
-        const why = "on" in holdChange ? `${me.name} put it on hold: ${holdChange.on}` : `${me.name} resumed it after ${holdChange.off} ${holdChange.off === 1 ? "day" : "days"} on hold.`;
-        if (team.length) alert(team.map((u) => ({ userId: /** @type {string} */ (u), kind: /** @type {const} */ ("assigned"), title, body: why, link: `#/projects/${id}` })), { title, body: why });
-      }
+    }
+    // Project alerts (src/projectAlerts.js): put on hold or resumed, gone critical or overdue, or out of it, its lead
+    // and team hear now (not whoever did it), on the panel, by email, in the project's chat and in Teams.
+    if (touchesProgress || b.dueAt !== undefined || b.lead !== undefined) {
+      ctx.waitUntil(runProjectAlerts(env, { systemId: id, actor: { id: me.id, name: me.name } }).catch((e) => noteFailure(db, "Project alerts", e)));
     }
     if (pcnChange) askToSign(next, /** @type {NonNullable<typeof next.pcn>} */ (next.pcn));
     const changed = detailFields.filter((f) => b[f] !== undefined && b[f] !== current[f]);
@@ -3918,6 +3932,8 @@ export default {
       // Measured progress for every project, so the stored figures stay true however the data changed.
       await refreshProgress(tenv.DB, new Date().toISOString()).catch((e) => console.error("Measuring progress failed", w.id, e));
       await runSlaChecks(tenv).catch((e) => noteFailure(tenv.DB, "Service desk SLA alerts", e));
+      // Projects gone critical, overdue or on hold (or out of it), and the weekly reminders (src/projectAlerts.js).
+      await runProjectAlerts(tenv).catch((e) => noteFailure(tenv.DB, "Project alerts", e));
     }
   },
 };

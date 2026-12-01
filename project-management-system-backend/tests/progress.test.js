@@ -153,8 +153,8 @@ describe("measured progress and On hold", () => {
     const s = await stored(measuredId);
     expect(s.hold).toMatchObject({ reason: "Waiting for the client's sign-off", by: "tom" });
     expect(s.status).toBe("WIP"); // its own status stays underneath
-    // The lead hears of it; whoever did it doesn't.
-    const told = await db`SELECT user_id, title, body FROM notifications WHERE title = ${`Measured ${tag} is on hold`}`;
+    // The lead hears of it (a project alert, src/projectAlerts.js); whoever did it doesn't.
+    const told = await db`SELECT user_id, title, body FROM notifications WHERE title = ${`On hold: Measured ${tag}`}`;
     expect(told.map((/** @type {any} */ n) => n.user_id)).toEqual([id("mia")]);
     expect(told[0].body).toContain("Waiting for the client's sign-off");
     // Not rated while it's paused, with the reason.
