@@ -2787,12 +2787,13 @@ span.backlog-points { border-color: transparent; background: var(--track); }
 .bi-clear:hover { color: var(--text); border-color: var(--cyan); }
 .bi-slicer { padding: 12px 14px; }
 .bi-slicer-title { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+/* The workspace slicer: Omnicontact's logo blue (#153d77); the chosen workspace a lighter blue. */
 .bi-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
-.bi-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 8px; border: 1.5px solid var(--navy); background: var(--navy-900); color: #fff; cursor: pointer; transition: opacity .15s, transform .15s; }
+.bi-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 8px; border: 1.5px solid #153d77; background: #153d77; color: #fff; cursor: pointer; transition: opacity .15s, transform .15s; }
 .bi-tile b { font-size: 14px; }
 .bi-tile small { font-size: 11.5px; opacity: .8; }
 .bi-tile:hover { transform: translateY(-1px); }
-.bi-tile.on { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 30%, transparent); }
+.bi-tile.on { background: #1f63b8; border-color: #1f63b8; box-shadow: 0 0 0 3px color-mix(in srgb, #1f63b8 30%, transparent); }
 .bi-tile.dim { opacity: .45; }
 .bi-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }
 .bi-hint { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
