@@ -418,8 +418,9 @@ async function lockIfNeeded(env, ctx, req, row, rules, at) {
       userId: u.id,
       kind: /** @type {const} */ ("account_locked"),
       title: `${row.name}'s account is locked`,
-      body: `${failures} failed sign-ins in ${SIGNIN_WINDOW_MINUTES} minutes. It unlocks itself in ${minutes} minutes, or you can unlock it now in Settings → Users.`,
-      link: "view:users",
+      body: `${failures} failed sign-ins in ${SIGNIN_WINDOW_MINUTES} minutes. It unlocks itself in ${minutes} minutes, or open this to unlock it now.`,
+      // Opens Settings → Users on this person, ready to unlock (SignedInApp's onFollow, UsersPage's focus).
+      link: `view:users:${row.id}:unlock`,
       dedupe: `locked:${row.id}:${until}`,
     }));
   ctx.waitUntil(raise(env, alerts).catch((e) => noteFailure(db, "Notification", e)));
@@ -1098,8 +1099,9 @@ async function api(req, env, path, ctx) {
           userId: u.id,
           kind: /** @type {const} */ ("account_locked"),
           title: `${row.name} forgot their password`,
-          body: `They asked for a reset at sign-in, but ${row.email ? "email isn't connected yet" : "they have no email address on their account"}, so no link could be sent. Confirm it's really them, then give them a temporary password in Settings → Users.`,
-          link: "view:users",
+          body: `They asked for a reset at sign-in, but ${row.email ? "email isn't connected yet" : "they have no email address on their account"}, so no link could be sent. Confirm it's really them, then open this to give them a temporary password.`,
+          // Opens Settings → Users on this person, with "Reset password" ready to confirm.
+          link: `view:users:${row.id}:reset`,
           dedupe: `pwreset:${row.id}:${new Date(at).toISOString().slice(0, 10)}`,
         }));
       ctx.waitUntil(raise(orgEnv, alerts).catch((e) => noteFailure(orgEnv.DB, "Notification", e)));

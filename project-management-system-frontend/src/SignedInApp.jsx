@@ -178,6 +178,8 @@ export default function Dashboard({ data, reload }) {
   // Sign-in opens the Dashboard, unless someone chose a Projects tab to start on.
   const [signOutJump, setSignOutJump] = useState(0);
   const [view, setView] = useState(/** @type {View | (() => View)} */ (() => (chatInHash() ? "chat" : reportsInHash() ? "reports" : prefs.start === "DASHBOARD" ? "dashboard" : "projects")));
+  // Settings → Users opened from a notification about someone: who, and what to do (UsersPage focus).
+  const [userFocus, setUserFocus] = useState(/** @type {{ id: string; action: "" | "reset" | "unlock"; n: number } | null} */ (null));
   // Chat: the conversation a link asked for, and the unread count beside "Chat" in the sidebar.
   const [chatOpen, setChatOpen] = useState(/** @type {string | null | (() => string | null)} */ (chatInHash));
   const [chatUnread, setChatUnread] = useChatUnread(!data.viewOnly);
@@ -486,6 +488,7 @@ export default function Dashboard({ data, reload }) {
   );
   // Shared by the administration pages that come from the old Users & roles page.
   const usersPageProps = {
+    focus: userFocus,
     me,
     users,
     systems,
@@ -594,7 +597,10 @@ export default function Dashboard({ data, reload }) {
             viewOnly={!!data.viewOnly}
             onFollow={(link) => {
               if (link.startsWith("view:")) {
-                setView(/** @type {View} */ (link.slice(5)));
+                // "view:users:<id>:<action>": that page, on that person, ready to act (an administrator's alert).
+                const [, page, who, action] = link.split(":");
+                if (page === "users" && who) setUserFocus({ id: who, action: action === "reset" || action === "unlock" ? action : "", n: Date.now() });
+                setView(/** @type {View} */ (page));
                 if (selectedId) closeProject();
               } else window.location.hash = link.slice(1);
             }}

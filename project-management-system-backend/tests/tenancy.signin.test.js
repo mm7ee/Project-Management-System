@@ -126,6 +126,15 @@ describe("multi-tenancy: signing in to an organisation", () => {
     expect(new Set(replies).size).toBe(1);
   }, SLOW);
 
+  it("a forgotten password with no email: the administrators' notification opens on that person, ready to reset", async () => {
+    await db`UPDATE accounts SET org_admin = 1 WHERE id = ${`${sam}-a`}`;
+    expect((await api.call("/api/password/forgot", { method: "POST", body: { organization: code.A, login: `nell-${tag}` } })).status).toBe(200);
+    const [n] = await db`SELECT title, link FROM notifications WHERE user_id = ${`${sam}-a`} AND kind = 'account_locked'`;
+    expect(n.title).toBe("Nell forgot their password");
+    expect(n.link).toBe(`view:users:nell-${tag}:reset`);
+    await db`UPDATE accounts SET org_admin = 0 WHERE id = ${`${sam}-a`}`;
+  }, SLOW);
+
   it("a session in a suspended organisation stops working", async () => {
     const r = await login({ organization: code.B, username: sam, password: PASS_B });
     await db`UPDATE organizations SET status = 'suspended' WHERE id = ${org.B}`;

@@ -4773,3 +4773,7 @@ p.ask-feedback { display: block; }
 .platform-template > span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .platform-template code { font-size: 12px; color: var(--muted); }
 .platform-template .platform-muted { font-size: 12.5px; }
+
+/* Settings → Users opened from a notification about someone: their row stands out. */
+tr.row-focus > td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+tr.row-focus > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }

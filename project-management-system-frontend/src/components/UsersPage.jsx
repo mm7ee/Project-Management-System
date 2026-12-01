@@ -3,7 +3,7 @@
 /** @import { Permission, MfaPolicy, Role, RolePermissions, User } from '../data/roles' */
 /** @import { Limits, Workload } from '../data/project' */
 /** @import { SigninRules } from '../data/signin' */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, AlertOctagon, Check, Copy, Fingerprint, KeyRound, LifeBuoy, Lock, LockOpen, Pencil, Plus, Search, ShieldCheck, ShieldOff, Smartphone, Trash2, X } from "lucide-react";
 import { api } from "../data/api";
 import { initials } from "../data/systems";
@@ -18,8 +18,11 @@ import { ADMIN_MAX_LOCK_MINUTES, DEFAULT_SIGNIN_RULES, SIGNIN_BOUNDS, SIGNIN_WIN
 /**
  * @param {Props} props
  */
-export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaPolicy, mfaHelp, signinRules, passwordPolicy = DEFAULT_PASSWORD_POLICY, workload, onChanged, section }) {
+export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaPolicy, mfaHelp, signinRules, passwordPolicy = DEFAULT_PASSWORD_POLICY, workload, onChanged, section, focus }) {
   const now = Date.now();
+  // Opened from a notification about someone: their row, highlighted, with the action ready.
+  const [highlight, setHighlight] = useState("");
+  const focused = useRef(0);
   const [mfaResetting, setMfaResetting] = useState(/** @type {string | null | (() => string | null)} */ (null));
   const [confirmHelp, setConfirmHelp] = useState(/** @type {string | null | (() => string | null)} */ (null));
   // Last sign-in is only sent to people who can view the activity log.
@@ -45,6 +48,22 @@ export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaP
         return terms.every((t) => hay.includes(t));
       })
     : users;
+  useEffect(() => {
+    if (section !== "people" || !focus || focused.current === focus.n) return;
+    focused.current = focus.n;
+    const u = users.find((x) => x.id === focus.id);
+    if (!u) {
+      setError("That person isn't in this workspace's list. Switch to a workspace they're in, or find them in Settings → Organisation → Members & roles.");
+      return;
+    }
+    setQuery(u.username);
+    setHighlight(u.id);
+    setDeleting(null);
+    setMfaResetting(null);
+    setResetting(focus.action === "reset" && u.id !== me.id ? u.id : null);
+    // The row, and its actions (the table can be wider than the screen), into view.
+    setTimeout(() => document.querySelector(`#user-row-${u.id} .row-actions`)?.scrollIntoView({ behavior: "smooth", block: "center", inline: "end" }), 80);
+  }, [focus, section, users, me.id]);
   const run = /** @param {() => Promise<unknown>} fn */ async (fn) => {
     setError("");
     try {
@@ -194,7 +213,7 @@ export default function UsersPage({ me, users, systems, roleMatrix, limits, mfaP
                   </tr>
                 )}
                 {shown.map((u) => (
-                  <tr key={u.id}>
+                  <tr key={u.id} id={`user-row-${u.id}`} className={highlight === u.id ? "row-focus" : undefined}>
                     <td>
                       <span className="user-cell">
                         <span className="avatar">{initials(u.name)}</span>
@@ -772,6 +791,7 @@ function UserModal({ user, systems, limit, onSave, onClose, passwordPolicy }) {
  * @property {SigninRules} [signinRules]
  * @property {(u: User) => Workload} workload
  * @property {() => Promise<void>} onChanged
+ * @property {{ id: string; action: "" | "reset" | "unlock"; n: number } | null} [focus] opened from a notification about this person
  * @property {"people" | "password" | "twostep" | "signin" | "links" | "limits" | "roles"} section
  * @property {import("../data/password").PasswordPolicy} [passwordPolicy]
  */
