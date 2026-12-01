@@ -137,6 +137,9 @@
 }
 :root:is([data-theme="dark"], [data-theme="futuristic"]) .landing:not(.lp-branded) .lp-submit { background: #e3e8ee; color: #111821; }
 .lp-branded .lp-submit { background: var(--accent-solid); color: #fff; }
+/* The organisation's name in its own colour: the shade made readable as text on each theme (brandTheme.js). */
+.lp-branded .lp-org-title { color: var(--accent-light); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .lp-branded .lp-org-title { color: var(--accent-dark); }
 .lp-submit:hover:not(:disabled) { filter: brightness(1.08); }
 .lp-submit:disabled { opacity: 0.65; cursor: default; }
 .lp-submit:focus-visible, .lp-link:focus-visible, .lp-workspace:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
