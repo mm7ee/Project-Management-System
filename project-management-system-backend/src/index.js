@@ -33,7 +33,7 @@ import { noteFailure, pause, postToTeams, raise, readDelivery, securityEmail, se
 import { runBriefing, runDailyDigests } from "./digest";
 import { toFeature } from "./rows";
 import { NO_TENANT, pgDatabase, tenantEnv } from "./pg";
-import { platformApi, purgeDueOrganizations } from "./platform";
+import { organizationsApi, platformApi, purgeDueOrganizations } from "./platform";
 import { brandingFor, publicBrandingApi } from "./branding";
 import { HttpError, body, json } from "./http";
 import { adminAudit, auditEntry, changed } from "./audit";
@@ -1514,6 +1514,7 @@ async function api(req, env, path, ctx) {
       workspace: ws,
       workspaces: mine.results.map((w) => ({ id: w.id, name: w.name, key: w.key, icon: w.icon, ...(w.colour ? { colour: w.colour } : {}), role: w.role ?? "reader", ...(w.role ? {} : { open: true }) })),
       orgAdmin: !!me.org_admin,
+      ...(Number(me.platform_operator) === 1 ? { platformOperator: true } : {}),
     };
   };
   /**
@@ -1566,6 +1567,33 @@ async function api(req, env, path, ctx) {
     await audit(db, req, me, "workspace_switched", target, { from: scope.workspaceId, to: target, name: /** @type {{ name: string }} */ (member).name });
     return json({ ok: true });
   }
+  // Settings → Platform → Organisations (worker/platform.js organizationsApi): the platform owner's people given
+  // "Can manage organisations" make and configure organisations, as a Platform Administrator would, with two-step
+  // verification on. Anyone else gets the same 404 as a path that doesn't exist. Logged with the platform's activity.
+  if (path.startsWith("/api/operator/")) {
+    if (guest || apiToken || Number(me.platform_operator) !== 1) throw new HttpError(404, "Not found");
+    const own = /** @type {{ name: string; platform_owner: number } | null} */ (await env.ROOT.prepare("SELECT name, platform_owner FROM organizations WHERE id = ?").bind(scope.orgId).first());
+    if (Number(own?.platform_owner) !== 1) throw new HttpError(404, "Not found");
+    if (!(await hasMfa(db, me))) throw new HttpError(403, "Turn on two-step verification (Settings → Security) before managing organisations", "operator_mfa_required");
+    const actor = { id: `account:${me.id}`, name: `${me.name} (${own?.name ?? "platform owner"})` };
+    const out = await organizationsApi({
+      env,
+      req,
+      path,
+      method,
+      base: "/api/operator",
+      me: actor,
+      operator: true,
+      log: async (action, target, detail = {}) => {
+        await env.ROOT.prepare("INSERT INTO platform_activity (at, admin_id, actor, action, target, detail, ip) VALUES (?, ?, ?, ?, ?, ?, ?)")
+          .bind(new Date().toISOString(), actor.id, actor.name.slice(0, 64), action, target, JSON.stringify(detail), req.headers.get("cf-connecting-ip"))
+          .run()
+          .catch((e) => console.error("platform log failed", e));
+      },
+    });
+    if (out) return out;
+    throw new HttpError(404, "Not found");
+  }
   // The organisation profile and logo, invitations, CSV import, deactivating, and the audit log (worker/orgadmin.js).
   const orgRoutes = await orgAdminApi({
     env,
@@ -1607,11 +1635,11 @@ async function api(req, env, path, ctx) {
     const adminsLeft = async () => Number((/** @type {{ n: number }} */ (await odb.prepare("SELECT COUNT(*) AS n FROM accounts WHERE org_admin = 1 AND deactivated_at IS NULL").first())).n);
     if (path === "/api/org" && method === "GET") {
       const [org, spaces, people, members, invited] = await Promise.all([
-        odb.prepare("SELECT id, name, code, status FROM organizations WHERE id = ?").bind(scope.orgId).first(),
+        odb.prepare("SELECT id, name, code, status, platform_owner = 1 AS \"platformOwner\" FROM organizations WHERE id = ?").bind(scope.orgId).first(),
         odb
           .prepare("SELECT w.id, w.name, w.key, w.status, w.position, w.icon, w.colour, w.description, w.visibility, (SELECT COUNT(*) FROM workspace_members m WHERE m.workspace_id = w.id) AS members FROM workspaces w ORDER BY w.position, w.name")
           .all(),
-        odb.prepare("SELECT id, username, name, title, email, org_admin, must_change_password, locked_until, deactivated_at FROM accounts ORDER BY name").all(),
+        odb.prepare("SELECT id, username, name, title, email, org_admin, platform_operator, must_change_password, locked_until, deactivated_at FROM accounts ORDER BY name").all(),
         odb.prepare("SELECT workspace_id, user_id, role FROM workspace_members").all(),
         // Invited and not yet signed in: their link is still unused (and may have expired).
         odb.prepare("SELECT user_id, MAX(expires_at) AS until FROM password_resets WHERE outcome = 'invited' AND used_at IS NULL GROUP BY user_id").all(),
@@ -1639,6 +1667,7 @@ async function api(req, env, path, ctx) {
           title: p.title,
           ...(p.email ? { email: p.email } : {}),
           orgAdmin: !!p.org_admin,
+          ...(Number(p.platform_operator) === 1 ? { platformOperator: true } : {}),
           ...(p.must_change_password ? { mustChangePassword: true } : {}),
           ...(isLocked(/** @type {{ locked_until: number | null }} */ (p)) ? { locked: true } : {}),
           ...(p.deactivated_at ? { deactivated: true } : {}),
@@ -1803,22 +1832,31 @@ async function api(req, env, path, ctx) {
         return json({ ok: true });
       }
       if (!personMatch[2] && method === "PATCH") {
-        const b = /** @type {{ orgAdmin?: unknown; name?: unknown; title?: unknown; email?: unknown }} */ (await body(req));
+        const b = /** @type {{ orgAdmin?: unknown; platformOperator?: unknown; name?: unknown; title?: unknown; email?: unknown }} */ (await body(req));
         const orgAdmin = b.orgAdmin === undefined ? !!person.org_admin : !!b.orgAdmin;
+        if (b.platformOperator !== undefined) {
+          const own = /** @type {{ platform_owner: number } | null} */ (await odb.prepare("SELECT platform_owner FROM organizations WHERE id = ?").bind(scope.orgId).first());
+          if (Number(own?.platform_owner) !== 1) throw new HttpError(404, "Not found");
+        }
         if (person.org_admin && !orgAdmin && (await adminsLeft()) <= 1) throw new HttpError(409, "Keep at least one Organisation Administrator");
-        const was = /** @type {{ name: string; title: string; email: string | null }} */ (await odb.prepare("SELECT name, title, email FROM accounts WHERE id = ?").bind(person.id).first());
+        const was = /** @type {{ name: string; title: string; email: string | null; platformOperator: boolean }} */ (
+          await odb.prepare('SELECT name, title, email, platform_operator = 1 AS "platformOperator" FROM accounts WHERE id = ?').bind(person.id).first()
+        );
         const next = {
           name: b.name === undefined ? was.name : /** @type {string} */ (text(b.name, "Name", true)),
           title: b.title === undefined ? was.title : (text(b.title, "Title") ?? ""),
           email: b.email === undefined ? was.email : (text(b.email, "Email") ?? null),
           orgAdmin,
+          platformOperator: b.platformOperator === undefined ? !!was.platformOperator : !!b.platformOperator,
         };
-        const diff = changed({ ...was, orgAdmin: !!person.org_admin }, next);
+        const diff = changed({ ...was, platformOperator: !!was.platformOperator, orgAdmin: !!person.org_admin }, next);
         await odb.batch([
-          odb.prepare("UPDATE accounts SET org_admin = ?, name = ?, title = ?, email = ? WHERE id = ?").bind(orgAdmin ? 1 : 0, next.name, next.title, next.email, person.id),
+          odb
+            .prepare("UPDATE accounts SET org_admin = ?, platform_operator = ?, name = ?, title = ?, email = ? WHERE id = ?")
+            .bind(orgAdmin ? 1 : 0, next.platformOperator ? 1 : 0, next.name, next.title, next.email, person.id),
           ...(diff ? [auditEntry(odb, req, me, { action: "person_updated", type: "person", id: person.id, ...diff })] : []),
         ]);
-        await audit(odb, req, me, "user_updated", person.id, { name: person.name, ...(orgAdmin !== !!person.org_admin ? { orgAdmin } : {}) });
+        await audit(odb, req, me, "user_updated", person.id, { name: person.name, ...(orgAdmin !== !!person.org_admin ? { orgAdmin } : {}), ...(next.platformOperator !== !!was.platformOperator ? { platformOperator: next.platformOperator } : {}) });
         return json({ ok: true });
       }
       // Removing someone from the organisation: their account and every membership go; their history stays.
@@ -3833,6 +3871,9 @@ export default {
       if (e instanceof HttpError) return json({ error: e.message, ...(e.code ? { code: e.code } : {}), ...(e.extra ?? {}) }, e.status);
       // Migration 0035's rule, refused by the database itself.
       if (e instanceof Error && e.message.includes("A developer works in one workspace only")) return json({ error: ONE_WORKSPACE_MESSAGE, code: "developer_one_workspace" }, 409);
+      // Migration 0038's limits on people and workspaces, set by the platform.
+      const limit = e instanceof Error ? e.message.match(/Organisation limit reached: (\d+) (people|workspaces)/) : null;
+      if (limit) return json({ error: `Your organisation's plan allows ${limit[1]} active ${limit[2]}. Ask the platform owner to raise it, or ${limit[2] === "people" ? "deactivate someone" : "archive a workspace"} first.`, code: "organisation_limit" }, 409);
       console.error(e);
       return json({ error: "Something went wrong" }, 500);
     }
@@ -3900,6 +3941,7 @@ export default {
  * @property {string | null} locked_at
  * @property {string} organization_id
  * @property {number} org_admin 1: an Organisation Administrator
+ * @property {number} [platform_operator] 1: may manage organisations (the platform owner's people only; migration 0038)
  */
 /**
  * The person making a request, with their role in the workspace they have open (or the link's or token's).

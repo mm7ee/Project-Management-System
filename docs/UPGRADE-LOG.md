@@ -1714,3 +1714,17 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Migration `0037_document_versions.sql`** (reverse in `down/`): `document_versions`, the triggers that write it,
   the new document columns, and version 1 for every existing document.
 - **Tests:** `tests/documentVersions.test.js` (backend).
+
+## Organisations from Settings (2026-12-01)
+
+- **Settings → Platform → Organisations** for Omnicontact people who manage organisations: make an organisation (its
+  first administrator, profile defaults, starting workspaces from the templates, limits and Navi), then its branding;
+  and for each one, **Settings** (profile, limits, Navi), Branding, Rename, Suspend, Archive, Delete and Add admin. The
+  table shows each organisation's workspaces and people against its limits, and its Navi.
+- **Members & roles** (in Omnicontact only): a **Manages organisations** column.
+- **Settings → Navi** says when the platform has switched Navi off for the organisation or allowed only some models.
+- **The platform console** has the same new options.
+- **Migration `0038_organisation_operators.sql`** (reverse in `down/`): `organizations.platform_owner`,
+  `max_people`, `max_workspaces`, `navi_enabled`, `navi_models`; `accounts.platform_operator`; the triggers for the
+  limits and the owner-only flag.
+- **Tests:** `tests/organisationOperators.test.js` (backend).

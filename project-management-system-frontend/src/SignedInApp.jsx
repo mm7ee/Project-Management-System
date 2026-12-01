@@ -11,8 +11,9 @@
 /** @import { SignoffStatus } from './data/pcn' */
 /** @import { User } from './data/roles' */
 import { BRAND } from "./data/brand";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertOctagon, Palette, ArrowLeft, Building2, Eye, FileText, Gauge, History, LifeBuoy, Link2, LockKeyhole, Menu, Zap, Plug, BellRing, Lock, ListPlus, Headset, Layers, LayoutTemplate, Plus, ScrollText, Shapes, Timer, Search, Send, ShieldCheck, Sparkles, Users, Workflow, Milestone } from "lucide-react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazyRetry } from "./loadable";
+import { AlertOctagon, Palette, ArrowLeft, Building2, Eye, FileText, Gauge, History, LifeBuoy, Link2, LockKeyhole, Menu, Zap, Plug, BellRing, Lock, ListPlus, Headset, Layers, LayoutTemplate, Plus, ScrollText, Shapes, Timer, Search, Send, ShieldCheck, Sparkles, Users, Workflow, Milestone, Globe2 } from "lucide-react";
 import { getSchedule } from "./data/systems";
 import { api } from "./data/api";
 import { isAssigned } from "./data/roles";
@@ -67,6 +68,10 @@ import OrgMark, { pageSurface } from "./components/OrgMark";
 import VitalSign from "./components/VitalSign";
 import WorkspaceBar from "./components/WorkspaceBar";
 import NotificationBell from "./components/NotificationBell";
+
+// Settings → Platform → Organisations (the platform owner's people who may manage organisations): the platform console's
+// screen, loaded only when opened.
+const PlatformOrganisations = lazyRetry(() => import("./components/PlatformPage").then((m) => ({ default: m.Organisations })));
 // A project page has its own address (#/projects/<id>), so it can be bookmarked, opened in a
 // new tab and left with the browser's back button.
 /**
@@ -753,6 +758,21 @@ export default function Dashboard({ data, reload }) {
               const WS = `This workspace${data.tenant?.workspace?.name ? `: ${data.tenant.workspace.name}` : ""}`;
               const SET = "Settings";
               return [
+                ...(data.tenant?.platformOperator
+                  ? [
+                      {
+                        group: "Platform",
+                        key: "platform-organisations",
+                        label: "Organisations",
+                        icon: Globe2,
+                        content: (
+                          <Suspense fallback={<p className="muted">Loading…</p>}>
+                            <PlatformOrganisations base="/operator" />
+                          </Suspense>
+                        ),
+                      },
+                    ]
+                  : []),
                 ...(orgAdmin
                   ? [
                       { group: ORG, key: "org-profile", label: "Profile", icon: Building2, content: <OrgAdmin me={me} section="profile" /> },

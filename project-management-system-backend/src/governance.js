@@ -13,8 +13,40 @@ import { HttpError, body, json } from "./http";
 import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 import { DEFAULT_SETTINGS, ROLES_FOR_MODELS, WARN_AT, budgetState, cleanSettings, monthStart } from "../../project-management-system-frontend/src/data/governance";
 
-/** The organisation's settings (the defaults when it has none). @param {D1Database} db @returns {Promise<AiSettings & { warned: Record<string, boolean> }>} */
+/**
+ * What the platform allows this organisation (migration 0038, set in Settings → Platform or the platform console):
+ * Navi on or off, and the models it may use (null: any the platform offers). Above the organisation's own settings.
+ * @param {D1Database} db
+ * @returns {Promise<{ enabled: boolean; models: string[] | null }>}
+ */
+export async function platformCeiling(db) {
+  const r = /** @type {{ navi_enabled: number; navi_models: string | null } | null} */ (
+    await db
+      .prepare("SELECT navi_enabled, navi_models FROM organizations WHERE id = current_setting('app.org_id', true)")
+      .first()
+      .catch(() => null)
+  );
+  return { enabled: !r || Number(r.navi_enabled) === 1, models: r?.navi_models ? JSON.parse(r.navi_models) : null };
+}
+
+/**
+ * The organisation's settings (the defaults when it has none), with what the platform allows it: `enabled` is off
+ * when either has switched Navi off, and the models the platform doesn't allow it are among `modelsOff`. `own` is
+ * what its administrators chose, for Settings → AI.
+ * @param {D1Database} db
+ * @returns {Promise<AiSettings & { warned: Record<string, boolean>; platform: { enabled: boolean; models: string[] | null }; own: AiSettings }>}
+ */
 export async function loadSettings(db) {
+  const [own, platform] = await Promise.all([ownSettings(db), platformCeiling(db)]);
+  const { warned: _w, ...chosen } = own;
+  if (platform.enabled && !platform.models) return { ...own, platform, own: chosen };
+  const ids = platform.models ? /** @type {{ id: string }[]} */ ((await db.prepare("SELECT id FROM ai_models").all().catch(() => ({ results: [] }))).results).map((m) => m.id) : [];
+  const barred = platform.models ? ids.filter((id) => !(/** @type {string[]} */ (platform.models).includes(id))) : [];
+  return { ...own, enabled: own.enabled && platform.enabled, modelsOff: [...new Set([...own.modelsOff, ...barred])], platform, own: chosen };
+}
+
+/** What the organisation's administrators chose. @param {D1Database} db @returns {Promise<AiSettings & { warned: Record<string, boolean> }>} */
+async function ownSettings(db) {
   const r = /** @type {any} */ (
     await db
       .prepare("SELECT * FROM ai_settings LIMIT 1")
@@ -147,13 +179,13 @@ export async function governanceApi(c, path, method) {
   if (path !== "/api/assistant/settings" && path !== "/api/assistant/usage") return null;
   if (!c.orgAdmin) throw new HttpError(403, "Only your organisation's administrators can see this", "org_admin_only");
   if (path === "/api/assistant/settings" && method === "GET") {
-    const { warned: _w, ...settings } = await loadSettings(c.db);
+    const { own: settings, platform } = await loadSettings(c.db);
     const models = /** @type {any[]} */ ((await c.db.prepare("SELECT id, label, provider, on_cloudflare, enabled, note FROM ai_models ORDER BY position, id").all()).results);
-    return json({ settings, roles: ROLES_FOR_MODELS, warnAt: WARN_AT, models: models.map((m) => ({ id: m.id, label: m.label, provider: m.provider, onCloudflare: !!m.on_cloudflare, offeredByPlatform: !!m.enabled, ...(m.note ? { note: m.note } : {}) })) });
+    return json({ settings, platform, roles: ROLES_FOR_MODELS, warnAt: WARN_AT, models: models.map((m) => ({ id: m.id, label: m.label, provider: m.provider, onCloudflare: !!m.on_cloudflare, offeredByPlatform: !!m.enabled, ...(m.note ? { note: m.note } : {}) })) });
   }
   if (path === "/api/assistant/settings" && method === "PUT") {
     const ids = /** @type {{ id: string }[]} */ ((await c.db.prepare("SELECT id FROM ai_models").all()).results).map((r) => r.id);
-    const before = await loadSettings(c.db);
+    const before = (await loadSettings(c.db)).own;
     const v = cleanSettings(/** @type {Record<string, unknown>} */ (await body(c.req)), ids);
     if (!v.ok) throw new HttpError(400, v.error);
     const s = v.value;

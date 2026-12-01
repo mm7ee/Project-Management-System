@@ -145,6 +145,7 @@ export function useAppData() {
  * @property {{ id: string; name: string; key: string; icon?: string; colour?: string | null } | null} workspace
  * @property {{ id: string; name: string; key: string; role: string; icon?: string; colour?: string; open?: boolean }[]} workspaces yours to switch between, and (`open`) the organisation-wide ones you'd open as a Viewer (none on a view-only link)
  * @property {boolean} orgAdmin
+ * @property {boolean} [platformOperator] may manage organisations (Settings → Platform; the platform owner's people only)
  */
 /**
  * @typedef {Object} AppData

@@ -37,8 +37,8 @@ import BrandingSettings from "./BrandingSettings";
 /**
  * @typedef {{ id: string; name: string; key: string; status: "active" | "archived"; members: number; icon: WorkspaceIcon; colour?: string; description: string; visibility: "private" | "organization" }} Workspace
  * @typedef {{ workspaceId: string; role: Role }} Membership
- * @typedef {{ id: string; username: string; name: string; title: string; email?: string; orgAdmin: boolean; mustChangePassword?: boolean; locked?: boolean; deactivated?: boolean; invited?: "pending" | "expired"; workspaces: Membership[] }} Person
- * @typedef {{ organization: { id: string; name: string; code: string }; workspaces: Workspace[]; people: Person[] }} Org
+ * @typedef {{ id: string; username: string; name: string; title: string; email?: string; orgAdmin: boolean; platformOperator?: boolean; mustChangePassword?: boolean; locked?: boolean; deactivated?: boolean; invited?: "pending" | "expired"; workspaces: Membership[] }} Person
+ * @typedef {{ organization: { id: string; name: string; code: string; platformOwner?: boolean }; workspaces: Workspace[]; people: Person[] }} Org
  * @typedef {"profile" | "branding" | "workspaces" | "people" | "audit" | "workspace-audit" | "templates"} OrgSection
  */
 
@@ -548,6 +548,11 @@ function People({ org, active, me, act }) {
                   </th>
                 ))}
                 <th scope="col">Organisation admin</th>
+                {org.organization.platformOwner && (
+                  <th scope="col" title="Makes and configures organisations in Settings → Platform (needs two-step verification)">
+                    Manages organisations
+                  </th>
+                )}
                 <th scope="col">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -584,6 +589,22 @@ function People({ org, active, me, act }) {
                       onChange={(e) => act(() => api(`/org/people/${p.id}`, "PATCH", { orgAdmin: e.target.checked }), e.target.checked ? `${p.name} is now an Organisation Administrator.` : `${p.name} is no longer an Organisation Administrator.`)}
                     />
                   </td>
+                  {/* Only in the platform owner's organisation: who may make and configure organisations (Settings → Platform). */}
+                  {org.organization.platformOwner && (
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`${p.name} manages organisations`}
+                        checked={!!p.platformOperator}
+                        onChange={(e) =>
+                          act(
+                            () => api(`/org/people/${p.id}`, "PATCH", { platformOperator: e.target.checked }),
+                            e.target.checked ? `${p.name} can now manage organisations (with two-step verification on).` : `${p.name} no longer manages organisations.`,
+                          )
+                        }
+                      />
+                    </td>
+                  )}
                   <td className="org-actions">
                     {p.id !== me.id &&
                       (p.deactivated ? (

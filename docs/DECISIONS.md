@@ -1762,3 +1762,33 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
     exception, and `tests/brandEmail.test.js` checks exactly that.
 - **Omnicontact's logo** (light backgrounds) is now the official blue one, set in its branding row on 2026-12-01, and
   every organisation's sign-in heading takes its own accent colour.
+
+## Chosen Omnicontact people manage organisations from Settings (2026-12-01)
+
+- **Who:** people of the platform's owner (Omnicontact) given **"Manages organisations"** in Settings → Organisation →
+  Members & roles, by its Organisation Administrators. Nobody else, and no other organisation's people: the database
+  refuses the flag outside the owner organisation (migration 0038's trigger), and the column only shows in Omnicontact.
+- **Where:** Settings → **Platform → Organisations**, the same screen and rules as the platform console
+  (`organizationsApi` in worker/platform.js serves both `/api/platform` and `/api/operator`).
+- **Safeguards:**
+  - **Two-step verification must be on** (an authenticator app or a passkey), or every call is refused.
+  - Anyone without the flag gets a 404, as for a path that doesn't exist.
+  - **Every action is logged** with the platform's activity (`platform_activity`), as "Name (Omnicontact)" with the
+    account id.
+  - **The same reach as a Platform Administrator:** an organisation's name, code, status, counts, settings, branding
+    and theme; never anything inside it.
+  - **Omnicontact itself can't be suspended, archived or deleted from Settings** (it would lock its managers out); the
+    platform console still can.
+- **What is configured, when an organisation is made and later (its Settings):**
+  - **Profile defaults:** time zone, working days and hours, contact email. Its administrators can change them later.
+  - **Starting workspaces** from the built-in templates (Software Development, Marketing, HR, Projects (general)), each
+    set up from its template; none chosen gives the plain "Projects" as before. The first administrator is in each.
+  - **Limits:** the most active people and active workspaces (blank: no limit). **Checked by the database**, so an
+    invitation, a CSV import, reactivating someone or unarchiving a workspace can't get round them; the refusal says
+    so in plain words (409 `organisation_limit`). Lowering a limit keeps what is there.
+  - **Navi:** on or off, and which models it may use (any the platform offers, or a chosen few). **Above the
+    organisation's own Settings → Navi:** its administrators can switch Navi off or narrow the models, not go beyond.
+    Their own choices are kept, and the page says what the platform allows.
+  - **Branding:** its logo, colours and theme, opened straight after it is made.
+- **Not editable by the organisation:** the limits and Navi columns are readable by the app's role but only the owner
+  connection writes them.

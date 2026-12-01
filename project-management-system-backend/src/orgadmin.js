@@ -134,10 +134,18 @@ export function cleanTimeZone(v) {
   return tz;
 }
 
-/** @param {OrgContext} c */
-async function saveProfile(c) {
-  const b = /** @type {Record<string, unknown>} */ (await body(c.req));
-  const before = await profile(c.odb, c.scope.orgId);
+/**
+ * @typedef {{ timeZone: string; workDays: number[]; workStart: string; workEnd: string; contactEmail: string | null }} OrgProfile
+ */
+/**
+ * An organisation's profile as given (each part optional: what isn't given keeps `before`): its time zone, working
+ * days and hours, and contact email. Used by its administrators (Settings → Organisation) and when an organisation
+ * is made or configured (worker/platform.js).
+ * @param {Record<string, unknown>} b
+ * @param {OrgProfile} before
+ * @returns {OrgProfile}
+ */
+export function cleanProfile(b, before) {
   const timeZone = b.timeZone === undefined ? String(before.timeZone) : cleanTimeZone(b.timeZone);
   const days = b.workDays === undefined ? before.workDays : Array.isArray(b.workDays) ? [...new Set(b.workDays.map(Number))].sort() : [];
   if (!days.length || days.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) throw new HttpError(400, "Choose at least one working day");
@@ -151,6 +159,14 @@ async function saveProfile(c) {
   if (workEnd <= workStart) throw new HttpError(400, "The working day must end after it starts");
   const contactEmail = b.contactEmail === undefined ? before.contactEmail : b.contactEmail === null || b.contactEmail === "" ? null : String(b.contactEmail).trim();
   if (contactEmail !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw new HttpError(400, "That contact email doesn't look right");
+  return { timeZone, workDays: days, workStart, workEnd, contactEmail };
+}
+
+/** @param {OrgContext} c */
+async function saveProfile(c) {
+  const b = /** @type {Record<string, unknown>} */ (await body(c.req));
+  const before = await profile(c.odb, c.scope.orgId);
+  const { timeZone, workDays: days, workStart, workEnd, contactEmail } = cleanProfile(b, /** @type {OrgProfile} */ (before));
   const now = new Date().toISOString();
   const after = { timeZone, workDays: days, workStart, workEnd, contactEmail };
   const diff = changed({ timeZone: before.timeZone, workDays: before.workDays, workStart: before.workStart, workEnd: before.workEnd, contactEmail: before.contactEmail }, after);

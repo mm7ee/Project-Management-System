@@ -17,7 +17,7 @@ import { Help, ToastProvider, useConfirm, useToast } from "./AdminKit";
 /**
  * @typedef {import("../data/governance").AiSettings} AiSettings
  * @typedef {{ id: string; label: string; provider: string; onCloudflare: boolean; offeredByPlatform: boolean; note?: string }} OrgModel
- * @typedef {{ settings: AiSettings; roles: string[]; warnAt: number; models: OrgModel[] }} SettingsData
+ * @typedef {{ settings: AiSettings; platform?: { enabled: boolean; models: string[] | null }; roles: string[]; warnAt: number; models: OrgModel[] }} SettingsData
  */
 
 export default function AiSettings() {
@@ -81,6 +81,9 @@ function Settings() {
     >
       {dialog}
       <Help>These settings apply to every workspace in your organisation. {BRAND.assistantName} only ever sees what the person asking may see.</Help>
+      {/* What the platform allows this organisation (Settings → Platform, migration 0038): above these settings. */}
+      {data.platform && !data.platform.enabled && <p className="form-error">The platform has switched {BRAND.assistantName} off for your organisation, so it's off whatever you choose here. Ask the platform owner to switch it back on.</p>}
+      {data.platform?.enabled && data.platform.models && <p className="form-ok">The platform allows your organisation {data.platform.models.length === 1 ? "one model" : `${data.platform.models.length} models`}; the others stay off whatever you choose here.</p>}
       <div className="aiset-switches">
         <label className="aiset-switch">
           <input type="checkbox" checked={s.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
@@ -114,7 +117,7 @@ function Settings() {
             {data.models.map((m) => {
               const off = s.modelsOff.includes(m.id);
               const roles = s.roleModels[m.id] ?? [];
-              const unavailable = !m.offeredByPlatform ? "Not offered by the platform yet" : !m.onCloudflare && !s.allowExternal ? "Needs models outside Cloudflare allowed" : "";
+              const unavailable = !m.offeredByPlatform ? "Not offered by the platform yet" : data.platform?.models && !data.platform.models.includes(m.id) ? "Not allowed for your organisation by the platform" : !m.onCloudflare && !s.allowExternal ? "Needs models outside Cloudflare allowed" : "";
               return (
                 <tr key={m.id} className={off || unavailable ? "org-off" : ""}>
                   <th scope="row">

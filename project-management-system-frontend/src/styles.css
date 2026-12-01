@@ -4753,3 +4753,19 @@ p.ask-feedback { display: block; }
 .doc-versions .doc-note { display: block; color: var(--muted); }
 .doc-sha { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; margin-left: 6px; }
 .doc-new-version { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+/* Organisations' settings (PlatformPage: the console and Settings → Platform → Organisations). */
+.platform-set { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 14px 16px 16px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); }
+.platform-set legend { padding: 0 6px; font-weight: 700; color: var(--heading); }
+.platform-settings { display: flex; flex-direction: column; gap: 14px; }
+.platform-label { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.platform-days, .platform-models { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.platform-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.platform-check input { width: 16px; height: 16px; padding: 0; accent-color: var(--accent); }
+.platform-templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.platform-template { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm, 6px); cursor: pointer; }
+.platform-template:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.platform-template input { width: 16px; height: 16px; margin-top: 2px; padding: 0; accent-color: var(--accent); }
+.platform-template > span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.platform-template code { font-size: 12px; color: var(--muted); }
+.platform-template .platform-muted { font-size: 12.5px; }

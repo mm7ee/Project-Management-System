@@ -3,14 +3,17 @@
 // many workspaces and people it has; never anything inside it. Signing in always needs an authenticator app.
 import { BRAND, tabTitle } from "../data/brand";
 import { useEffect, useState } from "react";
-import { Building2, KeyRound, LogOut, Plus, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, KeyRound, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import { WEEKDAYS } from "../data/orgAdmin";
 import { ApiError, api } from "../data/api";
 import { QrCode } from "./MfaSetup";
 import { ToastProvider, useConfirm } from "./AdminKit";
 import BrandingSettings from "./BrandingSettings";
 
 /**
- * @typedef {{ id: string; name: string; code: string; status: "active" | "suspended" | "archived"; createdAt: string; deleteAfter?: string; workspaces: number; people: number; admins: number }} Org
+ * @typedef {{ id: string; name: string; code: string; status: "active" | "suspended" | "archived"; createdAt: string; deleteAfter?: string; platformOwner?: boolean; workspaces: number; people: number; admins: number; settings?: OrgSettings }} Org
+ * @typedef {{ profile: { timeZone: string; workDays: number[]; workStart: string; workEnd: string; contactEmail: string | null }; limits: { maxPeople: number | null; maxWorkspaces: number | null }; navi: { enabled: boolean; models: string[] | null } }} OrgSettings
+ * @typedef {{ templates: { id: string; name: string; description: string; key: string }[]; models: { id: string; label: string; provider: string; offered: boolean }[]; defaults: OrgSettings }} OrgOptions
  * @typedef {{ id: string; name: string; username: string; mustChangePassword: boolean }} Admin
  */
 
@@ -193,33 +196,45 @@ function ChoosePassword({ onDone }) {
   );
 }
 
-function Organisations() {
+/**
+ * The organisations: the platform console's (base "/platform") and Settings → Platform → Organisations (base
+ * "/operator", the platform owner's people who may manage organisations). The same screen and rules for both.
+ * @param {{ base?: string }} p
+ */
+export function Organisations({ base = "/platform" }) {
   const [orgs, setOrgs] = useState(/** @type {Org[] | null} */ (null));
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
-  // The organisation whose branding is open below the table (a Platform Administrator may change any).
+  // The organisation whose branding, or settings, is open below the table.
   const [branding, setBranding] = useState(/** @type {Org | null} */ (null));
+  const [configuring, setConfiguring] = useState(/** @type {Org | null} */ (null));
+  const [options, setOptions] = useState(/** @type {OrgOptions | null} */ (null));
   const [dialog, ask] = useConfirm();
   /** What a new organisation's (or a new) administrator needs: shown once. */
   const [handover, setHandover] = useState(/** @type {{ title: string; username: string; temporaryPassword: string; signInLink: string } | null} */ (null));
   const reload = async () => {
     try {
-      setOrgs((/** @type {{ organizations: Org[] }} */ (await api("/platform/organizations"))).organizations);
+      setOrgs((/** @type {{ organizations: Org[] }} */ (await api(`${base}/organizations`))).organizations);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load the organisations");
     }
   };
   useEffect(() => {
     reload();
-  }, []);
-  const change = /** @param {Org} o @param {Partial<Pick<Org, "name" | "status">>} patch @param {string} [confirmText] */ async (o, patch, confirmText) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+    api(`${base}/organizations/options`)
+      .then((o) => setOptions(/** @type {OrgOptions} */ (o)))
+      .catch(() => undefined);
+  }, [base]);
+  const change = /** @param {Org} o @param {Record<string, unknown>} patch @param {string} [confirmText] */ async (o, patch, confirmText) => {
+    if (confirmText && !window.confirm(confirmText)) return false;
     setError("");
     try {
-      await api(`/platform/organizations/${o.id}`, "PATCH", patch);
+      await api(`${base}/organizations/${o.id}`, "PATCH", patch);
       await reload();
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't change it");
+      return false;
     }
   };
   return (
@@ -229,7 +244,7 @@ function Organisations() {
         <h1>
           <Building2 size={20} aria-hidden="true" /> Organisations
         </h1>
-        <button className="btn btn-navy sm" onClick={() => setAdding(true)}>
+        <button className="btn btn-navy sm" onClick={() => setAdding(true)} disabled={adding}>
           <Plus size={15} /> New organisation
         </button>
       </div>
@@ -261,6 +276,42 @@ function Organisations() {
           </button>
         </section>
       )}
+      {adding && (
+        <NewOrganisation
+          base={base}
+          options={options}
+          onCancel={() => setAdding(false)}
+          onMade={async (r) => {
+            setAdding(false);
+            setHandover({ title: `${r.organization.name} is ready`, username: r.admin.username, temporaryPassword: r.admin.temporaryPassword, signInLink: r.signInLink });
+            await reload();
+            // Its branding next: the logo and colours its people see.
+            setConfiguring(null);
+            setBranding(/** @type {Org} */ ({ ...r.organization }));
+          }}
+        />
+      )}
+      {configuring && options && (
+        <section className="platform-card" aria-label={`Settings of ${configuring.name}`}>
+          <div className="platform-head">
+            <h2>
+              <SlidersHorizontal size={18} aria-hidden="true" /> Settings: {configuring.name}
+            </h2>
+            <button className="btn btn-ghost sm" onClick={() => setConfiguring(null)}>
+              Close
+            </button>
+          </div>
+          <OrgSettingsEditor
+            key={configuring.id}
+            initial={configuring.settings ?? options.defaults}
+            options={options}
+            saveLabel="Save the settings"
+            onSave={async (s) => {
+              if (await change(configuring, s)) setConfiguring(null);
+            }}
+          />
+        </section>
+      )}
       {branding && (
         <section className="platform-card platform-branding" aria-label={`Branding of ${branding.name}`}>
           <div className="platform-head">
@@ -270,19 +321,9 @@ function Organisations() {
             </button>
           </div>
           <ToastProvider>
-            <BrandingSettings key={branding.id} orgName={branding.name} endpoint={`/platform/organizations/${branding.id}/branding`} own={false} />
+            <BrandingSettings key={branding.id} orgName={branding.name} endpoint={`${base}/organizations/${branding.id}/branding`} own={false} />
           </ToastProvider>
         </section>
-      )}
-      {adding && (
-        <NewOrganisation
-          onCancel={() => setAdding(false)}
-          onMade={async (r) => {
-            setAdding(false);
-            setHandover({ title: `${r.organization.name} is ready`, username: r.admin.username, temporaryPassword: r.admin.temporaryPassword, signInLink: r.signInLink });
-            await reload();
-          }}
-        />
       )}
       {!orgs ? (
         <p className="platform-muted">Loading…</p>
@@ -305,6 +346,7 @@ function Organisations() {
                 <th scope="col" className="num">
                   Admins
                 </th>
+                <th scope="col">{BRAND.assistantName}</th>
                 <th scope="col">Since</th>
                 <th scope="col">
                   <span className="sr-only">Actions</span>
@@ -314,7 +356,10 @@ function Organisations() {
             <tbody>
               {orgs.map((o) => (
                 <tr key={o.id}>
-                  <th scope="row">{o.name}</th>
+                  <th scope="row">
+                    {o.name}
+                    {o.platformOwner && <span className="platform-muted"> · runs the platform</span>}
+                  </th>
                   <td>
                     <code>{o.code}</code>
                   </td>
@@ -322,12 +367,32 @@ function Organisations() {
                     <span className={`platform-status ${o.status}`}>{o.status === "active" ? "Active" : o.status === "suspended" ? "Suspended" : "Archived"}</span>
                     {o.deleteAfter && <span className="platform-muted"> · deleted on {new Date(o.deleteAfter).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>}
                   </td>
-                  <td className="num">{o.workspaces}</td>
-                  <td className="num">{o.people}</td>
+                  <td className="num">{withLimit(o.workspaces, o.settings?.limits.maxWorkspaces)}</td>
+                  <td className="num">{withLimit(o.people, o.settings?.limits.maxPeople)}</td>
                   <td className="num">{o.admins}</td>
+                  <td>{!o.settings ? "" : !o.settings.navi.enabled ? "Off" : o.settings.navi.models ? `${o.settings.navi.models.length} model${o.settings.navi.models.length === 1 ? "" : "s"}` : "On"}</td>
                   <td>{new Date(o.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td>
                   <td className="platform-actions">
-                    <button className="btn btn-ghost sm" aria-pressed={branding?.id === o.id} onClick={() => setBranding(branding?.id === o.id ? null : o)}>
+                    {o.settings && options && (
+                      <button
+                        className="btn btn-ghost sm"
+                        aria-pressed={configuring?.id === o.id}
+                        onClick={() => {
+                          setBranding(null);
+                          setConfiguring(configuring?.id === o.id ? null : o);
+                        }}
+                      >
+                        Settings
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-ghost sm"
+                      aria-pressed={branding?.id === o.id}
+                      onClick={() => {
+                        setConfiguring(null);
+                        setBranding(branding?.id === o.id ? null : o);
+                      }}
+                    >
                       Branding
                     </button>
                     <button
@@ -339,19 +404,24 @@ function Organisations() {
                     >
                       Rename
                     </button>
-                    {o.status === "active" ? (
-                      <button className="btn btn-ghost sm" onClick={() => change(o, { status: "suspended" }, `Suspend ${o.name}? Nobody in it can sign in, and its links and tokens stop working, until you reactivate it.`)}>
-                        Suspend
-                      </button>
-                    ) : (
-                      <button className="btn btn-ghost sm" onClick={() => change(o, { status: "active" })}>
-                        Reactivate
-                      </button>
-                    )}
-                    {o.status !== "archived" && (
-                      <button className="btn btn-ghost sm" onClick={() => change(o, { status: "archived" }, `Archive ${o.name}? It closes like a suspension, and is kept (nothing is deleted).`)}>
-                        Archive
-                      </button>
+                    {/* From Settings, the organisation that runs the platform can't be closed (it would lock its managers out). */}
+                    {!(base === "/operator" && o.platformOwner) && (
+                      <>
+                        {o.status === "active" ? (
+                          <button className="btn btn-ghost sm" onClick={() => change(o, { status: "suspended" }, `Suspend ${o.name}? Nobody in it can sign in, and its links and tokens stop working, until you reactivate it.`)}>
+                            Suspend
+                          </button>
+                        ) : (
+                          <button className="btn btn-ghost sm" onClick={() => change(o, { status: "active" })}>
+                            Reactivate
+                          </button>
+                        )}
+                        {o.status !== "archived" && (
+                          <button className="btn btn-ghost sm" onClick={() => change(o, { status: "archived" }, `Archive ${o.name}? It closes like a suspension, and is kept (nothing is deleted).`)}>
+                            Archive
+                          </button>
+                        )}
+                      </>
                     )}
                     {/* Deleting: only an archived organisation, 30 days after asking, and it can be called off until then. */}
                     {o.status === "archived" &&
@@ -361,7 +431,7 @@ function Organisations() {
                           onClick={async () => {
                             setError("");
                             try {
-                              await api(`/platform/organizations/${o.id}/deletion`, "DELETE");
+                              await api(`${base}/organizations/${o.id}/deletion`, "DELETE");
                               await reload();
                             } catch (e) {
                               setError(e instanceof Error ? e.message : "Couldn't call it off");
@@ -384,7 +454,7 @@ function Organisations() {
                             if (!ok) return;
                             setError("");
                             try {
-                              await api(`/platform/organizations/${o.id}/deletion`, "POST", { code: o.code });
+                              await api(`${base}/organizations/${o.id}/deletion`, "POST", { code: o.code });
                               await reload();
                             } catch (e) {
                               setError(e instanceof Error ? e.message : "Couldn't plan the deletion");
@@ -403,7 +473,7 @@ function Organisations() {
                         if (!name) return;
                         setError("");
                         try {
-                          const r = /** @type {{ admin: { username: string; temporaryPassword: string }; signInLink: string }} */ (await api(`/platform/organizations/${o.id}/admins`, "POST", { username, name }));
+                          const r = /** @type {{ admin: { username: string; temporaryPassword: string }; signInLink: string }} */ (await api(`${base}/organizations/${o.id}/admins`, "POST", { username, name }));
                           setHandover({ title: `A new administrator for ${o.name}`, username: r.admin.username, temporaryPassword: r.admin.temporaryPassword, signInLink: r.signInLink });
                           await reload();
                         } catch (e) {
@@ -424,16 +494,157 @@ function Organisations() {
   );
 }
 
+/** "4 / 10" when there's a limit. @param {number} n @param {number | null | undefined} max */
+const withLimit = (n, max) => (max ? `${n} / ${max}` : String(n));
+
+/** The time zones the browser knows, for the list (Africa/Harare if it can't say). */
+const zones = (() => {
+  try {
+    return /** @type {string[]} */ (/** @type {any} */ (Intl).supportedValuesOf("timeZone"));
+  } catch {
+    return ["Africa/Harare"];
+  }
+})();
+
 /**
- * @param {{ onCancel: () => void; onMade: (r: { organization: { name: string }; admin: { username: string; temporaryPassword: string }; signInLink: string }) => void }} p
+ * An organisation's profile, limits and Navi: when it's made, and in its Settings.
+ * @param {{ initial: OrgSettings; options: OrgOptions; saveLabel?: string; onSave?: (s: OrgSettings) => Promise<void>; onChange?: (s: OrgSettings) => void }} p
+ *   onSave: a form of its own with a Save button; onChange: part of a bigger form (New organisation)
  */
-function NewOrganisation({ onCancel, onMade }) {
+function OrgSettingsEditor({ initial, options, saveLabel, onSave, onChange }) {
+  const [s, setS] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const set = /** @param {OrgSettings} next */ (next) => {
+    setS(next);
+    onChange?.(next);
+  };
+  const profile = /** @param {Partial<OrgSettings["profile"]>} p */ (p) => set({ ...s, profile: { ...s.profile, ...p } });
+  const limits = /** @param {Partial<OrgSettings["limits"]>} p */ (p) => set({ ...s, limits: { ...s.limits, ...p } });
+  const navi = /** @param {Partial<OrgSettings["navi"]>} p */ (p) => set({ ...s, navi: { ...s.navi, ...p } });
+  const num = /** @param {string} v */ (v) => (v.trim() === "" ? null : Number(v));
+  const offered = options.models.filter((m) => m.offered || s.navi.models?.includes(m.id));
+  const fields = (
+    <>
+      <fieldset className="platform-set">
+        <legend>Profile defaults</legend>
+        <p className="platform-muted">Its administrators can change these later in Settings → Organisation → Profile.</p>
+        <div className="platform-grid">
+          <label className="field">
+            Time zone
+            <input list="platform-zones" value={s.profile.timeZone} onChange={(e) => profile({ timeZone: e.target.value })} required />
+            <datalist id="platform-zones">
+              {zones.map((z) => (
+                <option key={z} value={z} />
+              ))}
+            </datalist>
+          </label>
+          <label className="field">
+            Working day starts
+            <input type="time" value={s.profile.workStart} onChange={(e) => profile({ workStart: e.target.value })} required />
+          </label>
+          <label className="field">
+            Working day ends
+            <input type="time" value={s.profile.workEnd} onChange={(e) => profile({ workEnd: e.target.value })} required />
+          </label>
+          <label className="field">
+            Contact email (optional)
+            <input type="email" value={s.profile.contactEmail ?? ""} onChange={(e) => profile({ contactEmail: e.target.value || null })} />
+          </label>
+        </div>
+        <div className="platform-days" role="group" aria-label="Working days">
+          <span className="platform-label">Working days</span>
+          {WEEKDAYS.map(([d, label]) => (
+            <label key={d} className="platform-check">
+              <input
+                type="checkbox"
+                checked={s.profile.workDays.includes(d)}
+                onChange={(e) => profile({ workDays: e.target.checked ? [...s.profile.workDays, d].sort() : s.profile.workDays.filter((x) => x !== d) })}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="platform-set">
+        <legend>Limits</legend>
+        <p className="platform-muted">Blank means no limit. Lowering a limit keeps who and what is there already; it stops more being added.</p>
+        <div className="platform-grid">
+          <label className="field">
+            Most active people
+            <input type="number" min={1} max={100000} placeholder="No limit" value={s.limits.maxPeople ?? ""} onChange={(e) => limits({ maxPeople: num(e.target.value) })} />
+          </label>
+          <label className="field">
+            Most active workspaces
+            <input type="number" min={1} max={1000} placeholder="No limit" value={s.limits.maxWorkspaces ?? ""} onChange={(e) => limits({ maxWorkspaces: num(e.target.value) })} />
+          </label>
+        </div>
+      </fieldset>
+      <fieldset className="platform-set">
+        <legend>{BRAND.assistantName}</legend>
+        <label className="platform-check">
+          <input type="checkbox" role="switch" checked={s.navi.enabled} onChange={(e) => navi({ enabled: e.target.checked })} />
+          {BRAND.assistantName} is available to this organisation
+        </label>
+        {s.navi.enabled && (
+          <>
+            <label className="platform-check">
+              <input type="checkbox" checked={!s.navi.models} onChange={(e) => navi({ models: e.target.checked ? null : offered.map((m) => m.id) })} />
+              Any model the platform offers
+            </label>
+            {s.navi.models && (
+              <div className="platform-models" role="group" aria-label="Allowed models">
+                {offered.map((m) => (
+                  <label key={m.id} className="platform-check">
+                    <input
+                      type="checkbox"
+                      checked={!!s.navi.models?.includes(m.id)}
+                      onChange={(e) => navi({ models: e.target.checked ? [...(s.navi.models ?? []), m.id] : (s.navi.models ?? []).filter((x) => x !== m.id) })}
+                    />
+                    {m.label} <span className="platform-muted">({m.provider})</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="platform-muted">Its administrators choose within this in Settings → Organisation → {BRAND.assistantName}: they can switch it off or narrow the models, not go beyond it.</p>
+          </>
+        )}
+      </fieldset>
+    </>
+  );
+  if (!onSave) return fields;
+  return (
+    <form
+      className="platform-settings"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        await onSave(s);
+        setBusy(false);
+      }}
+    >
+      {fields}
+      <div className="platform-row">
+        <button className="btn btn-navy" disabled={busy}>
+          {busy ? "Saving…" : saveLabel ?? "Save"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * @param {{ base: string; options: OrgOptions | null; onCancel: () => void; onMade: (r: { organization: { id: string; name: string; code: string; status: Org["status"] }; admin: { username: string; temporaryPassword: string }; signInLink: string }) => void }} p
+ */
+function NewOrganisation({ base, options, onCancel, onMade }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [codeTouched, setCodeTouched] = useState(false);
   const [admin, setAdmin] = useState({ username: "", name: "", email: "" });
+  const [spaces, setSpaces] = useState(/** @type {string[]} */ ([]));
+  const [settings, setSettings] = useState(/** @type {OrgSettings | null} */ (null));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const current = settings ?? options?.defaults ?? null;
   return (
     <form
       className="platform-card"
@@ -442,7 +653,7 @@ function NewOrganisation({ onCancel, onMade }) {
         setBusy(true);
         setError("");
         try {
-          onMade(await api("/platform/organizations", "POST", { name, code, admin }));
+          onMade(await api(`${base}/organizations`, "POST", { name, code, admin, workspaces: spaces, ...(current ?? {}) }));
         } catch (err) {
           setError(err instanceof Error ? err.message : "Couldn't make the organisation");
           setBusy(false);
@@ -450,7 +661,7 @@ function NewOrganisation({ onCancel, onMade }) {
       }}
     >
       <h2>New organisation</h2>
-      <p className="platform-muted">It starts with one workspace, Projects, and the standard statuses, workflows and service desk set-up. Its administrator adds the rest.</p>
+      <p className="platform-muted">It gets the standard statuses, workflows and service desk set-up, and its administrator adds the rest. Its branding opens next.</p>
       <div className="platform-grid">
         <label className="field">
           Name
@@ -489,6 +700,24 @@ function NewOrganisation({ onCancel, onMade }) {
           <input type="email" value={admin.email} onChange={(e) => setAdmin({ ...admin, email: e.target.value })} />
         </label>
       </div>
+      {options && (
+        <fieldset className="platform-set">
+          <legend>Starting workspaces</legend>
+          <p className="platform-muted">Each comes set up from its template: statuses, workflow, item types and fields. With none chosen, it starts with one plain workspace, Projects.</p>
+          <div className="platform-templates">
+            {options.templates.map((t) => (
+              <label key={t.id} className="platform-template">
+                <input type="checkbox" checked={spaces.includes(t.id)} onChange={(e) => setSpaces(e.target.checked ? [...spaces, t.id] : spaces.filter((x) => x !== t.id))} />
+                <span>
+                  <b>{t.name}</b> <code>{t.key}</code>
+                  <span className="platform-muted">{t.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {options && current && <OrgSettingsEditor initial={current} options={options} onChange={setSettings} />}
       {error && (
         <p className="platform-error" role="alert">
           {error}
