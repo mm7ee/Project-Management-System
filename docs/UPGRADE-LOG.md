@@ -1754,3 +1754,25 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **On hold** used to send a plain "assigned" notification; it's now a project alert, with the same choices.
 - **Migration `0039_project_alerts.sql`** (reverse in `down/`): `project_alert_state`.
 - **Tests:** `tests/projectAlerts.test.js` (backend); `tests/progress.test.js` updated for the new wording.
+
+## The Projects report in Excel: a dashboard, insights and charts (2026-12-01)
+
+- **Named for PMS:** `pms-projects-report-<from>-to-<to>.xlsx` (it was "pulse-…").
+- **Dashboard** (the first sheet): twelve headline figures in coloured tiles, "What stands out" (the six most pressing
+  findings, each with what to do), and native Excel charts: health and schedule doughnuts, projects by stage, progress
+  against plan (furthest behind first), work items created and resolved by week, the burn-up, projects per developer
+  (those over the limit in red), and the lifecycle's time in each stage against its target when there's timing to show.
+- **Insights:** findings written from the figures, ranked High, Medium, Info, Good, each with its evidence, a
+  recommendation and the projects concerned: health, overdue projects and how late, slippage against plan, stale
+  updates, blockers, unanswered requests, overdue work items, whether the backlog is growing or shrinking and how many
+  weeks it would take to clear, hours logged, overloaded developers, projects with no team or lead, lifecycle
+  bottlenecks, sign-off turnaround and pass rates.
+- **Attention:** every project that's off track, at risk, overdue or blocked, with why and a recommended next step.
+- **The data as Excel tables** (filter, sort, banded rows), with colour rules, data bars, real dates, formulas (variance,
+  overdue share, days to the due date, net change, done %) and each project's name linking back to it in PMS: Projects,
+  Resourcing, Trends by week, Throughput, Work items (with days overdue and age), Lifecycle. **About** explains the
+  filters and how health is judged.
+- **The writer** (`src/xlsx.js`, still no dependency) now writes styles, shared strings, tables, conditional
+  formatting, charts with their values cached, links and formulas. The insights are `src/reportInsights.js`, the
+  workbook `src/projectWorkbook.js`. Checked by opening it in Excel: no repairs.
+- **Tests:** `tests/projectReport.test.js` (the writer's parts, the insights).

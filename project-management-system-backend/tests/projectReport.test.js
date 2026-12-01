@@ -6,7 +6,22 @@ import { RAG_RULES, expectedProgress, needsAttention, ragOf, requestOverdue, wor
 import { buildProjectReport, defaultFilters, filtersToQuery, parseFilters, progressByWeek, weekOf, weeksBetween } from "../../project-management-system-frontend/src/data/projectReport";
 import { buildShowcase } from "../../project-management-system-frontend/src/data/showcase";
 import { itemCountsQuery } from "../src/projectReports";
-import { columnName, crc32, xlsx, xmlText } from "../src/xlsx";
+import { columnName, crc32, excelDate, sheetRange, xlsx, xmlText } from "../src/xlsx";
+import { nextStep, reportInsights } from "../src/reportInsights";
+/** Each part of a stored ZIP, as text. @param {Uint8Array} bytes */
+function unzipNames(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  /** @type {Record<string, string>} */ const out = {};
+  let at = 0;
+  while (view.getUint32(at, true) === 0x04034b50) {
+    const size = view.getUint32(at + 18, true);
+    const nameLen = view.getUint16(at + 26, true);
+    const name = new TextDecoder().decode(bytes.subarray(at + 30, at + 30 + nameLen));
+    out[name] = new TextDecoder().decode(bytes.subarray(at + 30 + nameLen, at + 30 + nameLen + size));
+    at += 30 + nameLen + size;
+  }
+  return out;
+}
 const DAY = 86400000;
 const NOW = Date.parse("2026-11-25T10:00:00Z"); // a Wednesday
 const ago =
@@ -269,10 +284,57 @@ describe("the Excel writer", () => {
       expect(crc32(data), name).toBe(crc);
       names.push(name);
       if (name === "xl/workbook.xml") expect(new TextDecoder().decode(data)).toContain('name="Bad name  x"');
-      if (name === "xl/worksheets/sheet2.xml") expect(new TextDecoder().decode(data)).toContain("&lt;script&gt;");
+      // Text is shared: the sheet points at it, sharedStrings.xml holds it (escaped).
+      if (name === "xl/sharedStrings.xml") expect(new TextDecoder().decode(data)).toContain("&lt;script&gt;");
       if (name === "xl/worksheets/sheet1.xml") expect(new TextDecoder().decode(data)).toContain("<v>4</v>");
       at += 30 + nameLen + size;
     }
-    expect(names).toEqual(["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"]);
+    expect(names).toEqual(["[Content_Types].xml", "_rels/.rels", "docProps/core.xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/sharedStrings.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"]);
+  });
+  it("writes tables, charts, conditional formats, links and formulas as their own parts", () => {
+    const files = unzipNames(
+      xlsx([
+        {
+          name: "Data",
+          rows: [["Name", "Value"], [{ v: "A", link: "https://example.test/#/projects/a" }, 3], ["B", { v: 5, f: "2+3" }]],
+          table: "Data",
+          conditional: [{ type: "dataBar", ref: "B2:B3" }, { type: "text", ref: "A2:A3", text: "A", mark: "red" }],
+          charts: [{ type: "column", title: "Values", categories: sheetRange("Data", 0, 1, 0, 2), series: [{ name: "Value", values: sheetRange("Data", 1, 1, 1, 2), color: "153D77" }], at: { col: 3, row: 1, cols: 6, rows: 12 } }],
+        },
+      ]),
+    );
+    expect(Object.keys(files)).toEqual(expect.arrayContaining(["xl/tables/table1.xml", "xl/charts/chart1.xml", "xl/drawings/drawing1.xml", "xl/worksheets/_rels/sheet1.xml.rels"]));
+    const sheet = files["xl/worksheets/sheet1.xml"];
+    expect(sheet).toContain('<f>2+3</f><v>5</v>');
+    expect(sheet).toContain("<dataBar>");
+    expect(sheet).toContain('operator="containsText" text="A"');
+    expect(sheet).toContain('<tableParts count="1">');
+    expect(files["xl/worksheets/_rels/sheet1.xml.rels"]).toContain('Target="https://example.test/#/projects/a" TargetMode="External"');
+    // The chart carries its values, so it shows before Excel recalculates.
+    expect(files["xl/charts/chart1.xml"]).toContain("<c:pt idx=\"1\"><c:v>5</c:v></c:pt>");
+    expect(files["[Content_Types].xml"]).toContain("drawingml.chart+xml");
+  });
+  it("turns dates into Excel's date numbers", () => {
+    expect(excelDate("2026-01-01")).toBe(46023);
+    expect(excelDate("")).toBeNull();
+  });
+});
+
+describe("the report's insights", () => {
+  const row = (/** @type {Record<string, unknown>} */ o) => ({ id: "p", name: "P", workspace: "", stage: "WIP", stageLabel: "In progress", schedule: "ON_TRACK", scheduleLabel: "On track", rag: "GREEN", ragLabel: "On track", reasons: [], progress: 50, expected: 50, leadId: "l", lead: "Lee", developers: 1, developerNames: ["Dan"], openItems: 0, overdueItems: 0, doneItems: 0, openBlockers: 0, openRequests: 0, overdueRequests: 0, startedAt: "2026-09-01", dueAt: "2026-12-31", finishedAt: "", lastUpdate: "2026-11-30", daysSinceUpdate: 1, ...o });
+  const report = (/** @type {any[]} */ rows) => /** @type {any} */ ({ generatedAt: "2026-12-01T10:00:00Z", filters: { from: "2026-09-01", to: "2026-12-01" }, rows, developers: [], totals: { projects: rows.length, portfolio: rows.length, byRag: { RED: rows.filter((r) => r.rag === "RED").length, AMBER: 0, GREEN: rows.filter((r) => r.rag === "GREEN").length, NONE: 0 }, byStage: {}, bySchedule: {}, openBlockers: 0, openRequests: 0, overdueRequests: 0, openItems: 10, overdueItems: 3, overloadedDevelopers: 0, averageProgress: 40, needsAttention: 1 } });
+  const now = Date.parse("2026-12-01T10:00:00Z");
+  it("ranks what needs someone first, with evidence and a next step", () => {
+    const late = row({ id: "late", name: "Late", rag: "RED", ragLabel: "Off track", schedule: "OVERDUE", dueAt: "2026-11-21", progress: 40, expected: 100, reasons: ["Past its due date (10 days)", "60 points behind pace (40% against 100% expected)"] });
+    const out = reportInsights({ report: report([late, row({ name: "Fine" })]), weeks: [], life: null, now, stallDays: 14 });
+    expect(out[0].severity).toBe("High");
+    expect(out.map((i) => i.finding)).toEqual(expect.arrayContaining(["1 project is off track: 50% of those rated.", "1 project is past its due date, on average 10 days late."]));
+    expect(out.find((i) => i.area === "Flow")?.finding).toBe("30% of open work items are overdue (3 of 10).");
+    expect(nextStep(late)).toContain("recovery plan");
+    expect(nextStep(late)).toContain("Re-plan the remaining work");
+  });
+  it("says when things are going well", () => {
+    const out = reportInsights({ report: report([row({})]), weeks: [], life: null, now, stallDays: 14 });
+    expect(out.some((i) => i.severity === "Good" && i.finding === "Every rated project is on track.")).toBe(true);
   });
 });
