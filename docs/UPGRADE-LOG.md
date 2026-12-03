@@ -1776,3 +1776,12 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   formatting, charts with their values cached, links and formulas. The insights are `src/reportInsights.js`, the
   workbook `src/projectWorkbook.js`. Checked by opening it in Excel: no repairs.
 - **Tests:** `tests/projectReport.test.js` (the writer's parts, the insights).
+
+## The Concept Note in the lifecycle: written and signed where it's asked for (2026-12-03)
+
+- **PCN Sign Off** shows the Concept Note's own card: each signatory approves or declines there (and a manager records
+  the decision of a signatory without an account), and the stage moves on with the last approval. It used to send
+  people to the printable Concept Note, which has no sign buttons, or, with no Concept Note yet, to nothing at all.
+- **No Concept Note yet:** PCN Draft's "Write it" and PCN Sign Off's "Write the Concept Note" open the form there and
+  then (for the project's lead and managers); others are told who writes it. **Edit** opens it for editing.
+- Checked on the dev branch: every stage of two projects' lifecycles, and every link in each, opens what it says.

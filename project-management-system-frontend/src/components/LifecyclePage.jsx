@@ -13,6 +13,7 @@ import { ACTOR_LABEL, STAGE_TYPE_LABEL, riskRating, stageOf } from "../data/life
 import { formatDate, timeAgo } from "../time";
 import { ChangeRequestForm } from "./DocumentsTab";
 import { kitFor } from "../data/documentKits";
+import { PcnCard } from "./Pcn";
 
 /**
  * @typedef {Object} LifecycleView  GET /api/systems/:id/lifecycle (worker/lifecycle.js lifecycleView)
@@ -145,10 +146,10 @@ function stageAsked(def, asked) {
 }
 
 /**
- * @param {{ system: System; me: User; users: User[]; now: number; readOnly?: boolean; onChanged?: () => void; stage?: string }} p
+ * @param {{ system: System; me: User; users: User[]; now: number; readOnly?: boolean; onChanged?: () => void; stage?: string; pcn?: PcnActions }} p
  *   stage: the stage to open, from the address (#/projects/<id>/lifecycle/uat); the current one when not given
  */
-export default function LifecyclePage({ system, me, users, now, readOnly = false, onChanged, stage: asked }) {
+export default function LifecyclePage({ system, me, users, now, readOnly = false, onChanged, stage: asked, pcn: pcnActions }) {
   const [view, setView] = useState(/** @type {LifecycleView | null | undefined} */ (undefined));
   const [start, setStart] = useState(/** @type {{ defaultTemplate: { id: string; name: string } | null; canStart: boolean } | null} */ (null));
   const [picked, setPicked] = useState("");
@@ -250,8 +251,8 @@ export default function LifecyclePage({ system, me, users, now, readOnly = false
           <div className="lc-col">
             {isCurrent ? <Gate gate={view.gate} /> : <PlainGate stage={stage} done={view.state === "closed" || def.stages.indexOf(stage) < def.stages.indexOf(current)} />}
             {isCurrent && stage.exit.some((c) => c.kind === "checklist") && <Checklist stage={stage} view={view} disabled={readOnly || busy} call={call} />}
-            {(stage.deliverables.length > 0 || stage.exit.some((c) => c.kind === "pcn_complete")) && <Deliverables system={system} stage={stage} view={view} current={isCurrent} disabled={readOnly || busy || !view.can.edit} call={call} base={base} setError={setError} />}
-            {stage.signoff && <Signoffs stage={stage} view={view} me={me} current={isCurrent} disabled={readOnly || busy} call={call} systemId={system.id} />}
+            {(stage.deliverables.length > 0 || stage.exit.some((c) => c.kind === "pcn_complete")) && <Deliverables system={system} stage={stage} view={view} current={isCurrent} disabled={readOnly || busy || !view.can.edit} call={call} base={base} setError={setError} pcn={readOnly ? undefined : pcnActions} />}
+            {stage.signoff && <Signoffs stage={stage} view={view} me={me} current={isCurrent} disabled={readOnly || busy} call={call} systemId={system.id} system={system} pcn={readOnly ? undefined : pcnActions} reload={() => api(base).then(take)} />}
             {stage.exit.some((c) => c.kind === "risk_register" || c.kind === "risks_mitigated") && <Risks view={view} users={users} disabled={readOnly || busy || !view.can.edit} call={call} nameOf={nameOf} />}
             {stage.exit.some((c) => c.kind === "security_clear") && <Findings view={view} disabled={readOnly || busy || !view.can.edit} call={call} now={now} />}
             {(stage.testing || stage.exit.some((c) => c.kind === "test_pass_rate")) && <Tests view={view} suite={stage.testing?.suite ?? stage.exit.find((c) => c.kind === "test_pass_rate")?.suite ?? "QAT"} disabled={readOnly || busy || !view.can.edit} call={call} users={users} systemId={system.id} />}
@@ -358,9 +359,9 @@ function Checklist({ stage, view, disabled, call }) {
 
 /**
  * The stage's deliverables: each version, locked once signed; upload a new version or use a project document.
- * @param {{ system: System; stage: Stage; view: LifecycleView; current: boolean; disabled: boolean; call: (p: string, m: string, b?: unknown) => Promise<boolean>; base: string; setError: (s: string) => void }} p
+ * @param {{ system: System; stage: Stage; view: LifecycleView; current: boolean; disabled: boolean; call: (p: string, m: string, b?: unknown) => Promise<boolean>; base: string; setError: (s: string) => void; pcn?: PcnActions }} p
  */
-function Deliverables({ system, stage, view, current, disabled, call, setError }) {
+function Deliverables({ system, stage, view, current, disabled, call, setError, pcn }) {
   const linked = stage.exit.find((c) => c.kind === "linked");
   const free = view.documents.filter((d) => !d.deliverable_key);
   const [pick, setPick] = useState(/** @type {Record<string, string>} */ ({}));
@@ -374,9 +375,24 @@ function Deliverables({ system, stage, view, current, disabled, call, setError }
             Project Concept Note
             <small>{view.pcn ? (view.pcn.missing.length ? `To complete: ${view.pcn.missing.join(", ")}` : "Complete") : "Not written yet"}</small>
           </div>
-          <a className="btn btn-ghost sm" href={`#/projects/${system.id}/pcn`}>
-            Open
-          </a>
+          {system.pcn ? (
+            <span className="lc-row">
+              {pcn?.canEdit && (
+                <button type="button" className="btn btn-ghost sm" onClick={pcn.onEdit}>
+                  Edit
+                </button>
+              )}
+              <a className="btn btn-ghost sm" href={`#/projects/${system.id}/pcn`}>
+                Open
+              </a>
+            </span>
+          ) : pcn?.canEdit ? (
+            <button type="button" className="btn btn-navy sm" onClick={pcn.onWrite}>
+              Write it
+            </button>
+          ) : (
+            <span className="muted">The project's lead or a manager writes it</span>
+          )}
         </div>
       )}
       {stage.deliverables
@@ -464,20 +480,61 @@ function Deliverables({ system, stage, view, current, disabled, call, setError }
 
 /**
  * The current round of sign-offs; the signatory approves or declines here.
- * @param {{ stage: Stage; view: LifecycleView; me: User; current: boolean; disabled: boolean; call: (p: string, m: string, b?: unknown) => Promise<boolean>; systemId: string }} p
+ * @param {{ stage: Stage; view: LifecycleView; me: User; current: boolean; disabled: boolean; call: (p: string, m: string, b?: unknown) => Promise<boolean>; systemId: string; system: System; pcn?: PcnActions; reload: () => Promise<void> }} p
  */
-function Signoffs({ stage, view, me, current, disabled, call, systemId }) {
+function Signoffs({ stage, view, me, current, disabled, call, systemId, system, pcn, reload }) {
   const [comment, setComment] = useState("");
   if (stage.signoff?.source === "pcn_signatories") {
+    // The Concept Note's own card: its signatories approve or decline right here (and a manager records the decision
+    // of a signatory without an account), as on the Overview.
+    if (system.pcn && pcn) {
+      return (
+        <div className="lc-box lc-pcn">
+          <h4>
+            <PenLine size={15} aria-hidden="true" /> Sign-offs: the Concept Note's signatories
+          </h4>
+          {!system.pcn.signatories.length && <p className="muted">No signatories yet: add them to the Concept Note, then each of them signs here.</p>}
+          <PcnCard
+            system={{ ...system, pcn: system.pcn }}
+            me={me}
+            canRecord={pcn.canRecord}
+            canEdit={pcn.canEdit}
+            canMoveOn={false}
+            onSign={async (i, d, r) => {
+              await pcn.onSign(i, d, r);
+              // The last approval moves the project on (worker/lifecycle.js afterSignoff): show where it is now.
+              await reload().catch(() => undefined);
+            }}
+            onEdit={pcn.onEdit}
+          />
+          <a className="btn btn-ghost sm" href={`#/projects/${systemId}/pcn`}>
+            Open the printable Concept Note
+          </a>
+        </div>
+      );
+    }
     return (
       <div className="lc-box">
         <h4>
           <PenLine size={15} aria-hidden="true" /> Sign-offs: the Concept Note's signatories
         </h4>
-        <SignTable rows={(view.pcn?.signatories ?? []).map((s) => ({ key: s.name, name: s.name, label: s.primary ? "Primary" : "Signatory", status: s.status.toLowerCase(), when: s.date, comment: s.remarks }))} />
-        <a className="btn btn-ghost sm" href={`#/projects/${systemId}/pcn`}>
-          Open the Concept Note to sign
-        </a>
+        {system.pcn ? (
+          <>
+            <SignTable rows={system.pcn.signatories.map((s) => ({ key: s.name, name: s.name, label: s.primary ? "Primary" : "Signatory", status: s.status.toLowerCase(), when: s.date, comment: s.remarks }))} />
+            <a className="btn btn-ghost sm" href={`#/projects/${systemId}/pcn`}>
+              Open the Concept Note
+            </a>
+          </>
+        ) : (
+          <>
+            <p className="muted">There's no Concept Note yet. The project's lead or a manager writes it (the PCN Draft stage), then its signatories sign here.</p>
+            {pcn?.canEdit && (
+              <button type="button" className="btn btn-navy sm" onClick={pcn.onWrite}>
+                Write the Concept Note
+              </button>
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -1037,3 +1094,7 @@ function HistoryList({ view, def, now, code }) {
     </div>
   );
 }
+/**
+ * What this person may do with the project's Concept Note, from the project page (its editor lives there).
+ * @typedef {{ canEdit: boolean; canRecord: boolean; onWrite: () => void; onEdit: () => void; onSign: (index: number, decision: import("../data/pcn").SignoffStatus, remarks?: string) => Promise<void> }} PcnActions
+ */

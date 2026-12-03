@@ -227,7 +227,24 @@ export default function ProjectPage(p) {
           {!p.itemKey && <ProjectFiles system={system} documents={p.documents} users={users} now={now} readOnly={p.readOnly} canSeeHistory={!!p.canManage && !p.readOnly} onChanged={p.onChanged} />}
         </>
       ) : p.section === "lifecycle" ? (
-        <LifecyclePage system={system} me={me} users={users} now={now} readOnly={p.readOnly} onChanged={p.onChanged} stage={p.itemKey} />
+        <LifecyclePage
+          system={system}
+          me={me}
+          users={users}
+          now={now}
+          readOnly={p.readOnly}
+          onChanged={p.onChanged}
+          stage={p.itemKey}
+          pcn={{
+            canEdit: !!p.canEditPcn && !p.readOnly,
+            canRecord: !!p.canManage,
+            onWrite: startPcn,
+            onEdit: () => system.pcn && setEditingPcn(system.pcn),
+            onSign: async (i, d, r) => {
+              await attempt(() => p.onSignPcn(i, d, r));
+            },
+          }}
+        />
       ) : null}
       {(p.section === "items" || p.section === "board" || p.section === "backlog") && !p.itemKey && (
         <nav className="ck-work-switch seg" aria-label="Work views">
