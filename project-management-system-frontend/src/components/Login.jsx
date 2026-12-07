@@ -1,19 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 /** @import { Tenant } from '../data/api' */
 /** @import { BrandingView } from '../data/branding' */
-import { ArrowRight, Fingerprint, KeyRound, Layers, LifeBuoy, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowBigUp, ArrowRight, CircleCheck, Eye, EyeOff, Fingerprint, KeyRound, Layers, LifeBuoy, LoaderCircle, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
 import { ApiError, api } from "../data/api";
 import { cleanCode, codeInLink, forgetOrg, initialOrgCode, lastWorkspace, rememberOrg, rememberWorkspace } from "../data/tenant";
 import { passkeysSupported, signWithPasskey } from "../data/passkeys";
 import { BRAND } from "../data/brand";
 import { applyBranding, setTitle } from "../brandTheme";
-import OrgMark, { pageSurface } from "./OrgMark";
-import { ThemedParticleField } from "./ParticleField";
+import OrgMark from "./OrgMark";
 import { ForgotPassword, ResetPassword } from "./PasswordReset";
 import { resetTokenIn } from "../data/passwordReset";
 import LandingPage from "./LandingPage";
+import { LogoMark, ProductPreview } from "./EntryParts";
 import "./landing.css";
+import "./entry.css";
 
 /** Whether to animate: not when the person asked for less motion. */
 const motionOk = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches && document.documentElement.dataset.motion !== "reduced";
@@ -53,6 +54,19 @@ export default function Login({ onSignedIn }) {
   const [forgot, setForgot] = useState(false);
   const [resetToken, setResetToken] = useState(() => resetTokenIn(window.location.hash));
   const [notice, setNotice] = useState("");
+  // The sign-in form's own: which fields are missing, Caps Lock, the password shown, the tick on success, the shake.
+  const [missing, setMissing] = useState(/** @type {{ username?: boolean; password?: boolean }} */ ({}));
+  const [capsOn, setCapsOn] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const form = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const shake = () => {
+    const el = form.current;
+    if (!el || !motionOk()) return;
+    el.classList.remove("px-shake");
+    void el.offsetWidth;
+    el.classList.add("px-shake");
+  };
 
   // The organisation's branding, once there is a code. Until then, and if the code leads nowhere, the page is the
   // neutral platform page.
@@ -145,11 +159,6 @@ export default function Login({ onSignedIn }) {
     setNotice("");
   };
 
-  const errorLine = error && (
-    <p className="lp-error" role="alert">
-      {error}
-    </p>
-  );
 
   // State A: no organisation yet, or checking the code (LandingPage.jsx).
   if (!branding) {
@@ -179,94 +188,203 @@ export default function Login({ onSignedIn }) {
     );
   }
 
-  // State B: the organisation's own sign-in page.
+  // State B: the organisation's own sign-in page. A split screen: its brand on the left (its logo, name, a line that
+  // turns over and the product), the sign-in on the right. On a phone the brand side shrinks to a header.
+  const caps = (/** @type {import("react").KeyboardEvent} */ e) => setCapsOn(e.getModifierState?.("CapsLock") ?? false);
   return (
-    <div className="landing lp-branded">
-      {/* The same faint web as inside the app: neutral, still under reduced motion, paused while the tab is hidden. */}
-      <ThemedParticleField className="lp-web" />
+    <div className="landing px px-split">
       {floodFrom && motionOk() && (
         <span className="lp-flood" aria-hidden="true" style={/** @type {any} */ ({ "--fx": `${floodFrom.x}px`, "--fy": `${floodFrom.y}px` })} onAnimationEnd={() => setFloodFrom(null)} />
       )}
-      <main className="lp-center">
-        <div className="lp-org-mark">
-          <OrgMark branding={branding} surface={pageSurface()} size="lg" />
+      <aside className="px-split-brand" aria-label={branding.name}>
+        <div className="px-hero-bg" aria-hidden="true">
+          <span className="px-grid" />
+          <span className="px-glow px-glow-a" />
+          <span className="px-glow px-glow-b" />
         </div>
-        <h1 className="lp-org-title">Sign in to {branding.name}</h1>
-        {resetToken ? (
-          <ResetPassword token={resetToken} onDone={() => leaveReset("Your password has been changed and every device signed out. Sign in with your new password.", true)} onBack={(m) => leaveReset(m)} />
-        ) : choices ? (
-          <ChooseWorkspace tenant={choices} onChosen={onSignedIn} />
-        ) : forgot ? (
-          <ForgotPassword initial={username} organization={orgCode} onBack={() => leaveReset()} />
-        ) : ticket ? (
-          <SecondStep ticket={ticket} methods={methods} onSignedIn={finish} onBack={backToPassword} />
-        ) : (
-          <form
-            className="lp-card lp-morph"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setError("");
-              setNotice("");
-              try {
-                const r = await /** @type {Promise<{ ok?: boolean; mfa?: boolean; ticket?: string; methods?: Methods; }>} */ (/** @type {unknown} */ (api("/login", "POST", { organization: orgCode, username, password })));
-                if (r.mfa && r.ticket) {
-                  setMethods(r.methods ?? { app: true, passkey: false });
-                  setTicket(r.ticket);
-                  setBusy(false);
+        <div className="px-split-brand-in">
+          <div className="px-split-org">
+            <span className="px-split-logo">
+              <OrgMark branding={branding} surface="dark" size="md" />
+            </span>
+            <span className="px-split-orgname">{branding.name}</span>
+          </div>
+          <p className="px-split-head" aria-hidden="true">
+            Plan it. Track it.{" "}
+            <span className="px-rot">
+              <span>
+                <i>Deliver it.</i>
+                <i>Report it.</i>
+                <i>Ship it.</i>
+                <i>Deliver it.</i>
+              </span>
+            </span>
+          </p>
+          <p className="sr-only">Plan it. Track it. Deliver it.</p>
+          <p className="px-split-lede">Your projects, tasks and team in one place.</p>
+          <ProductPreview compact />
+          <div className="px-snapshot" aria-hidden="true">
+            <b>A day in {BRAND.shortName}</b>
+            <span>
+              <em className="t">12</em> tasks due
+            </span>
+            <span>
+              <em className="r">3</em> projects at risk
+            </span>
+            <span>
+              <em className="g">92%</em> on track
+            </span>
+          </div>
+        </div>
+      </aside>
+      <main className="px-split-main">
+        <div className="px-split-card">
+          {resetToken ? (
+            <ResetPassword token={resetToken} onDone={() => leaveReset("Your password has been changed and every device signed out. Sign in with your new password.", true)} onBack={(m) => leaveReset(m)} />
+          ) : choices ? (
+            <ChooseWorkspace tenant={choices} onChosen={onSignedIn} />
+          ) : forgot ? (
+            <ForgotPassword initial={username} organization={orgCode} onBack={() => leaveReset()} />
+          ) : ticket ? (
+            <SecondStep ticket={ticket} methods={methods} onSignedIn={finish} onBack={backToPassword} />
+          ) : (
+            <form
+              ref={form}
+              className="px-form"
+              noValidate
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const gaps = { username: !username.trim(), password: !password };
+                setMissing(gaps);
+                if (gaps.username || gaps.password) {
+                  setError(gaps.username && gaps.password ? "Enter your username and password." : gaps.username ? "Enter your username." : "Enter your password.");
+                  shake();
                   return;
                 }
-                await finish();
-              } catch (err) {
-                setError(err instanceof Error ? err.message : "Sign-in failed");
-                setBusy(false);
-              }
-            }}
-          >
-            <label className="lp-field">
-              <span>Username</span>
-              <span className="lp-input">
-                <UserRound size={17} aria-hidden="true" />
-                <input autoFocus autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
-              </span>
-            </label>
-            <label className="lp-field">
-              <span>Password</span>
-              <span className="lp-input">
-                <LockKeyhole size={17} aria-hidden="true" />
-                <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              </span>
-            </label>
-            {notice && (
-              <p className="lp-ok" role="status">
-                {notice}
-              </p>
-            )}
-            {errorLine}
-            <button type="submit" className="lp-submit" disabled={busy}>
-              {busy ? "Signing in…" : "Sign in"} {!busy && <ArrowRight size={18} aria-hidden="true" />}
-            </button>
-            <button
-              type="button"
-              className="lp-link"
-              onClick={() => {
+                setBusy(true);
                 setError("");
                 setNotice("");
-                setForgot(true);
+                try {
+                  const r = await /** @type {Promise<{ ok?: boolean; mfa?: boolean; ticket?: string; methods?: Methods; }>} */ (/** @type {unknown} */ (api("/login", "POST", { organization: orgCode, username, password })));
+                  if (r.mfa && r.ticket) {
+                    setMethods(r.methods ?? { app: true, passkey: false });
+                    setTicket(r.ticket);
+                    setBusy(false);
+                    return;
+                  }
+                  // A moment's tick, then in.
+                  setSignedIn(true);
+                  if (motionOk()) await new Promise((done) => setTimeout(done, 450));
+                  await finish();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Sign-in failed");
+                  setBusy(false);
+                  shake();
+                }
               }}
             >
-              Forgot your password?
+              <div className="px-form-head">
+                <h1>Welcome back</h1>
+                <p>Sign in to your {BRAND.shortName} workspace at {branding.name}</p>
+              </div>
+              <div className={`px-float-field ${missing.username ? "bad" : ""}`}>
+                <UserRound size={18} aria-hidden="true" />
+                <input
+                  id="px-user"
+                  autoFocus
+                  autoComplete="username"
+                  placeholder=" "
+                  value={username}
+                  aria-invalid={missing.username || undefined}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (missing.username) setMissing({ ...missing, username: false });
+                  }}
+                />
+                <label htmlFor="px-user">Username or email</label>
+              </div>
+              <div className={`px-float-field ${missing.password ? "bad" : ""}`}>
+                <LockKeyhole size={18} aria-hidden="true" />
+                <input
+                  id="px-pass"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder=" "
+                  value={password}
+                  aria-invalid={missing.password || undefined}
+                  aria-describedby={capsOn ? "px-caps" : undefined}
+                  onKeyDown={caps}
+                  onKeyUp={caps}
+                  onBlur={() => setCapsOn(false)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (missing.password) setMissing({ ...missing, password: false });
+                  }}
+                />
+                <label htmlFor="px-pass">Password</label>
+                <button type="button" className="px-eye" aria-label={showPassword ? "Hide the password" : "Show the password"} aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                </button>
+              </div>
+              {capsOn && (
+                <p className="px-caps" id="px-caps" role="status">
+                  <ArrowBigUp size={15} aria-hidden="true" /> Caps Lock is on
+                </p>
+              )}
+              <div className="px-form-row">
+                <span className="px-form-note">Remembered on this device: {branding.name}</span>
+                <button
+                  type="button"
+                  className="px-textlink"
+                  onClick={() => {
+                    setError("");
+                    setNotice("");
+                    setForgot(true);
+                  }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+              {notice && (
+                <p className="px-msg px-msg-ok" role="status">
+                  {notice}
+                </p>
+              )}
+              {error && (
+                <p className="px-msg px-msg-err" role="alert">
+                  {error}
+                </p>
+              )}
+              <button type="submit" className={`px-btn px-solid px-block ${signedIn ? "px-done" : ""}`} disabled={busy} aria-busy={busy}>
+                {signedIn ? (
+                  <>
+                    <CircleCheck size={19} aria-hidden="true" /> Signed in
+                  </>
+                ) : busy ? (
+                  <>
+                    <LoaderCircle size={18} className="px-spin" aria-hidden="true" /> Signing in…
+                  </>
+                ) : (
+                  <>
+                    Sign in <ArrowRight size={18} className="px-arrow" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+              <p className="px-form-fine">
+                <ShieldCheck size={14} aria-hidden="true" /> Need an account? Ask your administrator. Never share your password, including with the IT helpdesk.
+              </p>
+            </form>
+          )}
+          {!choices && (
+            <button type="button" className="px-textlink px-switch" onClick={notYours}>
+              Not your organisation?
             </button>
-            <p className="lp-help">Need an account? Ask your administrator. Never share your password, including with the IT helpdesk.</p>
-          </form>
-        )}
-        {!choices && (
-          <button type="button" className="lp-link lp-switch" onClick={notYours}>
-            Not your organisation?
-          </button>
-        )}
+          )}
+        </div>
+        <footer className="px-split-foot">
+          <LogoMark small /> {BRAND.poweredBy}
+        </footer>
       </main>
-      <footer className="lp-foot">{BRAND.poweredBy}</footer>
     </div>
   );
 }

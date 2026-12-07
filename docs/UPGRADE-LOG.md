@@ -1785,3 +1785,24 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **No Concept Note yet:** PCN Draft's "Write it" and PCN Sign Off's "Write the Concept Note" open the form there and
   then (for the project's lead and managers); others are told who writes it. **Edit** opens it for editing.
 - Checked on the dev branch: every stage of two projects' lifecycles, and every link in each, opens what it says.
+
+## A new way in: the platform page and the sign-in (2026-12-07)
+
+- **The platform page** (no organisation chosen yet) is a product page: a glass bar that shrinks on scroll; a navy hero
+  ("Plan it. Track it. Deliver it.") with the organisation-code sign-in in it and a live product preview built in
+  HTML (a board whose card moves to Done, a progress ring, a timeline, the team) that tilts with the pointer; facts
+  about PMS that count up; a features grid with small moving pictures; the four-step workflow, its line drawing
+  itself; the team templates and three roles; security; a last call; a footer with the version. Every "Sign in" and
+  "Get started" brings the code field into view.
+- **An organisation's sign-in** is a split screen: its name and logo, a line that turns over and the product on the
+  left; on the right "Welcome back", floating labels, show or hide the password, a Caps Lock warning, a field-by-field
+  check, a spinner then a tick on success, and a shake when it fails. On a phone the left side is a short header.
+  Two-step verification, passkeys, recovery codes, forgotten passwords and choosing a workspace work as before.
+- **Tokens:** the palette (navy, Econet blue, sky, the Omnicontact orange, success, warning, danger, surfaces) is a set
+  of CSS variables at the top of `src/components/entry.css`: change a hex there and both pages follow.
+  Headings in Plus Jakarta Sans, the rest in Inter.
+- **Honest by design:** the counters are facts about PMS (16 lifecycle stages, 7 roles, 4 views of work), and the
+  "teams" are its real templates: no invented figures or client logos. "Remember me" and role chips aren't there:
+  the organisation's sign-in policy sets how long a session lasts, and the role comes with the account.
+- **Motion** is CSS (no new library, so the page stays fast), animates only transform and opacity, and stops for
+  reduced motion and while the tab is hidden.
