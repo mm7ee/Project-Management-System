@@ -371,15 +371,15 @@
 @media (min-width: 1000px) { .px-split-brand-in { justify-content: center; min-height: 100%; padding: 56px clamp(40px, 6vw, 88px); gap: 22px; } }
 .px-split-org { display: flex; align-items: center; gap: 12px; }
 /* The organisation's logo, big: its sign-in page is where people should recognise whose it is. */
-.px-split-logo { display: grid; place-items: center; padding: 14px 22px; border-radius: 20px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55); }
-.px-split-logo .org-logo.lg { width: min(240px, 62vw); height: 76px; }
+.px-split-logo { display: grid; place-items: center; padding: 10px 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55); }
+.px-split-logo .org-logo.lg { width: min(190px, 56vw); height: 60px; }
 /* Small uploaded logos grow to fill the space too, instead of staying at their own pixel size. */
 .px-split-logo .org-logo img { width: 100%; height: 100%; }
-.px-split-logo .org-icon.lg, .px-split-logo .org-monogram.lg { width: 76px; height: 76px; font-size: 30px; }
+.px-split-logo .org-icon.lg, .px-split-logo .org-monogram.lg { width: 60px; height: 60px; font-size: 24px; }
 @media (min-width: 1000px) {
-  .px-split-logo { padding: 18px 28px; border-radius: 24px; }
-  .px-split-logo .org-logo.lg { width: 340px; height: 112px; }
-  .px-split-logo .org-icon.lg, .px-split-logo .org-monogram.lg { width: 104px; height: 104px; border-radius: 22px; font-size: 40px; }
+  .px-split-logo { padding: 12px 22px; border-radius: 18px; }
+  .px-split-logo .org-logo.lg { width: 240px; height: 78px; }
+  .px-split-logo .org-icon.lg, .px-split-logo .org-monogram.lg { width: 78px; height: 78px; border-radius: 18px; font-size: 30px; }
 }
 .px-split-orgname { font: 700 1.5rem/1.2 var(--font-head); color: #fff; }
 .px-split-head { margin: 0; font: 800 clamp(1.6rem, 3.4vw, 3rem)/1.08 var(--font-head); letter-spacing: -0.03em; color: #fff; }
