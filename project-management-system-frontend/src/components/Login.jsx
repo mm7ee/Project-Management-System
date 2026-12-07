@@ -207,7 +207,8 @@ export default function Login({ onSignedIn }) {
             <span className="px-split-logo">
               <OrgMark branding={branding} surface="dark" size="md" />
             </span>
-            <span className="px-split-orgname">{branding.name}</span>
+            {/* The name only when there's no logo to say it (a monogram doesn't). */}
+            {!branding.logo && !branding.logoDark ? <span className="px-split-orgname">{branding.name}</span> : <span className="sr-only">{branding.name}</span>}
           </div>
           <p className="px-split-head" aria-hidden="true">
             Plan it. Track it.{" "}
