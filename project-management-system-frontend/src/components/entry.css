@@ -426,6 +426,46 @@
 .px-split .px-textlink { color: var(--econet-blue); }
 :root:is([data-theme="dark"], [data-theme="futuristic"]) .px-split .px-textlink { color: var(--sky-400); }
 
+/* ---------- The light theme (the toggle's sun) ---------- */
+/* The navy bands turn light; the feature tiles and the product preview stay dark windows, so the page keeps its contrast. */
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) :is(.px-nav, .px-hero, .px-facts, .px-sec-dark, .px-security, .px-final, .px-foot) {
+  --on-dark: var(--ink);
+  --on-dark-2: var(--ink-2);
+  --glass: rgba(10, 14, 58, 0.045);
+  --glass-line: rgba(10, 14, 58, 0.12);
+  --sky-400: #0a8fdc;
+}
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-hero .px-preview {
+  --on-dark: #eef2ff;
+  --on-dark-2: #b8c2e6;
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --sky-400: #38b6ff;
+  background: linear-gradient(160deg, #1a2070, #0a0e3a);
+}
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-hero {
+  background: radial-gradient(900px 520px at 85% 0%, #dcecff, transparent 70%), linear-gradient(180deg, #f5f9ff, #e9f1ff);
+}
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-glow { opacity: 0.22; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-grid { background-image: radial-gradient(rgba(10, 14, 58, 0.14) 1px, transparent 1.2px); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-nav-on { background: color-mix(in srgb, #ffffff 82%, transparent); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) :is(.px-facts, .px-security) { background: #ffffff; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) :is(.px-sec-dark, .px-final) { background: #eef4ff; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-foot { background: #ffffff; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-final::before { opacity: 0.35; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) :is(.px-h1, .px-signin-label, .px-signin-input input, .px-num, .px-flow h3, .px-sec-list b, .px-final .px-h2) { color: var(--ink); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) :is(.px-links a:hover, .px-foot a:hover) { color: var(--econet-blue); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-fact:first-child .px-num { color: #c25e00; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-signin { background: rgba(255, 255, 255, 0.75); box-shadow: 0 24px 60px -30px rgba(10, 14, 58, 0.35); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-signin-input { background: #ffffff; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-signin-input input::placeholder { color: #6b7497; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) :is(.px-signin-help .px-textlink, .px-hero .px-textlink) { color: var(--econet-blue); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-hero .px-msg-err { color: #a0101f; background: #fdecee; border-color: #f7c4ca; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-hero .px-msg-ok { color: #0b6e3a; background: #e6f7ee; border-color: #bfe8d0; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-ghost:hover { border-color: rgba(10, 14, 58, 0.28); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-ghost-dark:hover { background: rgba(10, 14, 58, 0.08); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-flow-dot { background: #ffffff; box-shadow: 0 0 0 6px #eef4ff; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .px-sec-list li { background: #f5f8ff; }
+
 /* ---------- Motion off ---------- */
 .px-paused *, .px-paused *::before, .px-paused *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
