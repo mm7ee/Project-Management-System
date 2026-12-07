@@ -42,8 +42,8 @@
 <main>
 
 <h1>What's new in PMS</h1>
-<p class="lead">Since Phase 5 (18 November 2026), Pulse has become <b>PMS, the Project Management System</b>: one system that several organisations can use, each in its own branded, private space. It now follows a project through a full lifecycle, writes its documents, shows everything about it on one page, and has an AI assistant. This guide explains each new phase simply: what it is, how it works, and where to find it.</p>
-<p class="small">The screenshots were taken on 29 November 2026 from a test copy of PMS with demo data (names ending in "(demo)", made-up projects such as "WhatsApp Customer Channel"). What you see depends on your role: menus and pages only show what your role may use.</p>
+<p class="lead">Since Phase 5 (18 November 2026), Pulse has become <b>PMS, the Project Management System</b>: one system that several organisations can use, each in its own branded, private space. It now follows a project through a full lifecycle, writes its documents, shows everything about it on one page, and has an AI assistant. This guide explains each new phase simply: what it is, how it works, and where to find it. It is up to date to 7 December 2026.</p>
+<p class="small">Most screenshots were taken on 29 November 2026, and the new front page, sign-in and account editing on 7 December, from a test copy of PMS with demo data (names ending in "(demo)", made-up projects such as "WhatsApp Customer Channel"). What you see depends on your role: menus and pages only show what your role may use.</p>
 
 <table>
   <tr><th style="width:30%">Phase</th><th>In one line</th></tr>
@@ -55,6 +55,8 @@
   <tr><td>6. Project documents</td><td>BRS, BSS, UAT script, change request and release notes, written and signed in PMS.</td></tr>
   <tr><td>7. The project page</td><td>One page per project: health, what needs attention, forecasts, charts and tabs.</td></tr>
   <tr><td>8. Navi</td><td>An assistant that looks things up, reads documents, and proposes changes you confirm.</td></tr>
+  <tr><td>9. Progress, roles and passwords</td><td>Progress measured against the due date, On hold, developers in one workspace, your organisation's password rules, and document versions.</td></tr>
+  <tr><td>10. Alerts, reports and a new way in</td><td>Alerts when a project is in trouble, a much richer Excel report, organisations made from Settings, a new front page and sign-in, and administrators editing anyone's account.</td></tr>
 </table>
 
 <!-- ======================================================= -->
@@ -88,12 +90,12 @@
   <li><b>Your role is per workspace:</b> you can be an Administrator in one and a Developer in another.</li>
 </ul>
 <figure>
-  <img src="img/whats-new/landing.jpg" alt="The platform's front page">
-  <figcaption><b>The platform's front page.</b> Neutral: only the PMS name and a box for your organisation's code. Nothing shows which organisations use PMS.</figcaption>
+  <img src="img/whats-new/landing-2.jpg" alt="The platform's front page">
+  <figcaption><b>The platform's front page</b> (redesigned in December, see Phase 10). Type your organisation's code in the box. Nothing shows which organisations use PMS.</figcaption>
 </figure>
 <figure>
-  <img src="img/whats-new/signin-org.jpg" alt="Your organisation's sign-in page">
-  <figcaption><b>Your organisation's sign-in page.</b> After the code, the sign-in page carries the organisation's name and colour, with "Forgot your password?" under the button.</figcaption>
+  <img src="img/whats-new/signin-org-2.jpg" alt="Your organisation's sign-in page">
+  <figcaption><b>Your organisation's sign-in page.</b> After the code, the sign-in page carries the organisation's logo and colours, with "Forgot password?" above the button.</figcaption>
 </figure>
 <figure class="half">
   <img src="img/whats-new/workspace-switcher.jpg" alt="Switching workspace">
@@ -149,9 +151,9 @@
 
 <!-- ======================================================= -->
 <h2><span class="tag">Phase 4</span>PMS and branding</h2>
-<p>Pulse is now <b>PMS</b> (Project Management System), and <b>Ask Pulse</b> is <b>Navi</b>. The platform itself stays neutral; each organisation brands its own space.</p>
+<p>Pulse is now <b>PMS</b> (Project Management System), and <b>Ask Pulse</b> is <b>Navi</b>. The platform is Omnicontact's ("Powered by Omnicontact"); each organisation brands its own space.</p>
 <ul>
-  <li><b>The landing page</b> shows only the PMS name and asks for your organisation's code, so it never shows which organisations use PMS.</li>
+  <li><b>The front page</b> is about PMS and asks for your organisation's code. It never shows which organisations use PMS.</li>
   <li><b>Your organisation's look:</b> after you enter its code, the sign-in page, the app, emails, exports and the customer portal carry your organisation's logo and colours.</li>
   <li><b>Safe colours:</b> if a chosen colour would be hard to read, PMS uses the nearest shade that is easy to read. Green, amber and red always keep their meaning.</li>
   <li><b>Themes from your logo:</b> PMS can suggest a whole colour theme from the uploaded logo. An administrator previews it, then publishes it.</li>
@@ -281,16 +283,61 @@
 <div class="note"><b>The daily limit:</b> PMS uses Cloudflare's free AI allowance, which is shared by everyone and resets every night at 02:00 Harare time. When it runs out, Navi says so plainly and tells you when it will be back, instead of failing.</div>
 
 <!-- ======================================================= -->
+<h2><span class="tag">Phase 9</span>Progress, roles and passwords</h2>
+<p class="small">30 November 2026.</p>
+<h3>Progress is measured, against the due date</h3>
+<p>You no longer type a project's progress. PMS works it out from the project's lifecycle stage and its work items moving through their workflow (done counts in full, in progress half, by story points if the team estimates). The progress tile says how far <b>ahead or behind</b> the project is compared with where it should be today to finish on its due date, and health judges the pace against that plan.</p>
+<h3>On hold</h3>
+<p>In <b>Post progress update</b>, choose <b>On hold</b> and give a reason. The project isn't rated, isn't called stalled and gets no reminders until it resumes. The Dashboard shows an On hold figure and panel, and the Projects page an On hold list.</p>
+<h3>Developers in one workspace; managers see all</h3>
+<p>A Developer works in one workspace. Administrators, Managers and Projects Assistants can open the organisation's other workspaces from the switcher, read-only ("View only · not a member").</p>
+<h3>Your organisation's password rules</h3>
+<p><b>Settings → Password &amp; sign-in</b> (Organisation Administrators): minimum length, which kinds of characters, how many old passwords can't be reused, an optional expiry with a reminder, which roles must use two-step verification, the lockout, and how many days a sign-in lasts. Every password screen shows the rules as you type.</p>
+<h3>Document versions</h3>
+<p>Every file and link on a project's Documents tab has <b>Versions</b>: who added each version, when, what changed, its size and a fingerprint, each downloadable. Add the next version there. <b>Document history</b> lists everything added, replaced or removed, and removing a document never deletes its versions.</p>
+
+<!-- ======================================================= -->
+<h2><span class="tag">Phase 10</span>Alerts, reports and a new way in</h2>
+<p class="small">1 to 7 December 2026.</p>
+<h3>Project alerts</h3>
+<p>When a project turns <b>critical</b>, goes <b>overdue</b> or is put <b>on hold</b>, its lead and team are told: on the notifications panel, by email, as a line from PMS in the project's chat channel, and in Teams. You're reminded weekly while it lasts, and told when it's over. Choose what you get, for each kind, in <b>Settings → Notifications → Project alerts</b>: "Panel and email", "Panel only" or "Off".</p>
+<h3>Notifications you can act on</h3>
+<p>A notification that someone forgot their password, or that an account is locked, opens on that person in Users with the reset or the unlock ready.</p>
+<h3>The Projects report in Excel</h3>
+<p><b>Reports → Projects → Excel</b> now opens on a <b>Dashboard</b>: headline figures and charts (health, schedule, stages, progress against plan, work created and resolved, burn-up, workload, time in each stage). Then <b>Insights</b>: findings written from the figures, ranked, each with its evidence and what to do. Then <b>Attention</b>: every project off track, at risk, overdue or blocked, with a next step. The data follows as Excel tables you can filter and sort, with each project linking back to PMS. The file is named <code>pms-projects-report-…xlsx</code>.</p>
+<h3>Every document button opens what it says</h3>
+<p>On a project, "Write it" opens the Concept Note form there and then, "Add and run tests" opens the test cases, and "Fill it in" opens the Change Request. <b>PCN Sign Off</b> shows the Concept Note's own card, where each signatory approves or declines, and the stage moves on with the last approval.</p>
+<h3>A new front page and sign-in</h3>
+<p>The front page shows what PMS does, with a live picture of the product, and the box for your organisation's code at the top. The <b>sun</b> button at the top right switches between light, dark and futuristic. Your organisation's sign-in page is split in two: your logo and colours on the left, and on the right the sign-in, with a show-password button, a Caps Lock warning, and clear messages.</p>
+<figure>
+  <img src="img/whats-new/landing-2.jpg" alt="The new front page">
+  <figcaption><b>The front page,</b> in the light theme. Type your organisation's code and press Continue; the sun button changes the theme.</figcaption>
+</figure>
+<h3>Organisations from Settings</h3>
+<p>Omnicontact people given <b>Manages organisations</b> make and configure organisations in <b>Settings → Platform → Organisations</b>: the first administrator, profile, starting workspaces from the templates, limits on people and workspaces, Navi, and branding. Econet AI, Econet MN&amp;O and Econet InfraCo were set up this way, each in its own colours.</p>
+<h3>Administrators edit anyone's account</h3>
+<p>In <b>Settings → Organisation → Members &amp; roles</b>, the pencil beside a person's name opens their account. Change their name, username, email, phone or title; give them a new temporary password (they're signed out everywhere and choose their own at the next sign-in); or unlock an account locked after too many wrong passwords. It works for anyone in the organisation, whichever workspace you have open, and every change is in the audit log.</p>
+<figure>
+  <img src="img/whats-new/edit-account.jpg" alt="Editing an account in Members & roles">
+  <figcaption><b>Editing an account.</b> The pencil beside a name opens the form above the table: details, Save, and Reset password (and Unlock, when the account is locked).</figcaption>
+</figure>
+
+<!-- ======================================================= -->
 <h2>Who can do what</h2>
 <table>
   <tr><th style="width:38%">New ability</th><th>Who</th></tr>
-  <tr><td>Create organisations</td><td>Platform Administrators only</td></tr>
+  <tr><td>Create and configure organisations</td><td>Platform Administrators, and Omnicontact people given "Manages organisations" (with two-step verification on)</td></tr>
+  <tr><td>Edit anyone's account, reset a password, unlock an account</td><td>Organisation Administrators (Members &amp; roles)</td></tr>
+  <tr><td>Password and sign-in rules</td><td>Organisation Administrators (Settings → Password &amp; sign-in)</td></tr>
+  <tr><td>Put a project on hold</td><td>Whoever may update the project, with a reason</td></tr>
+  <tr><td>Choose which project alerts you get</td><td>Everyone, in Settings → Notifications</td></tr>
   <tr><td>Workspaces, members, roles, branding, lifecycle templates, Navi settings</td><td>Organisation Administrators</td></tr>
   <tr><td>Workflows, item types, SLAs</td><td>Administrators and Team Leaders (Edit workflows)</td></tr>
   <tr><td>Automation rules</td><td>Administrators and Team Leaders (Manage automation rules)</td></tr>
   <tr><td>Move a project to its next stage</td><td>Its lead, Managers, Administrators, or the stage's owner, when the gate is met</td></tr>
   <tr><td>Sign off a stage</td><td>The named signatories (or their alternates)</td></tr>
-  <tr><td>Write project documents</td><td>The project's lead and developers, and people who may update or manage any project</td></tr>
+  <tr><td>Write project documents</td><td>The project's lead and developers, and people who may update or manage any project. The Concept Note: the lead and managers</td></tr>
+  <tr><td>Add a new version of a project file</td><td>People on the project</td></tr>
   <tr><td>Navi</td><td>Every role the organisation allows; changes only with the person's own permission and confirmation</td></tr>
   <tr><td>Look but not change</td><td>Viewer (read-only)</td></tr>
 </table>

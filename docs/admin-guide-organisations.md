@@ -56,6 +56,28 @@ The administrator opens the link (or the main page, typing the code), signs in, 
   - Until then, **Keep it** calls it off, and so does reactivating it.
 - **Add admin:** a new Organisation Administrator, for an organisation that has lost all of its own.
 
+## Organisations from Settings (chosen Omnicontact people)
+
+Omnicontact's Organisation Administrators can let chosen colleagues do the above without the platform console:
+Settings → Organisation → **Members & roles**, tick **Manages organisations** for them. They need two-step
+verification on (an authenticator app or a passkey); without it every action is refused.
+
+They then have Settings → **Platform → Organisations**:
+1. **New organisation:** its name, code and first administrator, as on `/platform`, and also:
+   - **Profile defaults:** time zone, working days and hours, contact email.
+   - **Starting workspaces** from the templates (Software Development, Marketing, HR, Projects (general)); none chosen
+     gives the plain "Projects".
+   - **Limits:** the most active people and active workspaces (blank for no limit). Invitations, imports and
+     reactivations can't go past them.
+   - **Navi:** on or off, and which models it may use. The organisation's own administrators can narrow this, not
+     widen it.
+2. Its **Branding** opens straight after: the logos, accent, sidebar colour and highlight, which its sign-in page uses.
+3. On each organisation's row: **Settings** (profile, limits, Navi), Branding, Rename, Suspend, Archive, Delete and Add
+   admin. Omnicontact itself can't be suspended, archived or deleted from here.
+
+Every action is recorded in the platform's activity with the person's name. They never see inside another
+organisation: only its name, code, status, counts, settings and branding.
+
 ## The organisation profile (Organisation Administrator)
 
 Settings → Organisation → **Profile**:
@@ -87,7 +109,8 @@ can do the same from `/platform`: **Branding** on the organisation's row.
 - **The live preview** shows the platform page, your sign-in page and the app, in each theme.
 
 **Where it shows:**
-- **Your sign-in page:** `…/#/o/{code}`, or after someone types your code.
+- **Your sign-in page:** `…/#/o/{code}`, or after someone types your code. Its left side takes your sidebar colour,
+  highlight and accent (kept dark enough for white text), and shows your logo; your name shows only without a logo.
 - **Inside the app:** the sidebar, the tab, buttons and links.
 - **Beyond it:** emails, Teams posts, PDF and Excel exports, the executive page and the service desk portal, each with
   "Powered by Project Management System" in small print.
@@ -169,6 +192,15 @@ Settings → **Organisation** → **Members & roles**. There are three ways to a
 their own at the first sign-in.
 
 **Afterwards, in the table:**
+- **Edit their account:** the pencil beside their name.
+  - Change their **full name, username, email, phone or title**, then **Save**. A username already used in the
+    organisation is refused. If you change it, tell them: they sign in with the new one from then on.
+  - **Reset password** gives them a temporary password, shown to you once. Pass it on safely. They're signed out
+    everywhere, any emailed link they hadn't used stops working, a lock is lifted, and they choose their own password
+    at the next sign-in. You can't reset your own here, or a deactivated person's (reactivate them first).
+  - **Unlock** shows only when their account is locked after too many wrong passwords. Use it once you've checked it
+    was them; if it wasn't, reset their password instead.
+  - It works for anyone in the organisation, whichever workspace you have open. Each change is in the audit log.
 - **Change a role** in any workspace from its column.
 - **"Not in it"** takes them out of that workspace, and closes their sessions there at once.
 - **Organisation Administrator:** tick or untick it. There must always be at least one active one.
@@ -194,7 +226,8 @@ under This workspace → Audit log.
 
 1. The platform page asks for the **organisation code**, or a link like `…/#/o/acme` opens the organisation's own
    sign-in page directly. This device remembers it; **Not your organisation?** goes back.
-2. The organisation's page (its logo and name): username and password, then the second step if they have two-step
+2. The organisation's page, in its own colours (its sidebar, highlight and accent from Branding) with its logo, or its
+   name and initials if it has no logo: username and password, then the second step if they have two-step
    verification.
 3. Someone in several workspaces chooses which to open. They can switch later from the top bar, without signing in
    again.

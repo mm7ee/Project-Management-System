@@ -37,14 +37,14 @@
 <body>
 
 <h1>Running PMS</h1>
-<p class="lead">How to run the system on your computer from VS Code, how to look at its backend, how changes reach the live site, and what each part of PMS does. PMS was previously called OmniTrack. This edition covers the move to Postgres and upgrade Phases 0 to 5 (November 2026).</p>
+<p class="lead">How to run the system on your computer from VS Code, how to look at its backend, how changes reach the live site, and what each part of PMS does. PMS was previously called OmniTrack. This edition is up to date to 7 December 2026: the move to Postgres, the upgrade phases, organisations and workspaces, lifecycles, Navi, and the December changes (project alerts, the Excel report, organisations from Settings, the new sign-in, and editing accounts).</p>
 
 <h2>1. How the system is put together</h2>
 <p>PMS has three parts. The screens are in <code>project-management-system-frontend</code>; the API, database migrations and deployment are in <code>project-management-system-backend</code>.</p>
 <table>
   <tr><th style="width:20%">Part</th><th>What it does</th><th style="width:33%">Where it is</th></tr>
-  <tr><td>Screens (frontend)</td><td>What people see in the browser: dashboard, projects, work items, boards, backlog and timeline, search, the service desk, feature requests, Concept Notes, reports and settings. Built with React and TypeScript.</td><td><code>frontend/src/</code></td></tr>
-  <tr><td>API (backend)</td><td>Handles every request under <code>/api</code>. All permission and visibility checks happen here. Runs as a Cloudflare Worker, with an hourly scheduled job.</td><td><code>frontend/worker/</code> (section 8 lists the files)</td></tr>
+  <tr><td>Screens (frontend)</td><td>What people see in the browser: dashboard, projects, work items, boards, backlog and timeline, search, the service desk, feature requests, Concept Notes, reports and settings. Built with React, in JavaScript with type checks.</td><td><code>project-management-system-frontend/src/</code></td></tr>
+  <tr><td>API (backend)</td><td>Handles every request under <code>/api</code>. All permission and visibility checks happen here. Runs as a Cloudflare Worker, with a scheduled job every 5 minutes.</td><td><code>project-management-system-backend/src/</code> (section 8 lists the files)</td></tr>
   <tr><td>Database</td><td>Postgres on Neon (project <code>wild-sunset-31993352</code>). The branch <code>production</code> is the live database; the branch <code>dev</code> is for testing on your computer. The Worker reaches it through Cloudflare Hyperdrive (config <code>pulse-db</code>).</td><td><code>project-management-system-backend/database/migrations/</code> (table structure, numbered in order)</td></tr>
 </table>
 <p><b>Live site:</b> https://pms.utsa--wanza--ortfolio.workers.dev</p>
@@ -56,16 +56,17 @@
   <tr><th style="width:18%">Worker</th><th>What it does</th><th style="width:33%">How it is deployed</th></tr>
   <tr><td><code>pms</code></td><td>Provides the web address and passes every request to the app Worker. It holds nothing else.</td><td>Automatically, after the app, on every push to main (<code>gateway/wrangler.jsonc</code>).</td></tr>
   <tr><td><code>pulse</code></td><td>The old address: the same code, which redirects pages to pms.… and passes <code>/api/</code> calls on.</td><td>Automatically, right after <code>pms</code> (<code>--name pulse</code>).</td></tr>
-  <tr><td><code>omni-tracker</code></td><td>The app itself: screens, API, the database connection, AI, the hourly job and the <code>MFA_KEY</code> secret. It keeps its old name on purpose. Smart Placement runs it close to the database.</td><td>Automatically, on every push to the main branch, after the unit tests pass.</td></tr>
+  <tr><td><code>omni-tracker</code></td><td>The app itself: screens, API, the database connection, AI, the scheduled job and the <code>MFA_KEY</code> secret. It keeps its old name on purpose. Smart Placement runs it close to the database.</td><td>Automatically, on every push to the main branch, after the unit tests pass.</td></tr>
 </table>
 <div class="warn"><b>Do not rename, delete or replace the <code>omni-tracker</code> Worker, and do not change its <code>MFA_KEY</code> secret.</b> The key encrypts everyone's authenticator-app codes, and it also seals the email key, the Teams webhook, the GitHub secret and every outbound webhook's signing secret. None of these can be read back. If the key is lost, every authenticator-app user needs an administrator reset, and email, Teams, GitHub and webhooks must all be set up again.</div>
 <p class="small">The old Cloudflare D1 database is still attached to the Worker as <code>D1</code>, read-only, as history. PMS stopped using it when it moved to Postgres.</p>
 
-<h3>The hourly job</h3>
-<p>The Worker has one scheduled trigger, every hour on the hour (<code>0 * * * *</code>). The Cloudflare account is on Workers Free, which allows only five cron triggers across all its Workers, so PMS uses one and works out what is due (<code>frontend/worker/schedule.ts</code>):</p>
+<h3>The scheduled job</h3>
+<p>The Worker has one scheduled trigger, every 5 minutes (<code>*/5 * * * *</code>). The Cloudflare account is on Workers Free, which allows only five cron triggers across all its Workers, so PMS uses one and works out what is due (<code>src/schedule.js</code>), for each active workspace of each active organisation:</p>
 <table>
   <tr><th style="width:32%">When (Harare time)</th><th>What runs</th></tr>
-  <tr><td>Every hour</td><td>Saved-filter email subscriptions, scheduled automation rules, service desk SLA warnings and breach alerts, and retries of failed outbound webhooks.</td></tr>
+  <tr><td>Every 5 minutes</td><td>Scheduled and due-date automation rules and their retries, work item SLAs, the lifecycle clock (stages near or over their target, sign-off reminders), and retries of failed outbound webhooks.</td></tr>
+  <tr><td>Every hour</td><td>Saved-filter email subscriptions, service desk SLA warnings and breach alerts, measured progress and project alerts (critical, overdue, on hold), and deleting organisations archived over 30 days ago.</td></tr>
   <tr><td>Weekdays at 07:00</td><td>The data retention clean-up and the daily digests.</td></tr>
   <tr><td>Mondays at 08:00</td><td>The Monday Briefing.</td></tr>
 </table>
@@ -99,7 +100,7 @@ npm run dev:api</pre></li>
   <li>Open http://localhost:8787 in your browser and sign in.</li>
 </ol>
 <p>This mode doesn't pick up code changes while it's running. Stop it and run it again to see your edits.</p>
-<p class="small">To try the hourly job locally, start it with <code>npm run dev:api -- --test-scheduled</code>, then trigger a run from another terminal:<br><code>curl -X POST "http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=omni-tracker" -H "content-type: application/json" -d "{\"cron\":\"0 * * * *\"}"</code></p>
+<p class="small">To try the scheduled job locally, start it with <code>npm run dev:api -- --test-scheduled</code>, then trigger a run from another terminal:<br><code>curl -X POST "http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=omni-tracker" -H "content-type: application/json" -d "{\"cron\":\"*/5 * * * *\"}"</code></p>
 
 <h2>4. Run the system: development way</h2>
 <p>Use this when you are changing the code. Screen changes show up the moment you save a file. You need two terminals: click the + or the split button in the terminal panel to open the second one.</p>
@@ -118,20 +119,20 @@ npm run dev:api</pre></li>
 <p><b>Passkeys</b> belong to the web address they were added on. A passkey added on the live site doesn't work locally, and the other way round.</p>
 
 <h2>6. What PMS does</h2>
-<p>PMS began as a project tracker (projects, feature requests, Concept Notes, reports, digests and Navi). The upgrade added Jira's core work management in six phases. UPGRADE-LOG.md and DECISIONS.md at the top of the repository describe each phase in full.</p>
+<p>PMS began as a project tracker (projects, feature requests, Concept Notes, reports, digests and Navi). The upgrade added Jira's core work management in six phases, listed here; everything since (organisations and workspaces, lifecycles, documents, the project page, Navi, and the November and December changes) is in <b>PMS - What's New, since Phase 5.pdf</b>. <code>docs/UPGRADE-LOG.md</code> and <code>docs/DECISIONS.md</code> describe every change in full.</p>
 <table>
   <tr><th style="width:17%">Phase</th><th>What it added</th><th style="width:30%">Where to find it</th></tr>
   <tr><td>Postgres move</td><td>The database moved from Cloudflare D1 to Postgres on Neon, through Hyperdrive. Backups and migrations run from <code>scripts/db.mjs</code>.</td><td>Section 8 and 9 below</td></tr>
-  <tr><td>0. Sign-in lockout</td><td>Accounts lock after too many wrong passwords, with limits per address; administrators unlock them and set the rules.</td><td>Settings &gt; Administration &gt; Sign-in security; People</td></tr>
+  <tr><td>0. Sign-in lockout</td><td>Accounts lock after too many wrong passwords, with limits per address; administrators unlock them and set the rules.</td><td>Settings &gt; Settings &gt; Password &amp; sign-in; Users, or Members &amp; roles</td></tr>
   <tr><td>1. Work items</td><td>Work items numbered per project (INFRA-12): epics, stories, tasks, bugs and sub-tasks; comments with @mentions, watchers, links, attachments, time logs and status history. Feature requests are work items too.</td><td>A project's Work items tab; My work on the Dashboard</td></tr>
-  <tr><td>2. Workflows and boards</td><td>Configurable statuses and workflows (with conditions, validators and post-functions), per workspace or project; Kanban boards with columns, swimlanes and WIP limits.</td><td>Boards in the sidebar; a project's Board tab; Settings &gt; Administration &gt; Workflows</td></tr>
+  <tr><td>2. Workflows and boards</td><td>Configurable statuses and workflows (with conditions, validators and post-functions), per workspace or project; Kanban boards with columns, swimlanes and WIP limits.</td><td>Boards in the sidebar; a project's Board tab; Settings &gt; This workspace &gt; Workflows</td></tr>
   <tr><td>3. Sprints and reports</td><td>Optional Scrum per project: backlog, sprint planning, start and complete; a timeline with dependencies; burndown, burnup, velocity, sprint report, cumulative flow, control chart and lead/cycle time.</td><td>A project's Backlog and Timeline tabs; Reports &gt; Agile reports</td></tr>
-  <tr><td>4. Search, dashboards and automation</td><td>PQL search (like Jira's JQL) with suggestions; saved filters, favourites and email subscriptions; configurable dashboards with eight gadget kinds; automation rules (when, if, then).</td><td>Search in the sidebar; the Dashboard picker; Settings &gt; Administration &gt; Automation</td></tr>
-  <tr><td>5. Integrations, schemes and service desk</td><td>GitHub development links; personal API tokens and outbound webhooks; notification schemes; security levels; custom fields; Service Desk lite with a customer portal, queues, SLAs in business hours and reports.</td><td>Service desk in the sidebar; Settings &gt; Administration; Settings &gt; Security &amp; privacy &gt; API tokens</td></tr>
+  <tr><td>4. Search, dashboards and automation</td><td>PQL search (like Jira's JQL) with suggestions; saved filters, favourites and email subscriptions; configurable dashboards with eight gadget kinds; automation rules (when, if, then).</td><td>Search in the sidebar; the Dashboard picker; Settings &gt; This workspace &gt; Automations</td></tr>
+  <tr><td>5. Integrations, schemes and service desk</td><td>GitHub development links; personal API tokens and outbound webhooks; notification schemes; security levels; custom fields; Service Desk lite with a customer portal, queues, SLAs in business hours and reports.</td><td>Service desk in the sidebar; Settings &gt; Settings group; Settings &gt; Security &amp; privacy &gt; API tokens</td></tr>
 </table>
 
 <h3>Who sees what</h3>
-<p>One rule decides who may see a work item, everywhere it appears: lists, item pages, boards, the timeline, reports, search, dashboards, subscriptions, digests, notifications, Navi, view-only links, the API, webhooks and automation (<code>frontend/worker/access.ts</code>).</p>
+<p>One rule decides who may see a work item, everywhere it appears: lists, item pages, boards, the timeline, reports, search, dashboards, subscriptions, digests, notifications, Navi, view-only links, the API, webhooks and automation (<code>src/access.js</code>).</p>
 <ul>
   <li><b>Developers</b> without "Log and assign feature requests" see only the items and feature requests assigned to them or that they reported, and only their own Concept Notes.</li>
   <li><b>Security levels:</b> an item with a level (such as "Confidential – Managers only" or "HR only") is seen only by administrators, its assignee and reporter, and the roles and people the level names.</li>
@@ -140,7 +141,7 @@ npm run dev:api</pre></li>
 </ul>
 
 <h3>Roles and permissions</h3>
-<p>Administrators change these in Settings &gt; Administration &gt; Roles &amp; permissions. Administrators always have every permission. The defaults are:</p>
+<p>Organisation Administrators change these in Settings &gt; Organisation &gt; Roles &amp; permissions. Administrators always have every permission. The defaults are:</p>
 <table>
   <tr><th>Permission</th><th class="c">Admin</th><th class="c">Manager</th><th class="c">Team Leader</th><th class="c">Projects Assistant</th><th class="c">Developer</th><th class="c">Standard user</th></tr>
   <tr><td>Update their assigned projects</td><td class="c">yes</td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c">yes</td><td class="c"></td></tr>
@@ -170,23 +171,19 @@ npm run dev:api</pre></li>
 <p class="small">Anyone signed in can search, keep private filters and dashboards, and raise service desk requests. "Update any project" is for administrators only by default.</p>
 
 <h3>Settings pages, at a glance</h3>
+<p>Settings has up to five groups. Each person sees only the pages their role may use.</p>
 <table>
-  <tr><th style="width:34%">Page</th><th>What it's for</th></tr>
-  <tr><td>Profile, Appearance, Phone app</td><td>Your details, theme (Light or Dark), motion, density and start page; adding PMS to a phone.</td></tr>
-  <tr><td>Notifications</td><td>Whether alerts and summaries are emailed to you, and which work item events you hear about.</td></tr>
-  <tr><td>Security &amp; privacy</td><td>Password, two-step verification and passkeys, signed-in devices, API tokens with the API reference, and the data retention policy.</td></tr>
-  <tr><td>Administration &gt; People, Roles &amp; permissions, Two-step rules, Sign-in security, Workload limits, View-only links, Email &amp; Teams</td><td>Accounts and access (administrators).</td></tr>
-  <tr><td>Administration &gt; Workflows</td><td>Statuses, workflows and which workspace or project uses each.</td></tr>
-  <tr><td>Administration &gt; Integrations</td><td>GitHub (with step-by-step setup) and outbound webhooks.</td></tr>
-  <tr><td>Administration &gt; Notification schemes, Security levels, Custom fields</td><td>Who hears about each event and how; who may see confidential items; extra fields per workspace.</td></tr>
-  <tr><td>Administration &gt; Service desk</td><td>The project requests land in, request types with their questions and SLA targets, public holidays, and portal links.</td></tr>
-  <tr><td>Administration &gt; Automation</td><td>Automation rules, their run logs and "Run now".</td></tr>
-  <tr><td>Administration &gt; Activity log</td><td>Sign-ins, failed sign-ins and every change, with filters by kind.</td></tr>
+  <tr><th style="width:34%">Group and pages</th><th>What it's for</th></tr>
+  <tr><td><b>Your account:</b> Profile, Appearance, Notifications, Security &amp; privacy, Navi memory, Phone app</td><td>Your details; theme (Light, Dark or Futuristic), motion, density and start page; which alerts you get, including project alerts; password, two-step verification, passkeys, signed-in devices and API tokens; what Navi remembers; adding PMS to a phone.</td></tr>
+  <tr><td><b>Platform:</b> Organisations</td><td>Only for Omnicontact people given "Manages organisations", with two-step verification on: make and configure organisations.</td></tr>
+  <tr><td><b>Organisation:</b> Profile, Branding, Workspaces, Members &amp; roles, Roles &amp; permissions, Templates, Project Lifecycle, Navi, Audit log</td><td>Organisation Administrators: the organisation's profile and look, its workspaces, its people (their role in each workspace, and their accounts: edit, reset a password, unlock), permissions, workspace templates, lifecycle templates, Navi's settings, and the administration audit log.</td></tr>
+  <tr><td><b>This workspace:</b> Workflows, Item types, SLAs, Fields, Automations, Navi documents, Navi skills, Users, Audit log, Activity log</td><td>The open workspace's workflows and kinds of work, SLAs, custom fields, automation rules, what Navi can read and do, its users, and its logs.</td></tr>
+  <tr><td><b>Settings:</b> Password &amp; sign-in, Email &amp; Teams, Workload limits, View-only links, Integrations, Notification schemes, Security levels, Service desk</td><td>The password policy, two-step rules, lockout and session length; email and Teams (and project alerts in chat and Teams); workload limits; view-only links; GitHub and webhooks; who hears about what; confidential items; the service desk.</td></tr>
 </table>
 
 <h3>Setting up the service desk</h3>
 <ol>
-  <li>In Settings &gt; Administration &gt; Service desk, choose the project requests land in. An empty project is best: it takes the Service desk workflow (To Do, In Progress, Waiting for customer, Change Approval, Resolved, Closed), and the choice is refused if the project has items in other statuses. Until a project is chosen, the portal is closed.</li>
+  <li>In Settings &gt; Settings &gt; Service desk, choose the project requests land in. An empty project is best: it takes the Service desk workflow (To Do, In Progress, Waiting for customer, Change Approval, Resolved, Closed), and the choice is refused if the project has items in other statuses. Until a project is chosen, the portal is closed.</li>
   <li>Check the request types (Incident, Service request, Change, Question), their questions and SLA targets, and the public holidays (Zimbabwe's 2026 and 2027 are filled in; add each new year's).</li>
   <li>Make a portal link for each client or site, and send it to them. Staff raise requests from Service desk &gt; Raise a request.</li>
   <li>Customers hear about replies and status changes by email once email is connected in Email &amp; Teams.</li>
@@ -195,7 +192,7 @@ npm run dev:api</pre></li>
 
 <h3>Connecting other systems</h3>
 <ul>
-  <li><b>GitHub:</b> Settings &gt; Administration &gt; Integrations has the steps. Commits, branches and pull requests that mention a key appear in the item's Development panel.</li>
+  <li><b>GitHub:</b> Settings &gt; Settings &gt; Integrations has the steps. Commits, branches and pull requests that mention a key appear in the item's Development panel.</li>
   <li><b>The API:</b> each person makes their own token in Settings &gt; Security &amp; privacy &gt; API tokens. A token acts as its owner. The full reference is <code>docs/API.md</code>.</li>
   <li><b>Webhooks:</b> PMS can post work item events to another system, signed with HMAC-SHA256. Set them up in Integrations.</li>
 </ul>
@@ -203,7 +200,7 @@ npm run dev:api</pre></li>
 <h2>7. Testing</h2>
 <table>
   <tr><th style="width:36%">Test</th><th>How to run it</th></tr>
-  <tr><td>Unit tests (PQL, the SLA clock, the hourly timetable)</td><td><code>npm test</code> in each of the two folders. The deploy runs them too and stops if one fails.</td></tr>
+  <tr><td>Unit and Worker tests (the shared rules in the front end; the real Worker on PGlite, every migration applied, in the backend)</td><td><code>npm test</code> at the top of the repository runs both, or <code>npm test</code> in either folder. The deploy runs them too and stops if one fails.</td></tr>
   <tr><td>Type checks and build</td><td><code>npm run build</code></td></tr>
   <tr><td>The API, end to end</td><td>The Postman collection in <code>postman/</code>, with the Local environment, against <code>npm run dev:api</code>. Run it on its own (it creates and deletes its own test project, and signs its accounts out at the end):<pre>npx -y newman@6 run postman/Pulse.postman_collection.json -e postman/Local.postman_environment.json --env-var "qaPassword=…" --timeout-request 120000</pre>Only the "Public" folder is safe against the live site.</td></tr>
   <tr><td>Demo data</td><td><code>npm run demo:seed</code> and <code>npm run demo:remove</code> load and remove the demo records (every id starts with <code>demo-</code>). These work on the <b>live</b> database. To try them on dev instead:<pre>node scripts/demo-data.mjs seed &gt; demo-data.sql
@@ -216,22 +213,26 @@ node scripts/db.mjs exec dev demo-data.sql</pre></td></tr>
 <h3>A. The code (in VS Code)</h3>
 <table>
   <tr><th style="width:38%">File</th><th>What is in it</th></tr>
-  <tr><td><code>src/index.ts</code></td><td>Sign-in, accounts, projects, feature requests, Concept Notes, settings, Navi's snapshot, the activity log, and the routing to everything below. Search for a path such as <code>/api/systems</code> to find the code behind it.</td></tr>
-  <tr><td><code>src/access.ts</code></td><td>The one visibility rule: own items for developers, and security levels.</td></tr>
-  <tr><td><code>src/workitems.ts</code></td><td>Work items: create, edit, workflow moves, comments, links, attachments, time logs.</td></tr>
-  <tr><td><code>src/workflows.ts</code>, <code>workflowData.ts</code>, <code>boards.ts</code></td><td>Statuses, workflows and boards.</td></tr>
-  <tr><td><code>src/sprints.ts</code></td><td>Backlog, sprints, the timeline and the agile reports.</td></tr>
-  <tr><td><code>src/pql.ts</code>, <code>search.ts</code></td><td>PQL to SQL, search, saved filters, subscriptions and dashboards.</td></tr>
-  <tr><td><code>src/automation.ts</code></td><td>Automation rules, and the events every change sends.</td></tr>
-  <tr><td><code>src/integrations.ts</code></td><td>GitHub, API tokens (and their rate limit), outbound webhooks.</td></tr>
-  <tr><td><code>src/schemes.ts</code>, <code>admin.ts</code>, <code>customfields.ts</code></td><td>Notification schemes, opt-outs, security levels and custom fields.</td></tr>
-  <tr><td><code>src/servicedesk.ts</code></td><td>The service desk: queues, the portal, SLA clocks and alerts, reports.</td></tr>
-  <tr><td><code>src/notify.ts</code>, <code>digest.ts</code>, <code>ask.ts</code></td><td>The bell, email and Teams; the daily digests and Monday Briefing; Navi.</td></tr>
-  <tr><td><code>src/auth.ts</code>, <code>webauthn.ts</code></td><td>Password hashing, tokens, sealed secrets, authenticator codes; passkeys.</td></tr>
-  <tr><td><code>src/retention.ts</code>, <code>schedule.ts</code>, <code>pg.ts</code></td><td>The retention clean-up; the hourly timetable; the Postgres adapter.</td></tr>
-  <tr><td><code>database/migrations/*.sql</code></td><td>The tables and columns, in the order they were added (0001 to 0007).</td></tr>
-  <tr><td><code>src/data/roles.ts</code></td><td>Roles, permissions and their defaults (shared by screens and API).</td></tr>
-  <tr><td><code>src/data/retention.ts</code></td><td>How long each kind of record is kept (shown in Settings).</td></tr>
+  <tr><td><code>src/index.js</code></td><td>Sign-in, accounts, projects, feature requests, Concept Notes, settings, organisation people, the activity log, and the routing to everything below. Search for a path such as <code>/api/systems</code> to find the code behind it.</td></tr>
+  <tr><td><code>src/access.js</code></td><td>The one visibility rule: own items for developers, and security levels.</td></tr>
+  <tr><td><code>src/platform.js</code>, <code>orgadmin.js</code></td><td>Organisations (the platform console and Settings → Platform); the organisation's profile, invites, imports, templates, and people's accounts (deactivate, reset a password, unlock).</td></tr>
+  <tr><td><code>src/workitems.js</code></td><td>Work items: create, edit, workflow moves, comments, links, attachments, time logs.</td></tr>
+  <tr><td><code>src/workflows.js</code>, <code>workflowData.js</code>, <code>boards.js</code></td><td>Statuses, workflows and boards.</td></tr>
+  <tr><td><code>src/sprints.js</code></td><td>Backlog, sprints, the timeline and the agile reports.</td></tr>
+  <tr><td><code>src/pql.js</code>, <code>search.js</code></td><td>PQL to SQL, search, saved filters, subscriptions and dashboards.</td></tr>
+  <tr><td><code>src/automation.js</code></td><td>Automation rules, and the events every change sends.</td></tr>
+  <tr><td><code>src/integrations.js</code></td><td>GitHub, API tokens (and their rate limit), outbound webhooks.</td></tr>
+  <tr><td><code>src/schemes.js</code>, <code>admin.js</code>, <code>customfields.js</code></td><td>Notification schemes, opt-outs, security levels and custom fields.</td></tr>
+  <tr><td><code>src/servicedesk.js</code></td><td>The service desk: queues, the portal, SLA clocks and alerts, reports.</td></tr>
+  <tr><td><code>src/lifecycle.js</code>, <code>projectDocs.js</code>, <code>progress.js</code></td><td>Lifecycles, gates, sign-offs and registers; documents written from the templates; measured progress.</td></tr>
+  <tr><td><code>src/projectReports.js</code>, <code>projectWorkbook.js</code>, <code>reportInsights.js</code>, <code>xlsx.js</code></td><td>Reports → Projects, and its Excel workbook with the dashboard, insights and charts.</td></tr>
+  <tr><td><code>src/notify.js</code>, <code>projectAlerts.js</code>, <code>digest.js</code></td><td>The bell, email and Teams; project alerts; the daily digests and Monday Briefing.</td></tr>
+  <tr><td><code>src/assistant.js</code>, <code>actions.js</code>, <code>models.js</code>, <code>governance.js</code></td><td>Navi: its tools, the changes it proposes, its models, and the organisation's control over it.</td></tr>
+  <tr><td><code>src/auth.js</code>, <code>webauthn.js</code></td><td>Password hashing, tokens, sealed secrets, authenticator codes; passkeys.</td></tr>
+  <tr><td><code>src/retention.js</code>, <code>schedule.js</code>, <code>pg.js</code></td><td>The retention clean-up; the scheduled job's timetable; the Postgres adapter.</td></tr>
+  <tr><td><code>database/migrations/*.sql</code></td><td>The tables and columns, in the order they were added (0001 to 0040); their reverses are in <code>down/</code>.</td></tr>
+  <tr><td><code>src/data/roles.js</code></td><td>Roles, permissions and their defaults (shared by screens and API).</td></tr>
+  <tr><td><code>src/data/retention.js</code></td><td>How long each kind of record is kept (shown in Settings).</td></tr>
   <tr><td><code>scripts/db.mjs</code></td><td>The database tool: migrate, status, exec, backup.</td></tr>
   <tr><td><code>docs/API.md</code></td><td>The API reference for other systems.</td></tr>
 </table>
@@ -240,7 +241,7 @@ node scripts/db.mjs exec dev demo-data.sql</pre></td></tr>
 <h3>B. The live system (dashboards)</h3>
 <table>
   <tr><th style="width:38%">Where</th><th>What you can see</th></tr>
-  <tr><td>dash.cloudflare.com &gt; Workers &amp; Pages &gt; omni-tracker</td><td>Requests, errors and usage. Open Logs to watch requests live. Settings &gt; Triggers shows the hourly schedule.</td></tr>
+  <tr><td>dash.cloudflare.com &gt; Workers &amp; Pages &gt; omni-tracker</td><td>Requests, errors and usage. Open Logs to watch requests live. Settings &gt; Triggers shows the schedule (every 5 minutes).</td></tr>
   <tr><td>console.neon.tech &gt; the project &gt; Tables or SQL Editor</td><td>Browse the tables and run queries. Choose the branch first: <code>production</code> is live.</td></tr>
   <tr><td>github.com &gt; the repository &gt; Actions</td><td>Each deploy, its unit tests and its log.</td></tr>
 </table>
@@ -253,7 +254,7 @@ node scripts/db.mjs status dev         the same for the dev branch
 node scripts/db.mjs exec dev file.sql  run a .sql file on dev, in one transaction</pre>
 
 <h3>D. Inside the app</h3>
-<p>Settings &gt; Administration &gt; Activity log shows who signed in, failed sign-ins and every change, filtered by kind (sign-ins, work items, workflows, sprints, filters and dashboards, automation, integrations and API, schemes, service desk, and more). Changes made with an API token are marked with the token's name; changes made by automation or through the portal are named as such.</p>
+<p>Settings &gt; This workspace &gt; Activity log shows who signed in, failed sign-ins and every change, filtered by kind (sign-ins, work items, workflows, sprints, filters and dashboards, automation, integrations and API, schemes, service desk, and more). Changes made with an API token are marked with the token's name; changes made by automation or through the portal are named as such. Settings &gt; Organisation &gt; Audit log keeps the before and after of every administration change (people, roles, workspaces, settings, password resets and unlocks).</p>
 
 <h2>9. Putting changes live</h2>
 <ol>
@@ -273,7 +274,7 @@ git push</pre></li>
 <div class="note"><b>Migrations come first.</b> The automatic deploy doesn't apply them, and the live site fails on a new column until it's applied. Backup files (<code>backup-*.sql</code>), <code>.dev.vars</code>, <code>.env*</code> and <code>.neon</code> must never be committed; <code>.gitignore</code> already leaves them out.</div>
 <p><b>If something fails,</b> stop and don't try fixes on the live database. The restore points are the backup file (restore by migrating an empty database and running the file) and the Neon branch (Neon can restore <code>production</code> from it). The restore points so far are <code>backup-before-phase-0</code> to <code>backup-before-phase-5</code>.</p>
 <p><b>If an automatic deploy fails</b> with a Cloudflare error, run it again from the Actions tab. If it keeps failing, deploy from your computer from the <code>project-management-system-backend</code> folder with <code>npm run deploy</code>.</p>
-<p><b>Adding a cron trigger:</b> don't. The account is at the Workers Free limit of five cron triggers; add new scheduled work to <code>src/schedule.ts</code> and the hourly job instead.</p>
+<p><b>Adding a cron trigger:</b> don't. The account is at the Workers Free limit of five cron triggers; add new scheduled work to <code>src/schedule.js</code> and the existing scheduled job instead.</p>
 
 <h2>10. Troubleshooting</h2>
 <table>
@@ -285,11 +286,12 @@ git push</pre></li>
   <tr><td>Locally, <code>CONNECTION_CLOSED</code> or <code>CONNECT_TIMEOUT</code></td><td>The link to Neon dropped. Restart dev:api. If it keeps happening, check your network or VPN.</td></tr>
   <tr><td>"Not signed in" or the sign-in page keeps coming back locally</td><td>Your local session expired or the account doesn't exist on the dev branch. Sign in again, or ask an administrator to reset it.</td></tr>
   <tr><td>The live site errors after a push</td><td>Check the Actions tab for a failed deploy, and whether a migration was missed (<code>npm run db:status</code>).</td></tr>
-  <tr><td>A deploy fails with "reached the Workers Free limit of 5 cron triggers"</td><td>Someone added a cron trigger. Remove it from <code>wrangler.jsonc</code> and use the hourly job (section 9).</td></tr>
-  <tr><td>Someone is locked out after wrong passwords</td><td>The lock ends by itself, or an administrator unlocks them in Settings &gt; Administration &gt; People.</td></tr>
-  <tr><td>Someone has lost their phone</td><td>They can use a recovery code or a passkey at sign-in. If they have neither, they choose "Ask an administrator" there, and an administrator resets them in People after confirming who they are.</td></tr>
+  <tr><td>A deploy fails with "reached the Workers Free limit of 5 cron triggers"</td><td>Someone added a cron trigger. Remove it from <code>wrangler.jsonc</code> and use the existing scheduled job (section 9).</td></tr>
+  <tr><td>Someone is locked out after wrong passwords</td><td>The lock ends by itself, or an administrator unlocks them: Settings &gt; This workspace &gt; Users, or for anyone in the organisation, Settings &gt; Organisation &gt; Members &amp; roles (the pencil beside their name, then Unlock).</td></tr>
+  <tr><td>Someone has lost their phone</td><td>They can use a recovery code or a passkey at sign-in. If they have neither, they choose "Ask an administrator" there, and an administrator resets them in Settings &gt; This workspace &gt; Users after confirming who they are.</td></tr>
+  <tr><td>Someone has forgotten their password and has no email</td><td>An Organisation Administrator opens them in Members &amp; roles (the pencil beside their name) and chooses Reset password, then passes the temporary password on safely.</td></tr>
   <tr><td>Someone can't see a work item they expect to</td><td>Check its security level, and whether they're a developer who only sees their own items (section 6).</td></tr>
-  <tr><td>The service desk portal says it isn't open</td><td>No project is chosen in Settings &gt; Administration &gt; Service desk.</td></tr>
+  <tr><td>The service desk portal says it isn't open</td><td>No project is chosen in Settings &gt; Settings &gt; Service desk.</td></tr>
   <tr><td>A portal link doesn't work</td><td>It has expired or been turned off; make a new one in the same place.</td></tr>
   <tr><td>Customers don't get emails</td><td>Email isn't connected in Email &amp; Teams, or the last failure is shown there.</td></tr>
   <tr><td>Commits don't appear on a work item</td><td>Check Integrations &gt; GitHub &gt; Recent events: the secret must match GitHub's, and the key (INFRA-12) must be in the commit message, branch name or pull request title.</td></tr>

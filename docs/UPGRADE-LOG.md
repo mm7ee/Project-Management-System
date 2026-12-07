@@ -1755,6 +1755,20 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Migration `0039_project_alerts.sql`** (reverse in `down/`): `project_alert_state`.
 - **Tests:** `tests/projectAlerts.test.js` (backend); `tests/progress.test.js` updated for the new wording.
 
+## Reports: the workspace tiles in Omnicontact's blue (2026-12-01)
+
+- The workspace tiles on the Reports page use Omnicontact's logo blue, like the rest of the platform's own pages.
+
+## Notifications about a person open on that person, ready to act (2026-12-01)
+
+- **"Forgot their password"** opens Settings → Users on that person, with the password reset ready to confirm.
+- **"Account is locked"** opens on that person, with Unlock in their row.
+- The person's row is highlighted. If they aren't in the workspace that's open, the page says where to find them
+  (Settings → Organisation → Members & roles).
+- **Migration `0040_notification_links.sql`** (reverse in `down/`): notifications already sent get the new links,
+  using each one's dedupe key.
+- **Tests:** `tests/tenancy.signin.test.js` (the links).
+
 ## The Projects report in Excel: a dashboard, insights and charts (2026-12-01)
 
 - **Named for PMS:** `pms-projects-report-<from>-to-<to>.xlsx` (it was "pulse-…").
@@ -1806,3 +1820,51 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   the organisation's sign-in policy sets how long a session lasts, and the role comes with the account.
 - **Motion** is CSS (no new library, so the page stays fast), animates only transform and opacity, and stops for
   reduced motion and while the tab is hidden.
+
+## An organisation's sign-in in its own colours (2026-12-07)
+
+- **The split sign-in page's brand panel** takes the organisation's sidebar colour, sidebar highlight and accent
+  (Settings → Branding), darkened where needed so white text stays readable. Without them, the PMS navy and blue.
+  The "Powered by Omnicontact" mark keeps its own colours.
+- **The organisation's name beside its logo is gone** when there is a logo (the logo already says it); it stays for
+  screen readers. Without a logo, the initials and the name show as before.
+
+## The platform page in a real light theme (2026-12-07)
+
+- **The sun button** cycles light → dark → futuristic. It always worked, but the page's top was navy in every theme,
+  so nothing seemed to change. In the light theme the bar, the hero, the figures, the workflow, security, the last
+  call and the footer are now light; the feature tiles and the product preview stay dark windows, for contrast.
+  Dark and futuristic are unchanged, and so are organisations' sign-in pages.
+- All in `src/components/entry.css` (the "light theme" block); no new tokens.
+
+## Members & roles: edit anyone's account (2026-12-07)
+
+- **A pencil beside each person's name** (Settings → Organisation → Members & roles) opens their account:
+  - **Details:** full name, username, email, phone and title. A username already used in the organisation is refused;
+    when it changes, the form reminds you to tell them.
+  - **Reset password:** after a confirmation, a temporary password shown once. They're signed out everywhere, unused
+    emailed links stop working, a lock is lifted, and they choose their own at the next sign-in. Not for yourself
+    (change your own in your account settings) or a deactivated person.
+  - **Unlock:** only when the account is locked after too many wrong passwords.
+- **For anyone in the organisation,** not just the workspace that's open. Roles stay in the table, as before.
+- **Server:** `PATCH /api/org/people/:id` also takes `username` and `phone`; new `POST /api/org/people/:id/reset-password`
+  and `/unlock` (Organisation Administrators only). Audit log: "Reset a password", "Unlocked an account".
+- **No migration.**
+- **Tests:** `tests/tenancy.admin.test.js` (editing, a username clash, reset then sign-in with the new username,
+  sign-out on reset, unlock, and refusals for another organisation's people and for non-administrators).
+
+## New organisations: Econet AI, Econet MN&O, Econet InfraCo (2026-12-07)
+
+- **Made on live** with Settings → Platform → Organisations' rules (a "Projects" workspace from the template, a first
+  administrator `admin` who must choose their own password), and logged in the platform's activity.
+- **Each in its own colours,** from the company's site and logo:
+
+  | Organisation | Code | Accent | Sidebar | Highlight |
+  | --- | --- | --- | --- | --- |
+  | Econet AI | `econet-ai` | `#1b35a3` | `#0b1440` | `#ff001d` |
+  | Econet MN&O | `econet-mno` | `#2d358b` | `#0d1247` | `#e4202e` |
+  | Econet InfraCo | `econet-infraco` | `#0045a0` | `#0a1a40` | `#e53935` |
+
+- **Logos:** each has a logo for light backgrounds, one for dark backgrounds and a square icon, in
+  `brand-kits/<code>/` (kept out of git). An organisation's administrators can replace them in Settings → Branding.
+- The temporary passwords were handed over once and aren't recorded here.

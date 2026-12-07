@@ -1816,3 +1816,32 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
     alerts in chat and Teams (on by default). Teams is one channel webhook, so there are no personal Teams messages.
 - **The first run tells everyone about what is already critical or overdue:** on the live data, 11 critical and 10
   overdue projects, 37 notifications to 14 people.
+
+## The way in: a product page, and each organisation's sign-in in its own colours (2026-12-07)
+
+- **The platform page sells PMS honestly:** its figures are facts about PMS (lifecycle stages, roles, views of work)
+  and its "teams" are the real templates; no invented customers, logos or usage numbers.
+- **One palette, in tokens** at the top of `entry.css`; the organisation's sign-in maps them to its own branding
+  (sidebar, highlight, accent), so an organisation's page looks like its own system without code per organisation.
+- **The brand panel stays dark** whatever the organisation picks, so white text always passes contrast.
+- **The logo or the name, not both:** a logo already carries the name; the name shows only when there's no logo
+  (the initials don't say it), and screen readers always get it.
+- **The light theme is truly light:** the navy bands turn light, but the feature tiles and the product preview stay
+  dark, as pictures of the app, so the page keeps its contrast and depth. The device's setting decides until someone
+  picks; signing in applies their own choice.
+
+## Organisation Administrators edit anyone's account in Members & roles (2026-12-07)
+
+- **Organisation-wide, not per workspace:** the workspace's Users page reaches only people in the workspace that's
+  open; an Organisation Administrator looks after everyone, so the edit, the reset and the unlock live on
+  `/api/org/people/:id` with the organisation's own checks. Another organisation's people get a 404, as for anything
+  that doesn't exist.
+- **The username can change:** people are known by their account id, so history, assignments and sessions follow.
+  It must stay unique in the organisation, and the form says to tell them.
+- **A reset is a fresh start:** a temporary password shown once (only its hash is stored), every session ended,
+  unused emailed links expired, a lock lifted, and the old password kept in the history so it can't come back.
+  Not for yourself (change your own from your account settings) and not for a deactivated person (reactivate first).
+- **Unlocking is separate,** for when it was the person themselves: it lifts the lock and clears the count of wrong
+  passwords, and is refused if the account isn't locked.
+- **Audited:** "Changed a person" (with before and after), "Reset a password", "Unlocked an account".
+
