@@ -2778,7 +2778,7 @@ span.backlog-points { border-color: transparent; background: var(--track); }
 .reports-tabs .seg { flex-wrap: wrap; }
 .reports-tabs .seg svg { vertical-align: -2px; }
 
-/* Reports → Overview: the interactive BI dashboard. */
+/* Reports → BI Dashboard: the interactive BI dashboard. */
 .bi { --bi-to: var(--card); --bi-p2: color-mix(in srgb, var(--st-done) 72%, var(--bi-to)); --bi-p3: color-mix(in srgb, var(--st-done) 46%, var(--bi-to)); --bi-p4: color-mix(in srgb, var(--st-done) 24%, var(--bi-to)); display: flex; flex-direction: column; gap: 14px; }
 /* On a dark surface the priority ramp fades towards light, so the low end stays visible. */
 :root[data-theme="dark"] .bi, :root[data-theme="futuristic"] .bi { --bi-to: #ffffff; }
@@ -4002,6 +4002,12 @@ button.wsc-card:active { transform: scale(0.985); }
 .pipe-bar { height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .pipe-bar i { display: block; height: 100%; background: var(--accent-solid); }
 .pipe-closed { width: 180px; padding: 10px; border-radius: var(--r-md); background: var(--success-tint); color: var(--success-ink); font-size: 13px; font-weight: 650; }
+button.pipe-closed { display: flex; align-items: flex-start; gap: 4px; align-self: flex-start; border: 1px solid transparent; text-align: left; font-family: inherit; cursor: pointer; }
+button.pipe-closed:hover { border-color: var(--success); }
+button.pipe-closed svg { flex: none; margin-top: 2px; }
+.pipe-closed-list { margin-top: 16px; overflow-x: auto; }
+.pipe-closed-list h3 { margin: 0 0 10px; font-size: 15px; }
+.pipe-closed-list td a { display: inline-flex; align-items: center; gap: 5px; }
 .pipe-page .dash-head h2 { display: flex; align-items: center; gap: 8px; }
 /* The template editor. */
 .lcs-editor { display: grid; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }

@@ -1029,6 +1029,17 @@ async function pipeline(c) {
   /** @type {Map<string, TemplateDefinition>} */ const defs = new Map();
   const back = /** @type {{ system_id: string }[]} */ ((await c.db.prepare("SELECT DISTINCT system_id FROM project_stage_history WHERE kind IN ('send_back', 'decline')").all()).results);
   const sentBack = new Set(back.map((r) => r.system_id));
+  // Closed projects: when they closed and how many project documents they have. A closed project has passed every
+  // stage of its template (its Lifecycle tab shows them all done), whether it went through PMS or was placed there.
+  const anyClosed = /** @type {any[]} */ (rows.results).some((r) => r.state === "closed");
+  const [closes, docs] = anyClosed
+    ? await Promise.all([
+        c.db.prepare("SELECT system_id, MAX(at) AS at FROM project_stage_history WHERE kind = 'close' GROUP BY system_id").all(),
+        c.db.prepare("SELECT system_id, COUNT(*) AS n FROM documents WHERE work_item_id IS NULL GROUP BY system_id").all(),
+      ])
+    : [{ results: [] }, { results: [] }];
+  const closedAt = new Map(/** @type {{ system_id: string; at: string }[]} */ (closes.results).map((r) => [r.system_id, r.at]));
+  const docCount = new Map(/** @type {{ system_id: string; n: number }[]} */ (docs.results).map((r) => [r.system_id, Number(r.n)]));
   const projects = /** @type {any[]} */ (rows.results).map((r) => {
     if (!defs.has(r.template_id)) defs.set(r.template_id, cleanTemplate(r.definition));
     const def = /** @type {TemplateDefinition} */ (defs.get(r.template_id));
@@ -1047,6 +1058,9 @@ async function pipeline(c) {
       progress: sys.progress,
       sentBack: sentBack.has(r.system_id),
       sla: r.state === "closed" ? null : stageSla(r.stage_entered_at, st?.targetDays ?? null, Date.parse(c.now), cal),
+      ...(r.state === "closed"
+        ? { closedAt: closedAt.get(r.system_id) ?? r.stage_entered_at, stagesPassed: def.stages.length, stageCount: def.stages.length, documents: docCount.get(r.system_id) ?? 0 }
+        : {}),
     };
   });
   return { templates: [...defs.entries()].map(([id, def]) => ({ id, definition: def })), projects };

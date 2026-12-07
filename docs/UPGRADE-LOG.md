@@ -1868,3 +1868,13 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Logos:** each has a logo for light backgrounds, one for dark backgrounds and a square icon, in
   `brand-kits/<code>/` (kept out of git). An organisation's administrators can replace them in Settings → Branding.
 - The temporary passwords were handed over once and aren't recorded here.
+
+## Closed projects in the Pipeline; Reports' BI Dashboard (2026-12-07)
+
+- **Pipeline → "N closed (Live / Completed)"** now opens a list of the closed projects for Administrators, Managers,
+  Projects Assistants and Organisation Administrators (everyone else still sees the count). Each row shows the lead,
+  when it closed, the stages it passed (opening its Lifecycle tab, where every stage, its sign-offs and deliverables
+  are kept) and its project documents (opening its Documents tab). `GET /api/lifecycle/pipeline` adds `closedAt`,
+  `stagesPassed`, `stageCount` and `documents` to closed projects. No migration.
+- **Reports → Overview is now "BI Dashboard"**, the tab and its heading.
+- **The Concept Note hint** says "The project's lead writes it" (who may write it hasn't changed).

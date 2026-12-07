@@ -2,9 +2,10 @@
 /** @import { TemplateDefinition } from '../data/lifecycle' */
 // Pipeline: every project with a lifecycle, by stage, grouped by phase (GET /api/lifecycle/pipeline). Filter by
 // phase, lead and workspace. A red edge is an overdue stage, amber a project that has been sent back; closed
-// projects collapse into one count. Each card opens the project's Lifecycle tab.
+// projects collapse into one count; Administrators, Managers and Projects Assistants open it to list them, with the
+// stages each passed and its documents. Each card opens the project's Lifecycle tab.
 import { useEffect, useMemo, useState } from "react";
-import { Milestone } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Milestone } from "lucide-react";
 import { api } from "../data/api";
 
 /**
@@ -21,15 +22,20 @@ import { api } from "../data/api";
  * @property {number} progress
  * @property {boolean} sentBack
  * @property {{ dueAt: string; usedDays: number; state: "running" | "warning" | "overdue" } | null} sla
+ * @property {string} [closedAt]  closed projects only
+ * @property {number} [stagesPassed]
+ * @property {number} [stageCount]
+ * @property {number} [documents]  project documents (not work items' attachments)
  */
 
-/** @param {{ users: User[] }} p */
-export default function PipelinePage({ users }) {
+/** @param {{ users: User[]; canSeeClosed?: boolean }} p */
+export default function PipelinePage({ users, canSeeClosed = false }) {
   const [data, setData] = useState(/** @type {{ templates: { id: string; definition: TemplateDefinition }[]; projects: PipelineProject[] } | null} */ (null));
   const [error, setError] = useState("");
   const [phase, setPhase] = useState("");
   const [lead, setLead] = useState("");
   const [workspace, setWorkspace] = useState("");
+  const [showClosed, setShowClosed] = useState(false);
   useEffect(() => {
     api("/lifecycle/pipeline")
       .then((r) => setData(/** @type {any} */ (r)))
@@ -46,7 +52,8 @@ export default function PipelinePage({ users }) {
   const leads = [...new Set(data.projects.map((p) => p.lead).filter(Boolean))];
   const spaces = [...new Set(data.projects.map((p) => p.workspace).filter(Boolean))];
   const active = shown.filter((p) => p.state === "active");
-  const closed = shown.filter((p) => p.state === "closed").length;
+  const closedList = shown.filter((p) => p.state === "closed").sort((a, b) => (b.closedAt ?? "").localeCompare(a.closedAt ?? ""));
+  const closed = closedList.length;
   return (
     <div className="pipe-page">
       <header className="dash-head">
@@ -124,11 +131,57 @@ export default function PipelinePage({ users }) {
                           </div>
                         );
                       })}
-                    {ph.code === def.phases[def.phases.length - 1].code && closed > 0 && <div className="pipe-closed">{closed} closed (Live / Completed)</div>}
+                    {ph.code === def.phases[def.phases.length - 1].code &&
+                      closed > 0 &&
+                      (canSeeClosed ? (
+                        <button className="pipe-closed" aria-expanded={showClosed} aria-controls="pipe-closed-list" onClick={() => setShowClosed(!showClosed)}>
+                          {showClosed ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />} {closed} closed (Live / Completed)
+                        </button>
+                      ) : (
+                        <div className="pipe-closed">{closed} closed (Live / Completed)</div>
+                      ))}
                   </div>
                 </section>
               ))}
           </div>
+          {canSeeClosed && showClosed && closed > 0 && (
+            <section id="pipe-closed-list" className="p-card pipe-closed-list" aria-label="Closed projects">
+              <h3>Closed projects</h3>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Project</th>
+                    <th>Lead</th>
+                    <th>Closed</th>
+                    <th>Stages passed</th>
+                    <th>Documentation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {closedList.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <a href={`#/projects/${p.id}/lifecycle`}>{p.name}</a>
+                        {spaces.length > 1 && p.workspace && <span className="muted"> · {p.workspace}</span>}
+                      </td>
+                      <td>{nameOf(p.lead)}</td>
+                      <td>{p.closedAt ? new Date(p.closedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—"}</td>
+                      <td>
+                        <a href={`#/projects/${p.id}/lifecycle`}>
+                          All {p.stageCount ?? ""} stages
+                        </a>
+                      </td>
+                      <td>
+                        <a href={`#/projects/${p.id}/docs`}>
+                          <FileText size={14} aria-hidden="true" /> {p.documents ?? 0} {p.documents === 1 ? "document" : "documents"}
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
         </>
       )}
     </div>

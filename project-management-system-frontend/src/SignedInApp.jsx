@@ -16,7 +16,7 @@ import { lazyRetry } from "./loadable";
 import { AlertOctagon, Palette, ArrowLeft, Building2, Eye, FileText, Gauge, History, LifeBuoy, Link2, LockKeyhole, Menu, Zap, Plug, BellRing, Lock, ListPlus, Headset, Layers, LayoutTemplate, Plus, ScrollText, Shapes, Timer, Search, Send, ShieldCheck, Sparkles, Users, Workflow, Milestone, Globe2 } from "lucide-react";
 import { getSchedule } from "./data/systems";
 import { api } from "./data/api";
-import { isAssigned } from "./data/roles";
+import { ALL_WORKSPACES_ROLES, isAssigned } from "./data/roles";
 import { resolveTheme, useApplyPrefs } from "./prefs";
 import ParticleField from "./components/ParticleField";
 import { useNow } from "./time";
@@ -857,7 +857,7 @@ export default function Dashboard({ data, reload }) {
         ) : view === "search" && !data.viewOnly ? (
           <SearchPage key={searchFor?.n ?? 0} users={users} workspaces={data.workspaces} now={now} canShare={can("share_searches")} initialPql={searchFor?.pql} />
         ) : view === "pipeline" ? (
-          <PipelinePage users={users} />
+          <PipelinePage users={users} canSeeClosed={!!data.tenant?.orgAdmin || /** @type {readonly string[]} */ (ALL_WORKSPACES_ROLES).includes(me.role)} />
         ) : view === "boards" ? (
           <BoardsPage workspaces={data.workspaces} systems={systems} users={users} me={me} now={now} readOnly={!!data.viewOnly} canAssignOthers={can("edit_work_items")} />
         ) : view === "pcns" ? (

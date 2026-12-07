@@ -1,7 +1,7 @@
 /** @import { Schedule, System } from './systems' */
 /** @import { Feature, FeatureKind } from './features' */
 /** @import { Blocker } from './project' */
-// The BI dashboard (Reports → Overview): cross-filtering over projects and feature requests. Clicking a bar,
+// The BI dashboard (Reports → BI Dashboard): cross-filtering over projects and feature requests. Clicking a bar,
 // slice or tile adds a filter; every chart then shows only what matches every filter except its own, so its
 // own choices stay visible (and highlighted) while the rest of the page narrows. Pure functions, tested.
 import { getSchedule } from "./systems";

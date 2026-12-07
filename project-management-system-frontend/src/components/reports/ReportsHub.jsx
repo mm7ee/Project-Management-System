@@ -39,7 +39,7 @@ const projectsInHash = () => typeof window !== "undefined" && window.location.ha
  */
 export default function ReportsHub({ me, workspaces, onOpenFeature, serviceDesk, ...projects }) {
   /** @type {{ key: Tab; label: string; icon: typeof BarChart3 }[]} */ const tabs = [
-    { key: "overview", label: "Overview", icon: LayoutDashboard },
+    { key: "overview", label: "BI Dashboard", icon: LayoutDashboard },
     { key: "projects", label: "Projects", icon: BarChart3 },
     { key: "features", label: "Feature requests", icon: ListChecks },
     { key: "delivery", label: "Delivery", icon: Gauge },
@@ -80,7 +80,7 @@ export default function ReportsHub({ me, workspaces, onOpenFeature, serviceDesk,
         <div className="page bi-page">
           <header className="page-head no-print">
             <div>
-              <h2>Overview</h2>
+              <h2>BI Dashboard</h2>
               <p>The portfolio at a glance. Every chart filters the others: click to drill in.</p>
             </div>
             <button className="btn btn-navy" onClick={printLandscape} title="Print, or save as PDF from the print dialog">
