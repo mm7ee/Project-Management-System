@@ -11,7 +11,8 @@
 // Administrators reach it, except a workspace's own audit log.
 import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 import { auditEntry, adminAudit, changed } from "./audit";
-import { hashPassword, newToken, tokenHash } from "./auth";
+import { hashPassword, newToken, tempPassword, tokenHash } from "./auth";
+import { PASSWORD_BOUNDS } from "../../project-management-system-frontend/src/data/password";
 import { HttpError, body, json } from "./http";
 import { readDelivery, securityEmail, sendEmail, noteFailure } from "./notify";
 import { ROLES, ROLE_LABEL, membershipsProblem } from "../../project-management-system-frontend/src/data/roles";
@@ -60,7 +61,7 @@ export async function orgAdminApi(c) {
     path === "/api/org/audit" ||
     path === "/api/org/templates" ||
     /^\/api\/org\/templates\/[a-f0-9]{12}$/.test(path) ||
-    /^\/api\/org\/people\/[a-z0-9._-]{1,80}\/(deactivate|reactivate)$/.test(path);
+    /^\/api\/org\/people\/[a-z0-9._-]{1,80}\/(deactivate|reactivate|reset-password|unlock)$/.test(path);
   if (!known) return null;
   if (!c.orgAdmin) throw new HttpError(403, "Only your organisation's administrators can change this: it applies to every workspace", "org_admin_only");
   if (path === "/api/org/profile" && method === "GET") return json({ profile: await profile(c.odb, c.scope.orgId) });
@@ -92,6 +93,8 @@ export async function orgAdminApi(c) {
   }
   const active = path.match(/^\/api\/org\/people\/([a-z0-9._-]{1,80})\/(deactivate|reactivate)$/);
   if (active && method === "POST") return setActive(c, active[1], active[2] === "reactivate");
+  const acct = path.match(/^\/api\/org\/people\/([a-z0-9._-]{1,80})\/(reset-password|unlock)$/);
+  if (acct && method === "POST") return acct[2] === "unlock" ? unlockPerson(c, acct[1]) : resetPassword(c, acct[1]);
   throw new HttpError(404, "Not found");
 }
 
@@ -423,6 +426,54 @@ async function setActive(c, id, on) {
     c.odb.prepare("UPDATE accounts SET deactivated_at = ? WHERE id = ?").bind(on ? null : now, p.id),
     ...(on ? [] : [c.odb.prepare("DELETE FROM sessions WHERE user_id = ?").bind(p.id), c.odb.prepare("UPDATE password_resets SET expires_at = ? WHERE user_id = ? AND used_at IS NULL").bind(Date.now(), p.id)]),
     auditEntry(c.odb, c.req, c.me, { action: on ? "person_reactivated" : "person_deactivated", type: "person", id: p.id, before: { name: p.name, active: !on }, after: { name: p.name, active: on } }),
+  ]);
+  return json({ ok: true });
+}
+
+/**
+ * A new temporary password for anyone in the organisation (Members and roles): they're signed out everywhere and choose
+ * their own at the next sign-in. Shown once to the administrator; only its hash is stored.
+ * @param {OrgContext} c
+ * @param {string} id
+ */
+async function resetPassword(c, id) {
+  if (id === c.me.id) throw new HttpError(400, "Change your own password in Settings");
+  const p = /** @type {{ id: string; name: string; password_hash: string; deactivated_at: string | null } | null} */ (
+    await c.odb.prepare("SELECT id, name, password_hash, deactivated_at FROM accounts WHERE id = ?").bind(id).first()
+  );
+  if (!p) throw new HttpError(404, "Person not found");
+  if (p.deactivated_at) throw new HttpError(409, `${p.name} is deactivated. Reactivate them first`);
+  const temp = tempPassword();
+  const now = new Date().toISOString();
+  await c.odb.batch([
+    c.odb.prepare("UPDATE accounts SET password_hash = ?, must_change_password = 1, locked_until = NULL, locked_at = NULL WHERE id = ?").bind(await hashPassword(temp), p.id),
+    c.odb.prepare("DELETE FROM sessions WHERE user_id = ?").bind(p.id),
+    c.odb.prepare("DELETE FROM login_failures WHERE user_id = ?").bind(p.id),
+    // Unused emailed links stop working: this password replaces them.
+    c.odb.prepare("UPDATE password_resets SET expires_at = ? WHERE user_id = ? AND used_at IS NULL").bind(Date.now(), p.id),
+    // The password being replaced can't come back when they choose their own.
+    c.odb.prepare("INSERT INTO password_history (user_id, hash, changed_at) VALUES (?, ?, ?)").bind(p.id, p.password_hash, now),
+    c.odb
+      .prepare("DELETE FROM password_history WHERE user_id = ? AND rowid NOT IN (SELECT rowid FROM password_history WHERE user_id = ? ORDER BY changed_at DESC LIMIT ?)")
+      .bind(p.id, p.id, PASSWORD_BOUNDS.history[1] - 1),
+    auditEntry(c.odb, c.req, c.me, { action: "person_password_reset", type: "person", id: p.id, before: null, after: { name: p.name } }),
+  ]);
+  return json({ temporaryPassword: temp });
+}
+
+/**
+ * Lifts a sign-in lock early; the count of wrong passwords starts again.
+ * @param {OrgContext} c
+ * @param {string} id
+ */
+async function unlockPerson(c, id) {
+  const p = /** @type {{ id: string; name: string; locked_until: number | null } | null} */ (await c.odb.prepare("SELECT id, name, locked_until FROM accounts WHERE id = ?").bind(id).first());
+  if (!p) throw new HttpError(404, "Person not found");
+  if (!p.locked_until || Number(p.locked_until) <= Date.now()) throw new HttpError(400, `${p.name}'s account isn't locked`);
+  await c.odb.batch([
+    c.odb.prepare("UPDATE accounts SET locked_until = NULL, locked_at = NULL WHERE id = ?").bind(p.id),
+    c.odb.prepare("DELETE FROM login_failures WHERE user_id = ?").bind(p.id),
+    auditEntry(c.odb, c.req, c.me, { action: "person_unlocked", type: "person", id: p.id, before: { name: p.name, locked: true }, after: { name: p.name, locked: false } }),
   ]);
   return json({ ok: true });
 }

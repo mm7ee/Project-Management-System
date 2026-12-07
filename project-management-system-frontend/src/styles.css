@@ -3544,6 +3544,8 @@ th[aria-sort="ascending"] .pr-sort svg, th[aria-sort="descending"] .pr-sort svg 
 .admin-empty { display: flex; flex-direction: column; gap: 4px; padding: 24px; border: 1px dashed var(--border); border-radius: var(--r-md, 10px); text-align: center; color: var(--muted); }
 .admin-empty b { color: var(--heading); }
 .org-boxed { margin: 0 0 16px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); border-top: 1px solid var(--border); }
+.org-form-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+.org-edit { display: inline-grid; width: 26px; height: 26px; margin-left: 6px; border: 0; cursor: pointer; vertical-align: middle; }
 .org-new textarea, .org-new select { padding: 8px 10px; border: 1px solid var(--input-line, var(--border)); border-radius: var(--r-sm, 6px); background: var(--input-bg, var(--card)); color: var(--text); font: inherit; }
 .org-new textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; resize: vertical; }
 .org-new .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--heading); }

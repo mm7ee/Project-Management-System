@@ -1642,7 +1642,7 @@ async function api(req, env, path, ctx) {
         odb
           .prepare("SELECT w.id, w.name, w.key, w.status, w.position, w.icon, w.colour, w.description, w.visibility, (SELECT COUNT(*) FROM workspace_members m WHERE m.workspace_id = w.id) AS members FROM workspaces w ORDER BY w.position, w.name")
           .all(),
-        odb.prepare("SELECT id, username, name, title, email, org_admin, platform_operator, must_change_password, locked_until, deactivated_at FROM accounts ORDER BY name").all(),
+        odb.prepare("SELECT id, username, name, title, email, phone, org_admin, platform_operator, must_change_password, locked_until, deactivated_at FROM accounts ORDER BY name").all(),
         odb.prepare("SELECT workspace_id, user_id, role FROM workspace_members").all(),
         // Invited and not yet signed in: their link is still unused (and may have expired).
         odb.prepare("SELECT user_id, MAX(expires_at) AS until FROM password_resets WHERE outcome = 'invited' AND used_at IS NULL GROUP BY user_id").all(),
@@ -1669,6 +1669,7 @@ async function api(req, env, path, ctx) {
           name: p.name,
           title: p.title,
           ...(p.email ? { email: p.email } : {}),
+          ...(p.phone ? { phone: p.phone } : {}),
           orgAdmin: !!p.org_admin,
           ...(Number(p.platform_operator) === 1 ? { platformOperator: true } : {}),
           ...(p.must_change_password ? { mustChangePassword: true } : {}),
@@ -1835,28 +1836,38 @@ async function api(req, env, path, ctx) {
         return json({ ok: true });
       }
       if (!personMatch[2] && method === "PATCH") {
-        const b = /** @type {{ orgAdmin?: unknown; platformOperator?: unknown; name?: unknown; title?: unknown; email?: unknown }} */ (await body(req));
+        const b = /** @type {{ orgAdmin?: unknown; platformOperator?: unknown; name?: unknown; username?: unknown; title?: unknown; email?: unknown; phone?: unknown }} */ (await body(req));
         const orgAdmin = b.orgAdmin === undefined ? !!person.org_admin : !!b.orgAdmin;
         if (b.platformOperator !== undefined) {
           const own = /** @type {{ platform_owner: number } | null} */ (await odb.prepare("SELECT platform_owner FROM organizations WHERE id = ?").bind(scope.orgId).first());
           if (Number(own?.platform_owner) !== 1) throw new HttpError(404, "Not found");
         }
         if (person.org_admin && !orgAdmin && (await adminsLeft()) <= 1) throw new HttpError(409, "Keep at least one Organisation Administrator");
-        const was = /** @type {{ name: string; title: string; email: string | null; platformOperator: boolean }} */ (
-          await odb.prepare('SELECT name, title, email, platform_operator = 1 AS "platformOperator" FROM accounts WHERE id = ?').bind(person.id).first()
+        const was = /** @type {{ name: string; username: string; title: string; email: string | null; phone: string | null; platformOperator: boolean }} */ (
+          await odb.prepare('SELECT name, username, title, email, phone, platform_operator = 1 AS "platformOperator" FROM accounts WHERE id = ?').bind(person.id).first()
         );
+        let username = was.username;
+        if (b.username !== undefined) {
+          username = String(b.username ?? "")
+            .trim()
+            .toLowerCase();
+          if (!/^[a-z0-9._-]{3,32}$/.test(username)) throw new HttpError(400, "Username: 3–32 letters, numbers, dots, dashes");
+          if (username !== was.username.toLowerCase() && (await odb.prepare("SELECT 1 FROM accounts WHERE lower(username) = lower(?) AND id <> ?").bind(username, person.id).first())) throw new HttpError(409, "That username is taken");
+        }
         const next = {
           name: b.name === undefined ? was.name : /** @type {string} */ (text(b.name, "Name", true)),
+          username,
           title: b.title === undefined ? was.title : (text(b.title, "Title") ?? ""),
           email: b.email === undefined ? was.email : (text(b.email, "Email") ?? null),
+          phone: b.phone === undefined ? was.phone : (text(b.phone, "Phone") ?? null),
           orgAdmin,
           platformOperator: b.platformOperator === undefined ? !!was.platformOperator : !!b.platformOperator,
         };
         const diff = changed({ ...was, platformOperator: !!was.platformOperator, orgAdmin: !!person.org_admin }, next);
         await odb.batch([
           odb
-            .prepare("UPDATE accounts SET org_admin = ?, platform_operator = ?, name = ?, title = ?, email = ? WHERE id = ?")
-            .bind(orgAdmin ? 1 : 0, next.platformOperator ? 1 : 0, next.name, next.title, next.email, person.id),
+            .prepare("UPDATE accounts SET org_admin = ?, platform_operator = ?, name = ?, username = ?, title = ?, email = ?, phone = ? WHERE id = ?")
+            .bind(orgAdmin ? 1 : 0, next.platformOperator ? 1 : 0, next.name, next.username, next.title, next.email, next.phone, person.id),
           ...(diff ? [auditEntry(odb, req, me, { action: "person_updated", type: "person", id: person.id, ...diff })] : []),
         ]);
         await audit(odb, req, me, "user_updated", person.id, { name: person.name, ...(orgAdmin !== !!person.org_admin ? { orgAdmin } : {}), ...(next.platformOperator !== !!was.platformOperator ? { platformOperator: next.platformOperator } : {}) });

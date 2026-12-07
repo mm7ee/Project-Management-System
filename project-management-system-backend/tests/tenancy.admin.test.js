@@ -168,6 +168,41 @@ describe("multi-tenancy: platform and organisation administration", () => {
     expect(y.name).toBe("Projects");
   }, SLOW);
 
+  it("an Organisation Administrator edits anyone's account: details, username, a new password and an unlock", async () => {
+    const c = orgs.X.cookie;
+    const dana = (await api.call("/api/org", { cookie: c })).data.people.find((/** @type {{ username: string }} */ p) => p.username === "dana");
+    // A username that's taken in the organisation is refused; a badly formed one too.
+    expect((await api.call(`/api/org/people/${dana.id}`, { method: "PATCH", cookie: c, body: { username: orgs.X.admin } })).status).toBe(409);
+    expect((await api.call(`/api/org/people/${dana.id}`, { method: "PATCH", cookie: c, body: { username: "D A" } })).status).toBe(400);
+    const saved = await api.call(`/api/org/people/${dana.id}`, { method: "PATCH", cookie: c, body: { name: "Dana Moyo", username: "dana.moyo", title: "Analyst", email: "dana@example.test", phone: "+263 77 000 0000" } });
+    expect(saved.status).toBe(200);
+    const after = (await api.call("/api/org", { cookie: c })).data.people.find((/** @type {{ id: string }} */ p) => p.id === dana.id);
+    expect(after).toMatchObject({ name: "Dana Moyo", username: "dana.moyo", title: "Analyst", email: "dana@example.test", phone: "+263 77 000 0000" });
+    // A new temporary password: it signs in with the new username, and must be changed.
+    const reset = await api.call(`/api/org/people/${dana.id}/reset-password`, { method: "POST", cookie: c });
+    expect(reset.status).toBe(200);
+    const login = await api.call("/api/login", { method: "POST", body: { organization: orgs.X.code, username: "dana.moyo", password: reset.data.temporaryPassword } });
+    expect(login.status).toBe(200);
+    const [row] = await db`SELECT must_change_password FROM accounts WHERE id = ${dana.id}`;
+    expect(Number(row.must_change_password)).toBe(1);
+    // A reset signs them out everywhere.
+    await api.call(`/api/org/people/${dana.id}/reset-password`, { method: "POST", cookie: c });
+    expect((await api.call("/api/me/workspaces", { cookie: /** @type {string} */ (login.cookie) })).status).toBe(401);
+    // Unlocking: only a locked account, and the lock lifts.
+    expect((await api.call(`/api/org/people/${dana.id}/unlock`, { method: "POST", cookie: c })).status).toBe(400);
+    await db`UPDATE accounts SET locked_until = ${Date.now() + 3_600_000} WHERE id = ${dana.id}`;
+    expect((await api.call(`/api/org/people/${dana.id}/unlock`, { method: "POST", cookie: c })).status).toBe(200);
+    const [unlocked] = await db`SELECT locked_until FROM accounts WHERE id = ${dana.id}`;
+    expect(unlocked.locked_until).toBeNull();
+    // Never another organisation's people.
+    const yBoss = (await api.call("/api/org", { cookie: orgs.Y.cookie })).data.people[0].id;
+    expect((await api.call(`/api/org/people/${yBoss}/reset-password`, { method: "POST", cookie: c })).status).toBe(404);
+    expect((await api.call(`/api/org/people/${yBoss}/unlock`, { method: "POST", cookie: c })).status).toBe(404);
+    // Nor by someone who isn't an Organisation Administrator.
+    const own = await api.call("/api/login", { method: "POST", body: { organization: orgs.X.code, username: "dana.moyo", password: (await api.call(`/api/org/people/${dana.id}/reset-password`, { method: "POST", cookie: c })).data.temporaryPassword } });
+    expect((await api.call(`/api/org/people/${dana.id}/reset-password`, { method: "POST", cookie: /** @type {string} */ (own.cookie) })).status).toBe(403);
+  }, SLOW);
+
   it("organisation settings are for Organisation Administrators; the last one can't be removed", async () => {
     const c = orgs.X.cookie;
     const org = (await api.call("/api/org", { cookie: c })).data;

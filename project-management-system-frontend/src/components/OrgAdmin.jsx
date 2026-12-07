@@ -4,7 +4,7 @@
 // Settings → Organisation (Organisation Administrators only): the organisation's profile, its workspaces, its people
 // and their role in each workspace, and the administration audit log. Each is its own page in the Settings menu
 // (`section`). Everything here applies across the organisation; the Worker checks every change again.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Briefcase,
   Building2,
@@ -12,6 +12,8 @@ import {
   FileUp,
   FlaskConical,
   FolderKanban,
+  KeyRound,
+  LockOpen,
   Headset,
   History,
   Layers,
@@ -37,7 +39,7 @@ import BrandingSettings from "./BrandingSettings";
 /**
  * @typedef {{ id: string; name: string; key: string; status: "active" | "archived"; members: number; icon: WorkspaceIcon; colour?: string; description: string; visibility: "private" | "organization" }} Workspace
  * @typedef {{ workspaceId: string; role: Role }} Membership
- * @typedef {{ id: string; username: string; name: string; title: string; email?: string; orgAdmin: boolean; platformOperator?: boolean; mustChangePassword?: boolean; locked?: boolean; deactivated?: boolean; invited?: "pending" | "expired"; workspaces: Membership[] }} Person
+ * @typedef {{ id: string; username: string; name: string; title: string; email?: string; phone?: string; orgAdmin: boolean; platformOperator?: boolean; mustChangePassword?: boolean; locked?: boolean; deactivated?: boolean; invited?: "pending" | "expired"; workspaces: Membership[] }} Person
  * @typedef {{ organization: { id: string; name: string; code: string; platformOwner?: boolean }; workspaces: Workspace[]; people: Person[] }} Org
  * @typedef {"profile" | "branding" | "workspaces" | "people" | "audit" | "workspace-audit" | "templates"} OrgSection
  */
@@ -449,6 +451,8 @@ function WorkspaceForm({ org, ws, act, onDone }) {
 function People({ org, active, me, act }) {
   const [mode, setMode] = useState(/** @type {"" | "invite" | "temp" | "import"} */ (""));
   const [handover, setHandover] = useState(/** @type {{ title: string; lines: { who: string; secret: string }[] } | null} */ (null));
+  const [editing, setEditing] = useState(/** @type {string | null} */ (null));
+  const editPerson = org.people.find((p) => p.id === editing) ?? null;
   const [dialog, ask] = useConfirm();
   const toast = useToast();
   /** A person's role in a workspace, or "" for not in it. */
@@ -499,6 +503,17 @@ function People({ org, active, me, act }) {
             Done
           </button>
         </div>
+      )}
+      {editPerson && (
+        <EditPerson
+          key={editPerson.id}
+          person={editPerson}
+          self={editPerson.id === me.id}
+          act={act}
+          ask={ask}
+          onDone={() => setEditing(null)}
+          onPassword={(who, secret) => setHandover({ title: "Give them this temporary password through a safe channel. It's shown only now; they choose their own at the next sign-in.", lines: [{ who, secret }] })}
+        />
       )}
       {mode === "invite" && (
         <NewPerson
@@ -568,6 +583,9 @@ function People({ org, active, me, act }) {
                       {p.username}
                       {status(p) && ` · ${status(p)}`}
                     </span>
+                    <button type="button" className="icon-link org-edit" aria-label={`Edit ${p.name}'s account`} title="Edit account" aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>
+                      <Pencil size={14} aria-hidden="true" />
+                    </button>
                   </th>
                   {active.map((w) => (
                     <td key={w.id}>
@@ -727,6 +745,100 @@ function NewPerson({ active, invite = false, onCancel, onMade }) {
           Cancel
         </button>
       </div>
+    </form>
+  );
+}
+
+/**
+ * One person's account, edited by an Organisation Administrator: their details, and a new temporary password or an
+ * early unlock. Roles stay in the table.
+ * @param {{ person: Person; self: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<boolean>; ask: (o: { title: string; body: string; confirm: string; danger?: boolean }) => Promise<boolean>; onDone: () => void; onPassword: (who: string, secret: string) => void }} p
+ */
+function EditPerson({ person, self, act, ask, onDone, onPassword }) {
+  const box = useRef(/** @type {HTMLFormElement | null} */ (null));
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    box.current?.querySelector("input")?.focus({ preventScroll: true });
+  }, []);
+  const [form, setForm] = useState({ name: person.name, username: person.username, title: person.title ?? "", email: person.email ?? "", phone: person.phone ?? "" });
+  const [error, setError] = useState("");
+  return (
+    <form
+      ref={box}
+      className="org-new org-boxed"
+      aria-label={`Edit ${person.name}'s account`}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError("");
+        try {
+          await api(`/org/people/${person.id}`, "PATCH", form);
+        } catch (err) {
+          return setError(message(err, "Couldn't save the changes"));
+        }
+        if (await act(async () => undefined, `${form.name}'s account is saved.`)) onDone();
+      }}
+    >
+      <h3 className="org-form-title">Edit {person.name}</h3>
+      <div className="org-grid">
+        <label className="field">
+          Full name
+          <input required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </label>
+        <label className="field">
+          Username
+          <input required pattern="[a-z0-9._-]{3,32}" title="3–32 lowercase letters, numbers, dots, dashes" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} />
+          {form.username !== person.username && <small className="muted">They sign in with the new username from now on. Tell them.</small>}
+        </label>
+        <label className="field">
+          Email (optional)
+          <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </label>
+        <label className="field">
+          Phone (optional)
+          <input type="tel" maxLength={40} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        </label>
+        <label className="field">
+          Title (optional)
+          <input maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        </label>
+      </div>
+      {error && (
+        <p className="org-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="org-row">
+        <button className="btn btn-navy sm">Save</button>
+        <button type="button" className="btn btn-ghost sm" onClick={onDone}>
+          Cancel
+        </button>
+        {!self && !person.deactivated && (
+          <button
+            type="button"
+            className="btn btn-ghost sm"
+            onClick={async () => {
+              const ok = await ask({ title: `Reset ${person.name}'s password?`, body: "They're signed out everywhere and get a temporary password, shown to you once. They choose their own at the next sign-in. It also lifts a lock.", confirm: "Reset password", danger: true });
+              if (!ok) return;
+              /** @type {string} */ let secret = "";
+              const done = await act(async () => {
+                secret = /** @type {{ temporaryPassword: string }} */ (await api(`/org/people/${person.id}/reset-password`, "POST")).temporaryPassword;
+              }, `${person.name}'s password is reset.`);
+              if (done) {
+                onPassword(form.username || person.username, secret);
+                onDone();
+              }
+            }}
+          >
+            <KeyRound size={14} /> Reset password
+          </button>
+        )}
+        {person.locked && (
+          <button type="button" className="btn btn-ghost sm" onClick={() => act(() => api(`/org/people/${person.id}/unlock`, "POST"), `${person.name}'s account is unlocked.`)}>
+            <LockOpen size={14} /> Unlock
+          </button>
+        )}
+      </div>
+      {self && <p className="muted org-sub">Change your own password from your own account settings.</p>}
     </form>
   );
 }
