@@ -391,7 +391,7 @@ function Deliverables({ system, stage, view, current, disabled, call, setError, 
               Write it
             </button>
           ) : (
-            <span className="muted">The project's lead or a manager writes it</span>
+            <span className="muted">The project's lead writes it</span>
           )}
         </div>
       )}
@@ -527,7 +527,7 @@ function Signoffs({ stage, view, me, current, disabled, call, systemId, system, 
           </>
         ) : (
           <>
-            <p className="muted">There's no Concept Note yet. The project's lead or a manager writes it (the PCN Draft stage), then its signatories sign here.</p>
+            <p className="muted">There's no Concept Note yet. The project's lead writes it (the PCN Draft stage), then its signatories sign here.</p>
             {pcn?.canEdit && (
               <button type="button" className="btn btn-navy sm" onClick={pcn.onWrite}>
                 Write the Concept Note

@@ -99,7 +99,7 @@ function DocumentsHome({ system, go, onWritePcn }) {
         : onWritePcn
           ? [{ label: "Write it", to: "", onClick: onWritePcn, primary: true }]
           : [],
-      ...(!system.pcn && !onWritePcn ? { status: "Not written yet: the project's lead or a manager writes it" } : {}),
+      ...(!system.pcn && !onWritePcn ? { status: "Not written yet: the project's lead writes it" } : {}),
     },
     ...["brs", "bss"].map((k) => {
       const s = kit(k);
