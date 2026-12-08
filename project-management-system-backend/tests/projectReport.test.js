@@ -314,6 +314,17 @@ describe("the Excel writer", () => {
     expect(files["xl/charts/chart1.xml"]).toContain("<c:pt idx=\"1\"><c:v>5</c:v></c:pt>");
     expect(files["[Content_Types].xml"]).toContain("drawingml.chart+xml");
   });
+  it("places a picture (the organisation's logo) in the sheet's drawing, with its bytes as a media part", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    const files = unzipNames(xlsx([{ name: "Dashboard", rows: [["Report"]], header: false, images: [{ name: "Acme logo", data: png, type: "png", w: 120, h: 40, at: { col: 9, row: 0, dx: 10, dy: 4 } }] }, { name: "Data", rows: [["A"]] }]));
+    expect(Object.keys(files)).toEqual(expect.arrayContaining(["xl/media/image1.png", "xl/drawings/drawing1.xml", "xl/drawings/_rels/drawing1.xml.rels"]));
+    expect(Object.keys(files)).not.toContain("xl/drawings/drawing2.xml");
+    expect(files["xl/drawings/drawing1.xml"]).toContain('<xdr:ext cx="1143000" cy="381000"/>');
+    expect(files["xl/drawings/drawing1.xml"]).toContain('descr="Acme logo"');
+    expect(files["xl/drawings/_rels/drawing1.xml.rels"]).toContain('relationships/image" Target="../media/image1.png"');
+    expect(files["xl/worksheets/sheet1.xml"]).toContain('<drawing r:id="rIdD1"/>');
+    expect(files["[Content_Types].xml"]).toContain('<Default Extension="png" ContentType="image/png"/>');
+  });
   it("turns dates into Excel's date numbers", () => {
     expect(excelDate("2026-01-01")).toBe(46023);
     expect(excelDate("")).toBeNull();

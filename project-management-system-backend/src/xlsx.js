@@ -4,6 +4,7 @@
 //   - Excel tables (filter, sort, banded rows), frozen panes, merged cells, row heights, hidden sheets, tab colours;
 //   - conditional formatting: data bars, colour scales, and rules on a cell's text or value;
 //   - native charts (column, bar, line, doughnut) drawn from cells, with their values cached so every viewer shows them;
+//   - pictures (PNG or JPEG), such as the organisation's logo;
 //   - links (to PMS's pages) and formulas (with their value cached).
 // Strings are shared (the sharedStrings part). The file is a ZIP of XML parts, written "stored" (uncompressed), which
 // every spreadsheet program reads.
@@ -445,7 +446,7 @@ function sheetXml(s, index, book) {
     })
     .join("");
   const hyperlinks = links.length ? `<hyperlinks>${links.join("")}</hyperlinks>` : "";
-  const drawing = !!s.charts?.length;
+  const drawing = !!s.charts?.length || !!s.images?.length;
   if (drawing) rels.push(`<Relationship Id="rIdD1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${index + 1}.xml"/>`);
   tables.forEach((t, i) => rels.push(`<Relationship Id="rIdT${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/${t.name}"/>`));
   const sheetPr = s.tabColor ? `<sheetPr><tabColor rgb="FF${s.tabColor}"/></sheetPr>` : "";
@@ -470,11 +471,23 @@ function sheetXml(s, index, book) {
   return { xml, rels, tables, drawing };
 }
 
+const EMU = 9525; // per pixel
 /**
- * The drawing that places a sheet's charts, and its relationships to them.
+ * The drawing that places a sheet's charts and pictures, and its relationships to them.
  * @param {Chart[]} charts @param {number} firstChart  the number of the sheet's first chart part
+ * @param {Picture[]} images @param {number} firstImage  the number of the sheet's first media part
  */
-function drawingXml(charts, firstChart) {
+function drawingXml(charts, firstChart, images = [], firstImage = 1) {
+  const pictures = images
+    .map(
+      (p, j) =>
+        `<xdr:oneCellAnchor><xdr:from><xdr:col>${p.at.col}</xdr:col><xdr:colOff>${Math.round((p.at.dx ?? 0) * EMU)}</xdr:colOff><xdr:row>${p.at.row}</xdr:row><xdr:rowOff>${Math.round((p.at.dy ?? 0) * EMU)}</xdr:rowOff></xdr:from>` +
+        `<xdr:ext cx="${Math.round(p.w * EMU)}" cy="${Math.round(p.h * EMU)}"/>` +
+        `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${charts.length + j + 2}" name="${xmlText(p.name)}" descr="${xmlText(p.name)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
+        `<xdr:blipFill><a:blip r:embed="rIdI${j + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
+        `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(p.w * EMU)}" cy="${Math.round(p.h * EMU)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`,
+    )
+    .join("");
   const anchors = charts
     .map(
       (ch, i) =>
@@ -485,10 +498,11 @@ function drawingXml(charts, firstChart) {
     )
     .join("");
   return {
-    xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anchors}</xdr:wsDr>`,
+    xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anchors}${pictures}</xdr:wsDr>`,
     rels:
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
       charts.map((_, i) => `<Relationship Id="rIdC${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${firstChart + i}.xml"/>`).join("") +
+      images.map((p, j) => `<Relationship Id="rIdI${j + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${firstImage + j}.${p.type}"/>`).join("") +
       `</Relationships>`,
   };
 }
@@ -507,6 +521,7 @@ export function xlsx(input, meta = {}) {
   /** @type {{ name: string; data: Uint8Array }[]} */ const parts = [];
   /** @type {string[]} */ const overrides = [];
   let chartNo = 1;
+  let imageNo = 1;
   sheets.forEach((s, i) => {
     const out = sheetXml(s, i, book);
     parts.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: enc.encode(out.xml) });
@@ -516,11 +531,13 @@ export function xlsx(input, meta = {}) {
       parts.push({ name: `xl/tables/${t.name}`, data: enc.encode(t.xml) });
       overrides.push(`<Override PartName="/xl/tables/${t.name}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>`);
     }
-    if (out.drawing && s.charts) {
-      const d = drawingXml(s.charts, chartNo);
+    if (out.drawing) {
+      const images = s.images ?? [];
+      const d = drawingXml(s.charts ?? [], chartNo, images, imageNo);
       parts.push({ name: `xl/drawings/drawing${i + 1}.xml`, data: enc.encode(d.xml) }, { name: `xl/drawings/_rels/drawing${i + 1}.xml.rels`, data: enc.encode(d.rels) });
       overrides.push(`<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`);
-      for (const ch of s.charts) {
+      for (const p of images) parts.push({ name: `xl/media/image${imageNo++}.${p.type}`, data: p.data });
+      for (const ch of s.charts ?? []) {
         parts.push({ name: `xl/charts/chart${chartNo}.xml`, data: enc.encode(chartXml(ch, sheets)) });
         overrides.push(`<Override PartName="/xl/charts/chart${chartNo}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`);
         chartNo++;
@@ -533,7 +550,7 @@ export function xlsx(input, meta = {}) {
       name: "[Content_Types].xml",
       data: enc.encode(
         `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-          `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` +
+          `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>` +
           `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
           `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
           `<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>` +
@@ -616,6 +633,17 @@ export function xlsx(input, meta = {}) {
  * @property {number} [gapWidth]
  */
 /**
+ * A picture placed on a sheet, at its natural shape: its top-left corner in a cell (and pixels in from it), its size
+ * in pixels.
+ * @typedef {Object} Picture
+ * @property {string} name  its description, for screen readers
+ * @property {Uint8Array} data
+ * @property {"png" | "jpeg"} type
+ * @property {number} w
+ * @property {number} h
+ * @property {{ col: number; row: number; dx?: number; dy?: number }} at
+ */
+/**
  * @typedef {Object} ConditionalFormat
  * @property {"dataBar" | "colorScale" | "text" | "cellIs"} type
  * @property {string} ref  e.g. G2:G40
@@ -641,6 +669,7 @@ export function xlsx(input, meta = {}) {
  * @property {string[]} [merges]  e.g. "A1:F1"
  * @property {ConditionalFormat[]} [conditional]
  * @property {Chart[]} [charts]
+ * @property {Picture[]} [images]
  * @property {Record<number, number>} [rowHeights]  0-based row → points
  * @property {boolean} [gridLines]  default true
  * @property {boolean} [hidden]

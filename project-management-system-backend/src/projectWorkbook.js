@@ -30,6 +30,7 @@ const DATA = "Chart data";
  * @property {string} publicUrl  PMS's address, for links back to each project
  * @property {number} stallDays
  * @property {number} now
+ * @property {{ name: string; data: Uint8Array; type: "png" | "jpeg"; w: number; h: number } | null} [logo]  the organisation's, top right of the Dashboard and About sheets
  */
 
 /**
@@ -302,8 +303,25 @@ export function projectWorkbook(w) {
     [{ v: BRAND.poweredBy, style: "note" }],
   ];
 
+  // The organisation's logo, top right, inside a box that keeps its shape. Excel's column width in characters is
+  // about 7 pixels each, plus 5.
+  /** @returns {import("./xlsx").Picture[] | undefined} */
+  const logoAt = (/** @type {number[]} */ widths, /** @type {number} */ maxH) => {
+    const logo = w.logo;
+    if (!logo) return undefined;
+    const scale = Math.min(1, 200 / logo.w, maxH / logo.h);
+    const lw = Math.round(logo.w * scale);
+    const lh = Math.round(logo.h * scale);
+    const px = widths.map((c) => Math.floor(c * 7 + 5));
+    let x = px.reduce((a, c) => a + c, 0) - lw - 6;
+    let col = 0;
+    while (col < px.length - 1 && x >= px[col]) x -= px[col++];
+    return [{ name: logo.name, data: logo.data, type: logo.type, w: lw, h: lh, at: { col, row: 0, dx: Math.max(0, x), dy: 4 } }];
+  };
+  heights[1] = heights[1] ?? 20;
+
   return [
-    { name: "Dashboard", rows: dash, header: false, gridLines: false, widths: Array(12).fill(14), merges, rowHeights: heights, charts, tabColor: P.navy, freeze: { row: 0, col: 0 }, filter: false },
+    { name: "Dashboard", images: logoAt(Array(12).fill(14), 58), rows: dash, header: false, gridLines: false, widths: Array(12).fill(14), merges, rowHeights: heights, charts, tabColor: P.navy, freeze: { row: 0, col: 0 }, filter: false },
     {
       name: "Insights",
       rows: ins,
@@ -383,7 +401,7 @@ export function projectWorkbook(w) {
       columnStyles: [null, null, "int", "int", "dec1", "int", "dec1", "int", "int", "int"],
       conditional: w.life.hasLifecycle ? [{ type: "cellIs", ref: `G2:G${ln}`, operator: "greaterThan", value: 0, mark: "red" }, { type: "cellIs", ref: `D2:D${ln}`, operator: "greaterThan", value: 0, mark: "amber" }] : [],
     },
-    { name: "About", rows: about, header: false, gridLines: false, widths: [34, 110], filter: false },
+    { name: "About", images: logoAt([34, 110], 52), rows: about, header: false, gridLines: false, widths: [34, 110], rowHeights: w.logo ? { 0: 30, 1: 18 } : undefined, filter: false },
     { name: DATA, rows: cd, hidden: true, filter: false },
   ];
 }

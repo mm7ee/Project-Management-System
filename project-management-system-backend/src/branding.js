@@ -95,6 +95,25 @@ export async function brandingFor(db, orgId) {
   return r ? brandingView(r) : null;
 }
 
+/**
+ * The organisation's logo for a document with a white page (an Excel report): the logo, else the icon, as PNG or JPEG
+ * with its size. Null when it has neither, or only a WebP image (which Excel can't show).
+ * @param {D1Database} db
+ * @param {string} orgId
+ * @returns {Promise<{ name: string; data: Uint8Array; type: "png" | "jpeg"; w: number; h: number } | null>}
+ */
+export async function logoForDocuments(db, orgId) {
+  const r = /** @type {{ logo: string | null; icon: string | null; name: string } | null} */ (
+    await db.prepare("SELECT b.logo, b.icon, COALESCE(NULLIF(b.display_name, ''), o.name) AS name FROM organizations o JOIN organization_branding b ON b.organization_id = o.id WHERE o.id = ?").bind(orgId).first()
+  );
+  for (const img of [r?.logo, r?.icon]) {
+    const parsed = img ? parseDataUrl(img) : null;
+    const size = parsed ? sniffImage(parsed.bytes) : null;
+    if (parsed && size && size.w > 0 && size.h > 0 && (size.type === "image/png" || size.type === "image/jpeg")) return { name: `${r?.name ?? "Organisation"} logo`, data: parsed.bytes, type: size.type === "image/png" ? "png" : "jpeg", w: size.w, h: size.h };
+  }
+  return null;
+}
+
 /** The same reply for every organisation nobody may see. */
 const gone = () => json({ error: "Not found" }, 404, { "cache-control": "no-store" });
 

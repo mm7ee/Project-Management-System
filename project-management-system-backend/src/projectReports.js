@@ -12,7 +12,7 @@
 //   developers' own-items rule apply to every figure, on screen and in the export alike.
 // - Counting happens in SQL (a few grouped queries, no query per project); the shared
 //   buildProjectReport (src/data/projectReport.ts) turns the counts into rows, RAG health and totals.
-import { brandingFor } from "./branding";
+import { brandingFor, logoForDocuments } from "./branding";
 import { BRAND } from "../../project-management-system-frontend/src/data/brand";
 import { HttpError, json } from "./http";
 import { itemAccess } from "./access";
@@ -254,6 +254,7 @@ export async function projectReportsApi(c, path, method) {
     const [trends, items, life] = await Promise.all([loadTrends(c, report), itemRows(c, report), lifecycleReport(c)]);
     // The workbook (worker/projectWorkbook.js): Dashboard with charts, Insights, Attention, then the data as tables.
     const heading = `${(c.scope ? await brandingFor(c.db, c.scope.orgId) : null)?.name ?? ""} · ${(await currentWorkspace(c.db)).name}`;
+    const logo = c.scope ? await logoForDocuments(c.db, c.scope.orgId).catch(() => null) : null;
     const filtersText = describeFilters(report.filters, (id) => names.get(id) ?? id);
     const sheets = projectWorkbook({
       report,
@@ -266,6 +267,7 @@ export async function projectReportsApi(c, path, method) {
       publicUrl: c.env?.PUBLIC_URL ?? new URL(c.req.url).origin,
       stallDays: limits.stallDays,
       now: Date.parse(c.now),
+      logo,
     });
     const bytes = xlsx(sheets, { title: `Projects report, ${report.filters.from} to ${report.filters.to}`, author: c.me.name });
     await c.audit("report_exported", null, { report: "projects", format: "xlsx", filters: filtersText });

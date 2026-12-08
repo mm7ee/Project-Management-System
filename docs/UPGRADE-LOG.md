@@ -1933,3 +1933,14 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   **Documents** with View. Chips line up along the bottom of each phase; the release notes chip reads "Notes".
 - **Shared with the Documents tab:** `documentRows()`, `stageDocKeys()` and `stageDocs()` in `components/DocumentsTab.jsx`. No
   backend change.
+
+## The organisation's logo on the Excel report (2026-12-08)
+
+- **Reports → Excel** (the projects report): the organisation's logo sits top right of the **Dashboard** and **About**
+  sheets, kept to its shape (at most 200 × 58 pixels). The logo for light backgrounds is used, else the icon; WebP
+  images (which Excel can't show) and organisations with neither get the report as before. The data sheets start with
+  their table header, so they have none.
+- **The .xlsx writer** (`src/xlsx.js`) places pictures: a sheet's `images` (PNG or JPEG), as media parts in its drawing
+  beside any charts. `logoForDocuments()` in `src/branding.js` reads the logo.
+- **Tests:** `tests/projectReport.test.js` (the picture, its media part and relationships). Checked in Excel: the
+  workbook opens without repairs and shows the logo.
