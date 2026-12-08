@@ -1845,3 +1845,33 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   passwords, and is refused if the account isn't locked.
 - **Audited:** "Changed a person" (with before and after), "Reset a password", "Unlocked an account".
 
+
+## Platform managers sign in to any organisation (2026-12-08)
+
+- **What changed:** people of the platform's owner with **Manages organisations** may now work *inside* any active
+  organisation, as its Organisation Administrator. This replaces "never anything inside it" in "Chosen Omnicontact
+  people manage organisations from Settings" (2026-12-01) for them; the platform console's Platform Administrators are
+  unchanged.
+- **How they get in:** that organisation's own sign-in page, with **their own** username and password and **their own
+  two-step verification** (required, every time). Their Omnicontact account answers both steps; nothing about their
+  password or second factor is copied anywhere.
+- **As whom:** a **linked account** in that organisation (`accounts.operator_home`, migration 0041), made at their first
+  sign-in: an Organisation Administrator in every active workspace (workspaces added later are joined at the next
+  sign-in). Their name, email and phone are kept in step with their home account.
+  - Every row inside the organisation (audit, comments, changes) belongs to an account of that organisation, as before,
+    so no other organisation's ids leak in and row-level security is unchanged.
+  - **No way in of its own:** the password sign-in never accepts a linked account, the forgot-password page never sends
+    it a link, and administrators can't reset or set its password. Its organisation's two-step rules don't apply to it
+    (its home account's two-step verification already did).
+- **Safeguards:**
+  - The database allows the link only to a platform manager of the owner organisation, in another organisation, once
+    per person per organisation (a trigger and a unique index).
+  - **Ends at once** when Manages organisations is removed or the home account is deactivated: every request checks it.
+  - **The organisation can turn it off:** its administrators see the account in Members & roles, marked as a platform
+    manager, and may deactivate it; the next sign-in is refused with that reason (`operator_access_off`).
+  - **Logged in the organisation's own audit log:** "A platform manager signed in for the first time", and each
+    sign-in with `platformManager` and `from` in its detail.
+  - **Not counted towards the organisation's people limit.**
+- **Why linked accounts, not one account everywhere:** every table is keyed by an organisation's own account ids and
+  checked by row-level security; a session for another organisation's account would have needed exceptions in every
+  policy. A linked account keeps the isolation as it is and makes the visit visible to the organisation.

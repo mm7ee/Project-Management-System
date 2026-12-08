@@ -39,7 +39,7 @@ import BrandingSettings from "./BrandingSettings";
 /**
  * @typedef {{ id: string; name: string; key: string; status: "active" | "archived"; members: number; icon: WorkspaceIcon; colour?: string; description: string; visibility: "private" | "organization" }} Workspace
  * @typedef {{ workspaceId: string; role: Role }} Membership
- * @typedef {{ id: string; username: string; name: string; title: string; email?: string; phone?: string; orgAdmin: boolean; platformOperator?: boolean; mustChangePassword?: boolean; locked?: boolean; deactivated?: boolean; invited?: "pending" | "expired"; workspaces: Membership[] }} Person
+ * @typedef {{ id: string; username: string; name: string; title: string; email?: string; phone?: string; orgAdmin: boolean; platformOperator?: boolean; platformManager?: boolean; mustChangePassword?: boolean; locked?: boolean; deactivated?: boolean; invited?: "pending" | "expired"; workspaces: Membership[] }} Person
  * @typedef {{ organization: { id: string; name: string; code: string; platformOwner?: boolean }; workspaces: Workspace[]; people: Person[] }} Org
  * @typedef {"profile" | "branding" | "workspaces" | "people" | "audit" | "workspace-audit" | "templates"} OrgSection
  */
@@ -466,7 +466,7 @@ function People({ org, active, me, act }) {
     act(() => api(`/org/people/${p.id}/workspaces`, "PUT", { workspaces: next }), role ? `${p.name}'s role is saved.` : `${p.name} is no longer in that workspace.`);
   };
   const status = /** @param {Person} p */ (p) =>
-    [p.deactivated && "deactivated", p.invited === "pending" && "invited", p.invited === "expired" && "invitation expired", p.mustChangePassword && "temporary password", p.locked && "locked"].filter(Boolean).join(" · ");
+    [p.platformManager && "platform manager (signs in with their own account)", p.deactivated && "deactivated", p.invited === "pending" && "invited", p.invited === "expired" && "invitation expired", p.mustChangePassword && "temporary password", p.locked && "locked"].filter(Boolean).join(" · ");
   return (
     <Panel
       title="Members and roles"
@@ -812,7 +812,7 @@ function EditPerson({ person, self, act, ask, onDone, onPassword }) {
         <button type="button" className="btn btn-ghost sm" onClick={onDone}>
           Cancel
         </button>
-        {!self && !person.deactivated && (
+        {!self && !person.deactivated && !person.platformManager && (
           <button
             type="button"
             className="btn btn-ghost sm"

@@ -1891,3 +1891,16 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Every signed-off document can be viewed.** Where PMS holds no copy, "View" opens a record in the document's own
   template (letterhead, the project, its lead, lifecycle and stage, closed date), each section marked "Signed off
   outside PMS: no copy recorded", and labelled RECORD so it isn't mistaken for the signed document. Printable.
+
+## Platform managers sign in to any organisation (2026-12-08)
+
+- **Omnicontact people with Manages organisations** (on live: Mutsa) sign in on any active organisation's sign-in page
+  with their own username, password and two-step verification, and work there as its Organisation Administrator in
+  every workspace. Details and safeguards: DECISIONS.md, admin-guide-organisations.md.
+- **Migration 0041** (`database/migrations/0041_operator_signin.sql`, reverse in `down/`): `accounts.operator_home`,
+  `mfa_challenges.operator_org`, the link check, the people limit leaving linked accounts out, and the `users` view.
+- **Members & roles** marks a linked account "platform manager (signs in with their own account)" and has no Reset
+  password for it. Audit label: "A platform manager signed in for the first time".
+- **Tests:** `tests/operatorSignin.test.js` (refused without two-step or to non-managers; signs in as an Organisation
+  Administrator in every workspace, logged; no password route of its own; ends when the flag goes; the organisation can
+  turn it off; the database keeps the link to platform managers).

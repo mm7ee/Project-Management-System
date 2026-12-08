@@ -75,8 +75,29 @@ They then have Settings → **Platform → Organisations**:
 3. On each organisation's row: **Settings** (profile, limits, Navi), Branding, Rename, Suspend, Archive, Delete and Add
    admin. Omnicontact itself can't be suspended, archived or deleted from here.
 
-Every action is recorded in the platform's activity with the person's name. They never see inside another
-organisation: only its name, code, status, counts, settings and branding.
+Every action is recorded in the platform's activity with the person's name.
+
+### Signing in to another organisation
+
+People with **Manages organisations** can also sign in to any active organisation, to help or set it up from inside:
+
+1. Open that organisation's sign-in page (its link, `#/o/<code>`, or its code on the PMS page).
+2. Sign in with **your own Omnicontact username and password**, then your own two-step code or passkey. Without two-step
+   verification on your Omnicontact account, it's refused and tells you to turn it on. A temporary password must be
+   changed in Omnicontact first.
+3. You're in as an **Organisation Administrator** of that organisation, in every active workspace.
+
+What that organisation sees:
+- **An account for you** in its Members & roles, made at your first sign-in, marked "platform manager (signs in with
+  their own account)", titled "Platform manager · Omnicontact". It has no password of its own: nobody can reset it,
+  send it a reset link or sign in to it directly.
+- **Everything you do** in its audit log, under your name; each sign-in says it was a platform manager.
+- **Its administrators can turn your access off** by deactivating that account. Your next sign-in there is refused,
+  saying so.
+
+Your access ends everywhere as soon as Manages organisations is taken off you or your Omnicontact account is
+deactivated: sessions already open stop working at their next request. If the organisation already has someone with
+your username, your account there gets `<username>.omnicontact` instead; you still sign in with your own username.
 
 ## The organisation profile (Organisation Administrator)
 

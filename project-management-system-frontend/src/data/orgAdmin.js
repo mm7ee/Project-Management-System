@@ -34,6 +34,7 @@ export const WEEKDAYS = /** @type {const} */ ([
   person_deactivated: "Deactivated a person",
   person_reactivated: "Reactivated a person",
   person_password_reset: "Reset a password",
+  operator_account_created: "A platform manager signed in for the first time",
   person_unlocked: "Unlocked an account",
   member_added: "Added to a workspace",
   member_removed: "Took out of a workspace",

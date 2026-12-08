@@ -438,10 +438,11 @@ async function setActive(c, id, on) {
  */
 async function resetPassword(c, id) {
   if (id === c.me.id) throw new HttpError(400, "Change your own password in Settings");
-  const p = /** @type {{ id: string; name: string; password_hash: string; deactivated_at: string | null } | null} */ (
-    await c.odb.prepare("SELECT id, name, password_hash, deactivated_at FROM accounts WHERE id = ?").bind(id).first()
+  const p = /** @type {{ id: string; name: string; password_hash: string; deactivated_at: string | null; operator_home: string | null } | null} */ (
+    await c.odb.prepare("SELECT id, name, password_hash, deactivated_at, operator_home FROM accounts WHERE id = ?").bind(id).first()
   );
   if (!p) throw new HttpError(404, "Person not found");
+  if (p.operator_home) throw new HttpError(400, `${p.name} is a platform manager: there's no password here to reset. They sign in with their own account.`);
   if (p.deactivated_at) throw new HttpError(409, `${p.name} is deactivated. Reactivate them first`);
   const temp = tempPassword();
   const now = new Date().toISOString();

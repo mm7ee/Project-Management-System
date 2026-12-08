@@ -303,6 +303,83 @@ async function issueRecoveryCodes(db, userId) {
   await db.batch([db.prepare("DELETE FROM mfa_recovery WHERE user_id = ?").bind(userId), ...(await Promise.all(codes.map(async (c) => db.prepare("INSERT INTO mfa_recovery (user_id, code_hash) VALUES (?, ?)").bind(userId, await tokenHash(normalizeRecoveryCode(c))))))]);
   return codes;
 }
+// ---------- platform managers in other organisations (migration 0041) ----------
+const OPERATOR_NO_PASSWORD = "This is a platform manager's account: it has no password here. They sign in with their own account.";
+/**
+ * A platform manager of the platform's owner with this username, who may sign in to another organisation.
+ * @param {D1Database} db the owner handle
+ * @param {string} username
+ * @param {string} orgId the organisation they're signing in to
+ * @returns {Promise<UserRow | null>}
+ */
+async function operatorHomeFor(db, username, orgId) {
+  if (!username) return null;
+  return /** @type {Promise<UserRow | null>} */ (
+    /** @type {unknown} */ (
+      db
+        .prepare(
+          `SELECT u.* FROM users u JOIN organizations o ON o.id = u.organization_id AND o.platform_owner = 1 AND o.status = 'active'
+           WHERE lower(u.username) = lower(?) AND u.platform_operator = 1 AND u.deactivated_at IS NULL AND u.operator_home IS NULL AND u.organization_id <> ?`,
+        )
+        .bind(username, orgId)
+        .first()
+    )
+  );
+}
+/**
+ * After a platform manager's password and second step: their session in the organisation they signed in to, as its
+ * linked account (made at their first sign-in there, an Organisation Administrator in every active workspace). Logged in
+ * that organisation's audit log as theirs. Refused if they're no longer a platform manager, the organisation isn't
+ * active, or its administrators deactivated the linked account.
+ * @param {Env} env
+ * @param {D1Database} db the owner handle
+ * @param {Request} req
+ * @param {UserRow} home
+ * @param {string} orgId
+ * @param {Record<string, unknown>} detail
+ * @returns {Promise<Response>}
+ */
+async function operatorSession(env, db, req, home, orgId, detail) {
+  const expired = new HttpError(401, "That sign-in has expired. Enter your password again.", "mfa_expired");
+  const [still, org, owner] = await Promise.all([
+    operatorHomeFor(db, home.username, orgId),
+    /** @type {Promise<{ id: string; name: string; code: string } | null>} */ (db.prepare("SELECT id, name, code FROM organizations WHERE id = ? AND status = 'active'").bind(orgId).first()),
+    /** @type {Promise<{ name: string; code: string } | null>} */ (db.prepare("SELECT name, code FROM organizations WHERE platform_owner = 1").first()),
+  ]);
+  if (!still || still.id !== home.id || !org) throw expired;
+  const title = `Platform manager · ${owner?.name ?? "platform"}`;
+  let acc = /** @type {UserRow | null} */ (await db.prepare("SELECT * FROM accounts WHERE operator_home = ? AND organization_id = ?").bind(home.id, orgId).first());
+  const now = new Date().toISOString();
+  if (!acc) {
+    // Their own username, unless someone here has it already.
+    const taken = async (/** @type {string} */ u) => !!(await db.prepare("SELECT 1 FROM accounts WHERE organization_id = ? AND lower(username) = lower(?)").bind(orgId, u).first());
+    let username = home.username.toLowerCase();
+    if (await taken(username)) username = `${home.username.toLowerCase().slice(0, 31 - (owner?.code ?? "platform").length)}.${owner?.code ?? "platform"}`.slice(0, 32);
+    if (await taken(username)) username = `${home.username.toLowerCase().slice(0, 25)}.${newToken().slice(0, 6).toLowerCase().replace(/[^a-z0-9]/g, "x")}`;
+    const id = `${username.replace(/[^a-z0-9]+/g, "-").slice(0, 40)}-${newToken().slice(0, 6)}`;
+    await db
+      .prepare(
+        "INSERT INTO accounts (id, username, name, title, email, phone, role, password_hash, must_change_password, organization_id, org_admin, operator_home) VALUES (?, ?, ?, ?, ?, ?, 'admin', ?, 0, ?, 1, ?)",
+      )
+      .bind(id, username, home.name, title, home.email ?? null, home.phone ?? null, await hashPassword(newToken()), orgId, home.id)
+      .run();
+    acc = /** @type {UserRow} */ (await db.prepare("SELECT * FROM accounts WHERE id = ?").bind(id).first());
+    await audit(db, req, acc, "operator_account_created", acc.id, { name: home.name, from: owner?.name ?? "platform" });
+  } else {
+    if (/** @type {{ deactivated_at?: string | null }} */ (acc).deactivated_at) throw new HttpError(403, `${org.name}'s administrators have turned off your access to it.`, "operator_access_off");
+    // Kept in step with their home account, and an Organisation Administrator here.
+    await db.prepare("UPDATE accounts SET name = ?, title = ?, email = ?, phone = ?, org_admin = 1, locked_until = NULL, locked_at = NULL WHERE id = ?").bind(home.name, title, home.email ?? null, home.phone ?? null, acc.id).run();
+  }
+  // In every active workspace, as its administrator (workspaces made since their last visit too).
+  await db
+    .prepare(
+      "INSERT INTO workspace_members (organization_id, workspace_id, user_id, role, joined_at) SELECT w.organization_id, w.id, ?, 'admin', ? FROM workspaces w WHERE w.organization_id = ? AND w.status = 'active' ON CONFLICT (workspace_id, user_id) DO UPDATE SET role = 'admin'",
+    )
+    .bind(acc.id, now, orgId)
+    .run();
+  const row = /** @type {UserRow} */ (await db.prepare("SELECT * FROM users WHERE id = ?").bind(acc.id).first());
+  return startSession(db, req, row, { ...detail, platformManager: home.name, from: owner?.name ?? "platform" }, (await signinRules(tenantEnv(env, { orgId, workspaceId: "" }).DB)).sessionDays);
+}
 /**
  * @param {D1Database} db
  * @param {Request} req
@@ -461,7 +538,10 @@ async function currentUser(req, db) {
            JOIN workspace_members m ON m.workspace_id = s.workspace_id AND m.user_id = s.user_id
            JOIN workspaces w ON w.id = s.workspace_id AND w.status = 'active'
            JOIN organizations o ON o.id = a.organization_id AND o.status = 'active'
-           WHERE s.token_hash = ? AND s.expires_at > ? AND a.deactivated_at IS NULL`,
+           WHERE s.token_hash = ? AND s.expires_at > ? AND a.deactivated_at IS NULL
+             AND (a.operator_home IS NULL OR EXISTS (
+               SELECT 1 FROM accounts h JOIN organizations ho ON ho.id = h.organization_id AND ho.platform_owner = 1 AND ho.status = 'active'
+               WHERE h.id = a.operator_home AND h.platform_operator = 1 AND h.deactivated_at IS NULL))`,
         )
         .bind(await tokenHash(token), Date.now())
         .first()
@@ -825,12 +905,17 @@ async function api(req, env, path, ctx) {
               org
                 ? db.prepare("SELECT * FROM users WHERE organization_id = ? AND lower(username) = lower(?) AND deactivated_at IS NULL").bind(org.id, tried).all()
                 : db
-                    .prepare("SELECT u.* FROM users u JOIN organizations o ON o.id = u.organization_id AND o.status = 'active' WHERE lower(u.username) = lower(?) AND u.deactivated_at IS NULL LIMIT 2")
+                    .prepare("SELECT u.* FROM users u JOIN organizations o ON o.id = u.organization_id AND o.status = 'active' WHERE lower(u.username) = lower(?) AND u.deactivated_at IS NULL AND u.operator_home IS NULL LIMIT 2")
                     .bind(tried)
                     .all()
             )
           );
-    const row = found.results.length === 1 ? found.results[0] : null;
+    // A platform manager's linked account has no password of its own: it is only reached through their home account.
+    const local = found.results.length === 1 && !found.results[0].operator_home ? found.results[0] : null;
+    // Not one of this organisation's own people: a platform manager of the platform's owner, signing in here with
+    // their own username and password (and, below, their own two-step verification). Their home account answers.
+    const operator = !local && org ? await operatorHomeFor(db, tried, org.id) : null;
+    const row = local ?? operator;
     const orgEnv = row ? tenantEnv(env, { orgId: row.organization_id, workspaceId: "" }) : org ? tenantEnv(env, { orgId: org.id, workspaceId: "" }) : null;
     const rules = orgEnv ? await signinRules(orgEnv.DB) : DEFAULT_SIGNIN_RULES;
     const at = Date.now();
@@ -862,6 +947,18 @@ async function api(req, env, path, ctx) {
       }
       throw refused;
     }
+    // A platform manager: always with their two-step verification, and only with a password they chose themselves.
+    // Said only after the right password, so it tells nobody else anything.
+    if (operator && org) {
+      if (row.must_change_password) throw new HttpError(403, "Sign in to your own organisation first and choose your own password, then sign in here", "operator_password");
+      if (!(await hasMfa(db, row))) throw new HttpError(403, "Turn on two-step verification in your own organisation (Settings → Security) to sign in to other organisations", "operator_mfa_required");
+      const ticket = newToken();
+      await db.batch([
+        db.prepare("DELETE FROM mfa_challenges WHERE expires_at < ? OR user_id = ?").bind(Date.now(), row.id),
+        db.prepare("INSERT INTO mfa_challenges (token_hash, user_id, expires_at, operator_org) VALUES (?, ?, ?, ?)").bind(await tokenHash(ticket), row.id, Date.now() + MFA_TICKET_MINUTES * 60_000, org.id),
+      ]);
+      return json({ mfa: true, ticket, methods: { app: !!row.mfa_secret, passkey: (await passkeyCount(db, row.id)) > 0 } });
+    }
     // Passwords set before the policy may fall short of it. Only now, while we hold the plain text,
     // can that be checked; such accounts must choose a compliant one before doing anything else.
     const policy = orgEnv ? await passwordPolicy(orgEnv.DB) : cleanPasswordPolicy(null);
@@ -891,7 +988,7 @@ async function api(req, env, path, ctx) {
   if (path === "/api/login/mfa" && method === "POST") {
     const b = await /** @type {Promise<{ ticket?: string; code?: string; }>} */ (/** @type {unknown} */ (body(req)));
     const hash = await tokenHash(String(b.ticket ?? ""));
-    const challenge = await /** @type {Promise<{ user_id: string; attempts: number; } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT * FROM mfa_challenges WHERE token_hash = ? AND expires_at > ?").bind(hash, Date.now()).first()));
+    const challenge = await /** @type {Promise<{ user_id: string; attempts: number; operator_org: string | null } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT * FROM mfa_challenges WHERE token_hash = ? AND expires_at > ?").bind(hash, Date.now()).first()));
     if (!challenge) throw new HttpError(401, "That sign-in has expired. Enter your password again.", "mfa_expired");
     const row = await /** @type {Promise<UserRow | null>} */ (/** @type {unknown} */ (db.prepare("SELECT * FROM users WHERE id = ?").bind(challenge.user_id).first()));
     if (!row || !(await hasMfa(db, row))) throw new HttpError(401, "That sign-in has expired. Enter your password again.", "mfa_expired");
@@ -916,6 +1013,7 @@ async function api(req, env, path, ctx) {
       throw new HttpError(401, `That code didn't work. ${MFA_MAX_ATTEMPTS - attempts} ${MFA_MAX_ATTEMPTS - attempts === 1 ? "try" : "tries"} left.`);
     }
     await db.prepare("DELETE FROM mfa_challenges WHERE token_hash = ?").bind(hash).run();
+    if (challenge.operator_org) return operatorSession(env, db, req, row, challenge.operator_org, { twoStep: used });
     return startSession(db, req, row, { twoStep: used }, (await signinRules(tenantEnv(env, { orgId: row.organization_id, workspaceId: "" }).DB)).sessionDays);
   }
   // Sign-in with a passkey or security key instead of a code: first a challenge for this ticket...
@@ -937,7 +1035,7 @@ async function api(req, env, path, ctx) {
   if (path === "/api/login/passkey" && method === "POST") {
     const b = await /** @type {Promise<{ ticket?: string; credential?: { id?: string; clientDataJSON?: string; authenticatorData?: string; signature?: string; }; }>} */ (/** @type {unknown} */ (body(req)));
     const hash = await tokenHash(String(b.ticket ?? ""));
-    const ticket = await /** @type {Promise<{ user_id: string; attempts: number; } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT * FROM mfa_challenges WHERE token_hash = ? AND expires_at > ?").bind(hash, Date.now()).first()));
+    const ticket = await /** @type {Promise<{ user_id: string; attempts: number; operator_org: string | null } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT * FROM mfa_challenges WHERE token_hash = ? AND expires_at > ?").bind(hash, Date.now()).first()));
     if (!ticket) throw new HttpError(401, "That sign-in has expired. Enter your password again.", "mfa_expired");
     const row = await /** @type {Promise<UserRow | null>} */ (/** @type {unknown} */ (db.prepare("SELECT * FROM users WHERE id = ?").bind(ticket.user_id).first()));
     if (!row || isLocked(row)) throw new HttpError(401, "That sign-in has expired. Enter your password again.", "mfa_expired");
@@ -966,6 +1064,7 @@ async function api(req, env, path, ctx) {
         ...webauthnSite(req),
       });
       await db.batch([db.prepare("UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?").bind(signCount, new Date().toISOString(), key.id), db.prepare("DELETE FROM mfa_challenges WHERE token_hash = ?").bind(hash)]);
+      if (ticket.operator_org) return operatorSession(env, db, req, row, ticket.operator_org, { twoStep: "passkey", passkey: key.name });
       return startSession(db, req, row, { twoStep: "passkey", passkey: key.name }, (await signinRules(tenantEnv(env, { orgId: row.organization_id, workspaceId: "" }).DB)).sessionDays);
     } catch (e) {
       const attempts = ticket.attempts + 1;
@@ -1039,9 +1138,9 @@ async function api(req, env, path, ctx) {
         : await /** @type {Promise<D1Result<UserRow>>} */ (
             /** @type {unknown} */ (
               resetOrg
-                ? db.prepare("SELECT * FROM users WHERE organization_id = ? AND (lower(username) = lower(?) OR lower(email) = lower(?)) AND deactivated_at IS NULL LIMIT 2").bind(resetOrg.id, login, login).all()
+                ? db.prepare("SELECT * FROM users WHERE organization_id = ? AND (lower(username) = lower(?) OR lower(email) = lower(?)) AND deactivated_at IS NULL AND operator_home IS NULL LIMIT 2").bind(resetOrg.id, login, login).all()
                 : db
-                    .prepare("SELECT u.* FROM users u JOIN organizations o ON o.id = u.organization_id AND o.status = 'active' WHERE (lower(u.username) = lower(?) OR lower(u.email) = lower(?)) AND u.deactivated_at IS NULL LIMIT 2")
+                    .prepare("SELECT u.* FROM users u JOIN organizations o ON o.id = u.organization_id AND o.status = 'active' WHERE (lower(u.username) = lower(?) OR lower(u.email) = lower(?)) AND u.deactivated_at IS NULL AND u.operator_home IS NULL LIMIT 2")
                     .bind(login, login)
                     .all()
             )
@@ -1307,7 +1406,8 @@ async function api(req, env, path, ctx) {
   // Setting up either method (app or passkey) is allowed before the rest of the app.
   const mfaSetupPaths = ["/api/me/mfa/setup", "/api/me/mfa/enable", "/api/me/passkeys/options", "/api/me/passkeys", "/api/logout", "/api/logout-all"];
   if (me.must_change_password) mfaSetupPaths.push("/api/me/password");
-  if (!guest && mfaRequiredFor(me, policy) && !mfaSetupPaths.includes(path) && !(await hasMfa(db, me))) {
+  // A platform manager's linked account signed in with their home account's two-step verification already.
+  if (!guest && !me.operator_home && mfaRequiredFor(me, policy) && !mfaSetupPaths.includes(path) && !(await hasMfa(db, me))) {
     throw new HttpError(403, `Hi ${me.name}, your organisation requires two-step verification. Set it up to continue.`, "mfa_setup_required");
   }
   // A Viewer (the read-only role) reads; the only changes they make are to their own account, their notifications
@@ -1642,7 +1742,7 @@ async function api(req, env, path, ctx) {
         odb
           .prepare("SELECT w.id, w.name, w.key, w.status, w.position, w.icon, w.colour, w.description, w.visibility, (SELECT COUNT(*) FROM workspace_members m WHERE m.workspace_id = w.id) AS members FROM workspaces w ORDER BY w.position, w.name")
           .all(),
-        odb.prepare("SELECT id, username, name, title, email, phone, org_admin, platform_operator, must_change_password, locked_until, deactivated_at FROM accounts ORDER BY name").all(),
+        odb.prepare("SELECT id, username, name, title, email, phone, org_admin, platform_operator, must_change_password, locked_until, deactivated_at, operator_home FROM accounts ORDER BY name").all(),
         odb.prepare("SELECT workspace_id, user_id, role FROM workspace_members").all(),
         // Invited and not yet signed in: their link is still unused (and may have expired).
         odb.prepare("SELECT user_id, MAX(expires_at) AS until FROM password_resets WHERE outcome = 'invited' AND used_at IS NULL GROUP BY user_id").all(),
@@ -1672,6 +1772,7 @@ async function api(req, env, path, ctx) {
           ...(p.phone ? { phone: p.phone } : {}),
           orgAdmin: !!p.org_admin,
           ...(Number(p.platform_operator) === 1 ? { platformOperator: true } : {}),
+          ...(p.operator_home ? { platformManager: true } : {}),
           ...(p.must_change_password ? { mustChangePassword: true } : {}),
           ...(isLocked(/** @type {{ locked_until: number | null }} */ (p)) ? { locked: true } : {}),
           ...(p.deactivated_at ? { deactivated: true } : {}),
@@ -3602,8 +3703,9 @@ async function api(req, env, path, ctx) {
   if (resetMatch && method === "POST") {
     need("manage_users");
     if (resetMatch[1] === me.id) throw new HttpError(400, "Change your own password in Settings");
-    const row = await /** @type {Promise<{ id: string; name: string; password_hash: string; } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT id, name, password_hash FROM users WHERE id = ?").bind(resetMatch[1]).first()));
+    const row = await /** @type {Promise<{ id: string; name: string; password_hash: string; operator_home: string | null } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT id, name, password_hash, operator_home FROM users WHERE id = ?").bind(resetMatch[1]).first()));
     if (!row) throw new HttpError(404, "User not found");
+    if (row.operator_home) throw new HttpError(400, OPERATOR_NO_PASSWORD);
     const temp = tempPassword();
     await db.batch([
       db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?").bind(await hashPassword(temp), row.id),
@@ -3654,6 +3756,7 @@ async function api(req, env, path, ctx) {
     );
     /** @type {string | null} */ let newHash = null;
     if (b.password) {
+      if (row.operator_home) throw new HttpError(400, OPERATOR_NO_PASSWORD);
       const policy = await passwordPolicy(db);
       const pw = checkPassword(b.password, { username: row.username, name: b.name ?? row.name }, policy);
       // Your own password is yours to choose, so the no-reuse rule applies; one set for someone
@@ -3972,6 +4075,7 @@ export default {
  * @property {string} organization_id
  * @property {number} org_admin 1: an Organisation Administrator
  * @property {number} [platform_operator] 1: may manage organisations (the platform owner's people only; migration 0038)
+ * @property {string | null} [operator_home] a platform manager's linked account: the home account it signs in through (migration 0041)
  */
 /**
  * The person making a request, with their role in the workspace they have open (or the link's or token's).
