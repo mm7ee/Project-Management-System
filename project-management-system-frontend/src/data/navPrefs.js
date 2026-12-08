@@ -1,4 +1,4 @@
-// Which sidebar items each person shows (Settings → Appearance → Sidebar menu). A personal choice kept with their
+// Which sidebar items each person shows (Settings → Your account → Sidebar menu). A personal choice kept with their
 // preferences (prefs.hiddenNav): hiding a page only takes it off their menu; it still opens from a link, a search or a
 // notification, and the page that is open always shows. Settings can't be hidden, so the choice can always be undone.
 

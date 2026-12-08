@@ -1,6 +1,6 @@
 /** @import { Status } from '../data/systems' */
 /** @import { User } from '../data/roles' */
-import { Milestone, Columns3, MessagesSquare, Eye, Search, Headset, FileBarChart, FileText, FolderKanban, LayoutDashboard, ListChecks, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
+import { Milestone, Columns3, MessagesSquare, Eye, Search, Headset, FileBarChart, FileText, FolderKanban, LayoutDashboard, ListChecks, Plus, Settings, X } from "lucide-react";
 import { initials } from "../data/systems";
 import { ROLE_LABEL } from "../data/roles";
 import { BRAND } from "../data/brand";
@@ -15,7 +15,7 @@ export default function Sidebar(p) {
     fn();
     p.onClose();
   };
-  // Items this person hid (Settings → Appearance → Sidebar menu). The page that is open always shows.
+  // Items this person hid (Settings → Sidebar menu). The page that is open always shows.
   const hidden = new Set(p.hiddenNav ?? []);
   const show = (/** @type {import("../data/navPrefs").NavKey} */ k) => !hidden.has(k) || p.view === k || (k === "projects" && p.view === "project");
   const anyWorkspace = (/** @type {import("../data/navPrefs").NavKey[]} */ ...ks) => ks.some(show);
@@ -136,9 +136,6 @@ export default function Sidebar(p) {
               <Settings size={16} className="nav-icon" /> Settings
             </span>
           </button>
-          <button type="button" className="nav-edit" onClick={go(p.onEditMenu)} title="Choose which items your menu shows">
-            <SlidersHorizontal size={13} aria-hidden="true" /> {hidden.size ? `Edit menu · ${hidden.size} hidden` : "Edit menu"}
-          </button>
         </nav>
 
         {p.canAdd ? (
@@ -184,7 +181,6 @@ export default function Sidebar(p) {
  * @typedef {Object} Props
  * @property {User} me
  * @property {import("../data/navPrefs").NavKey[]} [hiddenNav]  items this person hid from their menu
- * @property {() => void} onEditMenu  opens Settings → Appearance at the sidebar menu
  * @property {{ name: string; branding?: import("../data/branding").BrandingView | null } | null} [org]  the organisation, with its branding
  * @property {import("../data/api").Tenant} [tenant]  the open workspace (and the ones to switch to), for the card at the top
  * @property {View} view

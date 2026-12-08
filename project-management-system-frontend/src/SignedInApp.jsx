@@ -186,7 +186,6 @@ export default function Dashboard({ data, reload }) {
   const myProjects = systems.filter(isMine);
   // Sign-in opens the Dashboard, unless someone chose a Projects tab to start on.
   const [signOutJump, setSignOutJump] = useState(0);
-  const [menuJump, setMenuJump] = useState(0);
   const [view, setView] = useState(/** @type {View | (() => View)} */ (() => (chatInHash() ? "chat" : reportsInHash() ? "reports" : prefs.start === "DASHBOARD" ? "dashboard" : "projects")));
   // Settings → Users opened from a notification about someone: who, and what to do (UsersPage focus).
   const [userFocus, setUserFocus] = useState(/** @type {{ id: string; action: "" | "reset" | "unlock"; n: number } | null} */ (null));
@@ -552,11 +551,6 @@ export default function Dashboard({ data, reload }) {
           if (selectedId) closeProject();
         }}
         hiddenNav={prefs.hiddenNav}
-        onEditMenu={() => {
-          setView("settings");
-          setMenuJump((n) => n + 1);
-          if (selectedId) closeProject();
-        }}
         viewOnly={data.viewOnly}
       />
 
@@ -763,7 +757,6 @@ export default function Dashboard({ data, reload }) {
             onProfileSaved={reload}
             onSignedOut={reload}
             signOutJump={signOutJump}
-            menuJump={menuJump}
             navItems={navItemsFor({ simple: me.role === "manager" && can("reports"), canReports: can("reports"), viewOnly: !!data.viewOnly })}
             openPage={view === "users" ? "people" : view === "activity" ? "activity" : undefined}
             onPage={() => {

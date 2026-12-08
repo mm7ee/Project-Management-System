@@ -1907,9 +1907,10 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 
 ## Your own sidebar menu (2026-12-08)
 
-- **Settings → Appearance → Sidebar menu:** everyone ticks the items their menu shows (Dashboard, Projects, Pipeline,
-  Feature requests, Boards, Search, Chat, Service desk, Concept Notes, Reports: only those their role has). **Edit
-  menu** under the sidebar's items opens it, and says how many are hidden. **Show everything** puts them all back.
+- **Settings → Your account → Sidebar menu** (its own page): everyone ticks the items their menu shows (Dashboard,
+  Projects, Pipeline, Feature requests, Boards, Search, Chat, Service desk, Concept Notes, Reports: only those their
+  role has). **Show everything** puts them all back. (First released with an "Edit menu" link under the sidebar; that
+  link was taken out the same day, so the choice lives in Settings only.)
 - **Personal, and only the menu:** kept with each person's preferences (`prefs.hiddenNav`, cleaned by
   `src/data/navPrefs.js`; no migration). A hidden page still opens from links, searches and notifications, and the page
   that is open always shows in the menu. **Settings can't be hidden**, so the choice can always be undone.
