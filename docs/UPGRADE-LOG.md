@@ -1878,3 +1878,13 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   `stagesPassed`, `stageCount` and `documents` to closed projects. No migration.
 - **Reports → Overview is now "BI Dashboard"**, the tab and its heading.
 - **The Concept Note hint** says "The project's lead writes it" (who may write it hasn't changed).
+
+## Closed projects: their documents signed off, to view (2026-12-08)
+
+- **A closed project's Documents tab** no longer says "Not written yet" or "Not started" or offers to write anything.
+  Every stage was signed off, so each document shows **Signed off** with one button to view or print it (the PCN, the
+  BRS and BSS's latest version, the UAT script, the Change Request form, the release notes, the changelog).
+- **Where PMS holds no copy** (the project closed before it was written in PMS, or was placed at Closed), the row says
+  "Signed off · no copy in PMS" rather than pretending there is one; signed copies kept elsewhere can be uploaded on the
+  Overview and appear under Files and links.
+- **The sign-in page's logo** sits on the organisation's own colours with no panel behind it.

@@ -3,7 +3,8 @@
 /** @import { Kit, Section, DocData, DocModule, Column } from '../data/documentKits' */
 // A project's Documents tab (#/projects/:id/docs): the organisation's templates, in the order the lifecycle needs
 // them (Concept Note, BRS, BSS, UAT script, Change Request, Release Notes, Changelog), each with where it stands and
-// one button to write, continue, print or open it. Written documents are submitted as the stage's deliverable
+// one button to write, continue, print or open it. On a closed project every stage has been signed off: each document
+// shows as signed off with a button to view it, and nothing is written there any more. Written documents are submitted as the stage's deliverable
 // (worker/projectDocs.js); printed in the template's layout (Print / Save as PDF).
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ClipboardCheck, FilePen, FileText, Lock, Plus, Printer, Rocket, ScrollText, Send, Trash2 } from "lucide-react";
@@ -66,7 +67,7 @@ export default function DocumentsTab({ system, me, users, doc, readOnly = false,
 /** The list, in lifecycle order. @param {{ system: System; users: User[]; go: (d: string) => void; onWritePcn?: () => void }} p */
 function DocumentsHome({ system, go, onWritePcn }) {
   const [state, setState] = useState(/** @type {{ kits: KitState[]; canEdit: boolean } | null} */ (null));
-  const [life, setLife] = useState(/** @type {any} */ (null));
+  const [life, setLife] = useState(/** @type {any} */ (undefined));
   const [error, setError] = useState("");
   useEffect(() => {
     api(`/systems/${system.id}/docs`)
@@ -77,7 +78,8 @@ function DocumentsHome({ system, go, onWritePcn }) {
       .catch(() => setLife(null));
   }, [system.id]);
   if (error) return <p className="form-error">{error}</p>;
-  if (!state) return <p className="muted">Loading the documents…</p>;
+  if (!state || life === undefined) return <p className="muted">Loading the documents…</p>;
+  const closed = life?.state === "closed";
   const kit = (/** @type {string} */ k) => /** @type {KitState} */ (state.kits.find((x) => x.kind === k));
   const uat = life?.testSummary?.UAT;
   const cr = life?.records?.deployment;
@@ -85,8 +87,9 @@ function DocumentsHome({ system, go, onWritePcn }) {
   // The buttons open the lifecycle stage that holds the UAT tests or the Change Request (LifecyclePage finds it in
   // the project's own lifecycle), rather than whichever stage is current.
   const lifecycleAt = (/** @type {"uat_tests" | "change_request"} */ what) => `#/projects/${system.id}/lifecycle/${what}`;
-  /** @type {{ key: string; icon: typeof FileText; name: string; stage: string; status: string; tone: string; actions: { label: string; to: string; primary?: boolean; onClick?: () => void }[] }[]} */
-  const rows = [
+  /** @typedef {{ label: string; to: string; primary?: boolean; onClick?: () => void }} Action */
+  /** @type {{ key: string; icon: typeof FileText; name: string; stage: string; status: string; tone: string; actions: Action[]; view?: Action | null }[]} */
+  const all = [
     {
       key: "pcn",
       icon: FileText,
@@ -100,6 +103,7 @@ function DocumentsHome({ system, go, onWritePcn }) {
           ? [{ label: "Write it", to: "", onClick: onWritePcn, primary: true }]
           : [],
       ...(!system.pcn && !onWritePcn ? { status: "Not written yet: the project's lead writes it" } : {}),
+      view: system.pcn ? { label: "View the PCN", to: `#/projects/${system.id}/pcn` } : null,
     },
     ...["brs", "bss"].map((k) => {
       const s = kit(k);
@@ -115,6 +119,7 @@ function DocumentsHome({ system, go, onWritePcn }) {
           { label: s.draft ? "Continue the draft" : last ? `Start version ${last.version + 1}` : `Write the ${s.short}`, to: `#/projects/${system.id}/docs/${k}`, primary: true },
           ...(last ? [{ label: `View v${last.version}`, to: `#/projects/${system.id}/docs/${k}-${last.version}` }] : []),
         ],
+        view: last ? { label: `View the ${s.short}${s.versions.length > 1 ? ` (v${last.version})` : ""}`, to: `#/projects/${system.id}/docs/${k}-${last.version}` } : null,
       };
     }),
     {
@@ -125,6 +130,7 @@ function DocumentsHome({ system, go, onWritePcn }) {
       status: uat ? `${uat.total} test case${uat.total === 1 ? "" : "s"}: ${uat.pass} passed, ${uat.fail} failed, ${uat.waived ?? 0} waived` : "No UAT test cases yet: add them in the UATs stage",
       tone: uat?.total ? "info" : "",
       actions: [{ label: "Add and run tests", to: lifecycleAt("uat_tests") }, { label: "Print the UAT script", to: `#/projects/${system.id}/docs/uat`, primary: !!uat?.total }],
+      view: uat?.total ? { label: "View the UAT script", to: `#/projects/${system.id}/docs/uat` } : null,
     },
     {
       key: "change_request",
@@ -134,6 +140,7 @@ function DocumentsHome({ system, go, onWritePcn }) {
       status: cr?.plan ? `Filled in${cr.approver ? `, approved by ${cr.approver}` : ""}` : "Not filled in yet: it's the Deployment stage's record",
       tone: cr?.approver ? "ok" : cr?.plan ? "info" : "",
       actions: [{ label: "Fill it in", to: lifecycleAt("change_request") }, { label: "Print the form", to: `#/projects/${system.id}/docs/change_request`, primary: !!cr?.plan }],
+      view: cr?.plan ? { label: "View the form", to: `#/projects/${system.id}/docs/change_request` } : null,
     },
     {
       key: "release_notes",
@@ -146,6 +153,7 @@ function DocumentsHome({ system, go, onWritePcn }) {
         { label: kit("release_notes").draft ? "Continue the draft" : "Write release notes", to: `#/projects/${system.id}/docs/release_notes`, primary: true },
         ...(releases ? [{ label: "View the latest", to: `#/projects/${system.id}/docs/release_notes-${kit("release_notes").versions[0].version}` }] : []),
       ],
+      view: releases ? { label: "View the release notes", to: `#/projects/${system.id}/docs/release_notes-${kit("release_notes").versions[0].version}` } : null,
     },
     {
       key: "changelog",
@@ -155,14 +163,32 @@ function DocumentsHome({ system, go, onWritePcn }) {
       status: releases ? `${releases} version${releases === 1 ? "" : "s"}` : "Appears after the first release notes",
       tone: releases ? "ok" : "",
       actions: releases ? [{ label: "Open the changelog", to: `#/projects/${system.id}/docs/changelog`, primary: true }] : [],
+      view: releases ? { label: "View the changelog", to: `#/projects/${system.id}/docs/changelog` } : null,
     },
   ];
+  // A closed project passed every stage's sign-off. A document PMS holds is shown signed off, to view or print; one it
+  // doesn't (the project closed before it was written in PMS, or was placed at Closed) says so rather than offering to
+  // write it now. The changelog isn't signed: it's built from the release notes.
+  const rows = closed
+    ? all.map((r) => ({
+        ...r,
+        status: r.key === "changelog" ? (r.view ? r.status : "No releases recorded in PMS") : r.view ? "Signed off" : "Signed off · no copy in PMS",
+        tone: r.view ? "ok" : "",
+        actions: r.view ? [{ ...r.view, primary: true }] : [],
+      }))
+    : all;
   return (
     <div className="docs-home">
-      <p className="muted docs-intro">
-        The organisation's templates, in the order the project needs them. Write them here: they're saved as you type, printed in the template's layout, and
-        submitting one makes it that stage's deliverable, ready for sign-off.
-      </p>
+      {closed ? (
+        <p className="muted docs-intro">
+          <Lock size={14} aria-hidden="true" /> This project is closed: every stage was signed off. Open a document to view or print it. Signed copies kept outside PMS can be uploaded on the Overview; they appear under Files and links below.
+        </p>
+      ) : (
+        <p className="muted docs-intro">
+          The organisation's templates, in the order the project needs them. Write them here: they're saved as you type, printed in the template's layout, and
+          submitting one makes it that stage's deliverable, ready for sign-off.
+        </p>
+      )}
       <ol className="docs-list">
         {rows.map((r) => (
           <li key={r.key} className="docs-item">
