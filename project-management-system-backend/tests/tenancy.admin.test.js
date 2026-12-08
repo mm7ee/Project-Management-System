@@ -33,6 +33,7 @@ describe("multi-tenancy: platform and organisation administration", () => {
   const platformUser = `root-${tag}`;
   let platform = ""; // the platform session cookie
   let secret = "";
+  let used = "";
   /** @type {Record<string, { id: string; code: string; admin: string; password: string; cookie?: string }>} */ const orgs = {};
 
   beforeAll(async () => {
@@ -60,7 +61,8 @@ describe("multi-tenancy: platform and organisation administration", () => {
     secret = first.data.setup.secret;
     const bad = await api.call("/api/platform/login/code", { method: "POST", body: { ticket: first.data.ticket, code: "000000" } });
     expect(bad.status).toBe(401);
-    const ok = await api.call("/api/platform/login/code", { method: "POST", body: { ticket: first.data.ticket, code: totp(secret) } });
+    used = totp(secret);
+    const ok = await api.call("/api/platform/login/code", { method: "POST", body: { ticket: first.data.ticket, code: used } });
     expect(ok.status).toBe(200);
     expect(ok.cookie).toMatch(/^pms_platform=/);
     platform = /** @type {string} */ (ok.cookie);
@@ -69,7 +71,8 @@ describe("multi-tenancy: platform and organisation administration", () => {
   it("the same code can't be used twice, and the next sign-in asks for a code without a new set-up", async () => {
     const again = await api.call("/api/platform/login", { method: "POST", body: { username: platformUser, password: TEMP } });
     expect(again.data.setup).toBeUndefined();
-    const replay = await api.call("/api/platform/login/code", { method: "POST", body: { ticket: again.data.ticket, code: totp(secret) } });
+    // The very code used above (a fresh one would be new, and rightly accepted, if a 30-second step had passed).
+    const replay = await api.call("/api/platform/login/code", { method: "POST", body: { ticket: again.data.ticket, code: used } });
     expect(replay.status).toBe(401);
   }, SLOW);
 
