@@ -1944,3 +1944,12 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   beside any charts. `logoForDocuments()` in `src/branding.js` reads the logo.
 - **Tests:** `tests/projectReport.test.js` (the picture, its media part and relationships). Checked in Excel: the
   workbook opens without repairs and shows the logo.
+
+## The organisation's logo on every PDF report (2026-12-08)
+
+- **Fixed:** the BI Dashboard's printed letterhead and the Projects report's cover could print without the logo and
+  name: they read the branding while drawing, before it had arrived, and didn't draw again. The branding now notifies
+  those that use it (`subscribeBranding()` in `src/brandTheme.js`, `useBranding()` in
+  `components/PrintLetterhead.jsx`); the PCN and documents' letterheads use it too.
+- **New letterhead on paper** (`PrintLetterhead`: logo and name, the report's title, when it was printed; hidden on
+  screen) for Reports → Feature requests, Delivery and Service desk, a board's Agile report, and the Timeline.

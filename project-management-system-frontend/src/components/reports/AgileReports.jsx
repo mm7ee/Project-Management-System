@@ -9,6 +9,7 @@ import { api } from "../../data/api";
 import { outlierLimit, percentiles, rollingAverage } from "../../data/sprints";
 import Panel from "../Panel";
 import { ControlChart, GroupedBars, LineChart, StackedArea } from "./AgileCharts";
+import PrintLetterhead from "../PrintLetterhead";
 /** @type {{ key: Report; label: string; sprint?: boolean; scrum?: boolean; note: string }[]} */ const REPORTS = [
   { key: "burndown", label: "Burndown", sprint: true, scrum: true, note: "Look for the remaining line tracking the ideal one. Flat stretches mean work isn't being finished; jumps up mean work was added mid-sprint." },
   { key: "burnup", label: "Burnup", sprint: true, scrum: true, note: "Look at the gap between the lines. A rising scope line is scope creep: the finish line moving while the team works." },
@@ -332,6 +333,8 @@ export default function AgileReports({ systems, now, overview = false }) {
   }
   return (
     <Panel title={overview ? "Delivery charts" : "Agile reports"} className="agile-reports" action={<span className="d-hint">from status history and sprint snapshots</span>}>
+      {/* On Reports → Delivery the page's own letterhead is printed above the panel. */}
+      {!overview && <PrintLetterhead title="Agile report" subtitle={`${meta.label} · ${scopeName}`} />}
       <div className="agile-toolbar no-print" role="group" aria-label="Agile report options">
         <select className="d-select" value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Project or workspace">
           <optgroup label="Projects">

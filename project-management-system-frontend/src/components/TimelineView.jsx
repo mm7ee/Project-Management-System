@@ -7,6 +7,7 @@ import { api } from "../data/api";
 import { formatDate } from "../time";
 import { TypeIcon, itemHref } from "./WorkItemBits";
 import { criticalPath } from "../data/criticalPath";
+import PrintLetterhead from "./PrintLetterhead";
 /** @type {Record<Zoom, number>} */ const PX_PER_DAY = { weeks: 26, months: 6, quarters: 2.2 };
 const ROW = 36;
 const DAY = 86400000;
@@ -215,6 +216,7 @@ export default function TimelineView({ scope, users, now, readOnly }) {
   const pathLink = (/** @type {TimelineLink} */ l) => onPath.has(l.from) && onPath.has(l.to) && path !== null && path.keys.indexOf(l.to) === path.keys.indexOf(l.from) + 1;
   return (
     <div className="timeline-wrap">
+      <PrintLetterhead title="Timeline" subtitle={"workspace" in scope ? "Workspace timeline" : "Project timeline"} />
       <div className="board-bar no-print">
         <div className="seg sm" role="radiogroup" aria-label="Zoom">
           {/** @type {Zoom[]} */ (["weeks", "months", "quarters"]).map((z) => (

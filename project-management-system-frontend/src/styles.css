@@ -2843,6 +2843,8 @@ span.backlog-points { border-color: transparent; background: var(--track); }
 .print-only { display: none; }
 .bi-print-head { align-items: center; justify-content: space-between; gap: 24px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 3px solid var(--accent-solid); }
 .bi-print-brand { display: flex; align-items: center; gap: 14px; }
+.print-letterhead { margin-bottom: 14px; }
+.bi-print-brand > span { font-size: 15px; font-weight: 750; color: #1c2168; }
 .bi-print-brand img { height: 40px; width: auto; }
 .bi-print-title { text-align: right; }
 .bi-print-title h1 { margin: 0; font-size: 22px; font-weight: 800; color: #1c2168; }

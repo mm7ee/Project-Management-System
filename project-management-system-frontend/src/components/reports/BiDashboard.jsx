@@ -11,7 +11,7 @@ import { FEATURE_KINDS, KIND_META, PRIORITIES, PRIORITY_META, isOpen } from "../
 import { EMPTY_FILTERS, NO_LEAD, activeCount, applyFilters, clientOf, countBy, kpis, lastMonths, squarify, stageOf, toggle, workspaceOf } from "../../data/bi";
 import { Legend, TipRows, TooltipLayer, useTip, useWidth } from "./chartKit";
 import OrgMark from "../OrgMark";
-import { currentBranding } from "../../brandTheme";
+import { useBranding } from "../PrintLetterhead";
 /** @type {{ key: Stage; label: string; color: string }[]} */ const STAGES = [
   { key: "NOT_STARTED", label: "Not started", color: "var(--st-not)" },
   { key: "WIP", label: "In progress", color: "var(--st-wip)" },
@@ -113,6 +113,7 @@ export default function BiDashboard({ systems, features, blockers, users, worksp
     created: all.features.filter((x) => x.createdAt.slice(0, 7) === m).length,
     delivered: all.features.filter((x) => x.status === "COMPLETED" && (x.completedAt ?? x.updatedAt).slice(0, 7) === m).length,
   }));
+  const branding = useBranding();
   const chips = /** @type {Dim[]} */ (Object.keys(f)).flatMap((dim) => /** @type {string[]} */ (f[dim]).map((v) => ({ dim, v })));
   return (
     <TooltipLayer>
@@ -121,8 +122,8 @@ export default function BiDashboard({ systems, features, blockers, users, worksp
         <header className="bi-print-head print-only">
           <div className="bi-print-brand">
             {/* The organisation's letterhead: paper is a light surface. */}
-            {currentBranding() && <OrgMark branding={/** @type {import("../../data/branding").BrandingView} */ (currentBranding())} surface="light" size="md" />}
-            <span>{currentBranding()?.name ?? ""}</span>
+            {branding && <OrgMark branding={branding} surface="light" size="md" />}
+            <span>{branding?.name ?? ""}</span>
           </div>
           <div className="bi-print-title">
             <h1>Portfolio overview</h1>

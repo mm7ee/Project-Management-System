@@ -9,6 +9,7 @@ import ReportsPage from "./ReportsPage";
 import AgileReports from "./AgileReports";
 import FeatureInsights from "../FeatureInsights";
 import { Reports as ServiceDeskReports } from "../ServiceDeskPage";
+import PrintLetterhead from "../PrintLetterhead";
 /**
  * Prints the Overview on A4 landscape: the page size is set only for this print, so other pages print as before.
  * @returns {void}
@@ -93,6 +94,7 @@ export default function ReportsHub({ me, workspaces, onOpenFeature, serviceDesk,
       {tab === "projects" && <ReportsPage me={me} users={projects.users} workspaces={workspaces} now={projects.now} />}
       {tab === "features" && (
         <div className="page">
+          <PrintLetterhead title="Feature requests report" />
           <header className="page-head">
             <div>
               <h2>Feature requests</h2>
@@ -104,6 +106,7 @@ export default function ReportsHub({ me, workspaces, onOpenFeature, serviceDesk,
       )}
       {tab === "delivery" && (
         <div className="page report d-style">
+          <PrintLetterhead title="Delivery report" />
           <header className="page-head">
             <div>
               <h2>Delivery</h2>
@@ -115,6 +118,7 @@ export default function ReportsHub({ me, workspaces, onOpenFeature, serviceDesk,
       )}
       {tab === "service" && serviceDesk && (
         <div className="page service-desk">
+          <PrintLetterhead title="Service desk report" />
           <header className="page-head">
             <div>
               <h2>Service desk</h2>

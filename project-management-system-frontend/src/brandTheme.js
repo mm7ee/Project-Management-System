@@ -21,12 +21,23 @@ let current = null;
 
 /** The open organisation's branding (for reports, the PCN and other pages inside the app), or null. */
 export const currentBranding = () => current;
+/** @type {Set<() => void>} */
+const listeners = new Set();
+/** For useBranding(): called whenever the branding changes. @param {() => void} fn */
+export function subscribeBranding(fn) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 /**
  * @param {BrandingView | null | undefined} b
  */
 export function applyBranding(b) {
   current = b ?? null;
+  // Components that drew before the branding arrived (a report's letterhead) draw again with it.
+  queueMicrotask(() => listeners.forEach((fn) => fn()));
   const root = document.documentElement;
   let style = /** @type {HTMLStyleElement | null} */ (document.getElementById(STYLE_ID));
   if (!b) {

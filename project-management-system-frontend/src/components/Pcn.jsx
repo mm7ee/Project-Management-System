@@ -3,7 +3,7 @@
 /** @import { User } from '../data/roles' */
 /** @import { Pcn, Signatory, SignoffStatus } from '../data/pcn' */
 import OrgMark from "./OrgMark";
-import { currentBranding } from "../brandTheme";
+import { useBranding } from "./PrintLetterhead";
 import { organisationName } from "../data/tenant";
 import { useState } from "react";
 import { ArrowLeft, Check, CheckCircle2, CircleSlash, FileText, Plus, Printer, Trash2, X } from "lucide-react";
@@ -395,6 +395,7 @@ export function PcnCard({ system, me, canRecord, canEdit, canMoveOn, compact = f
  * @param {{ system: System & { pcn: Pcn }; onBack: () => void }} arg3
  */
 export function PcnDocument({ system, onBack }) {
+  const branding = useBranding();
   const p = system.pcn;
   const block = /** @param {string} text */ (text) => (text.trim() ? <p className="pcn-doc-text">{text}</p> : <p className="pcn-doc-empty">Not filled in</p>);
   return (
@@ -410,9 +411,9 @@ export function PcnDocument({ system, onBack }) {
       <article className="pcn-doc">
         <header className="pcn-doc-banner">
           {/* The organisation's own header (the banner is dark). */}
-          {currentBranding() && <OrgMark branding={/** @type {import("../data/branding").BrandingView} */ (currentBranding())} surface="dark" size="md" />}
+          {branding && <OrgMark branding={branding} surface="dark" size="md" />}
           <div>
-            <b>{currentBranding()?.name ?? organisationName()}</b>
+            <b>{branding?.name ?? organisationName()}</b>
             <span>Project Concept Note</span>
           </div>
         </header>

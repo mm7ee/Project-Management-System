@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ClipboardCheck, FilePen, FileText, Lock, Plus, Printer, Rocket, ScrollText, Send, Trash2 } from "lucide-react";
 import { ApiError, api } from "../data/api";
 import { CHANGE_REQUEST_FIELDS, KITS, PRIORITY_LEGEND, docId, docMissing } from "../data/documentKits";
-import { currentBranding } from "../brandTheme";
+import { useBranding } from "./PrintLetterhead";
 import { organisationName } from "../data/tenant";
 import { formatDate } from "../time";
 import OrgMark from "./OrgMark";
@@ -22,7 +22,7 @@ import OrgMark from "./OrgMark";
 
 /** The org's own letterhead (logo and name) over a document's title. @param {{ title: string; subtitle?: string }} p */
 export function Letterhead({ title, subtitle }) {
-  const b = currentBranding();
+  const b = useBranding();
   return (
     <header className="doc-letterhead">
       {b && <OrgMark branding={b} surface="dark" size="md" />}

@@ -18,7 +18,7 @@ import LifecycleReport from "./LifecycleReport";
 import CountUp from "../CountUp";
 import { organisationName } from "../../data/tenant";
 import OrgMark from "../OrgMark";
-import { currentBranding } from "../../brandTheme";
+import { useBranding } from "../PrintLetterhead";
 import { BRAND } from "../../data/brand";
 
 /** Text inside a CSS string ("…"): quotes, backslashes and line breaks escaped. */
@@ -133,6 +133,7 @@ const sortValue =
  * @param {Props} arg2
  */
 export default function ReportsPage({ me, users, workspaces, now }) {
+  const branding = useBranding();
   const [filters, setFilters] = useState(/** @type {ProjectReportFilters | (() => ProjectReportFilters)} */ (() => readHash(now)));
   const query = filtersToQuery(filters, now);
   const summary = /** @type {{ retry: () => void; data: ProjectReport | null; error: string; loading: boolean; }} */ (/** @type {unknown} */ (useLoad(`/reports/projects/summary?${query}`)));
@@ -208,8 +209,8 @@ export default function ReportsPage({ me, users, workspaces, now }) {
       <div className="page report d-style project-report">
         {/* Printed first: the cover. */}
         <section className="pr-cover" aria-hidden="true">
-          {currentBranding() && <OrgMark branding={/** @type {import("../../data/branding").BrandingView} */ (currentBranding())} surface="light" size="lg" className="pr-cover-logo" />}
-          <p className="pr-cover-kicker">{currentBranding()?.name ?? organisationName()}</p>
+          {branding && <OrgMark branding={branding} surface="light" size="lg" className="pr-cover-logo" />}
+          <p className="pr-cover-kicker">{branding?.name ?? organisationName()}</p>
           <h1>Projects report</h1>
           <p className="pr-cover-period">
             {filters.from} to {filters.to}
