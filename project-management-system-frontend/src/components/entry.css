@@ -371,13 +371,14 @@
 @media (min-width: 1000px) { .px-split-brand-in { justify-content: center; min-height: 100%; padding: 56px clamp(40px, 6vw, 88px); gap: 22px; } }
 .px-split-org { display: flex; align-items: center; gap: 12px; }
 /* The organisation's logo, big: its sign-in page is where people should recognise whose it is. */
-.px-split-logo { display: grid; place-items: center; padding: 10px 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55); }
+/* No panel: the logo sits straight on the organisation's colours, lined up with the heading below it. */
+.px-split-logo { display: grid; justify-items: start; }
 .px-split-logo .org-logo.lg { width: min(190px, 56vw); height: 60px; }
 /* Small uploaded logos grow to fill the space too, instead of staying at their own pixel size. */
-.px-split-logo .org-logo img { width: 100%; height: 100%; }
+.px-split-logo .org-logo { justify-content: flex-start; }
+.px-split-logo .org-logo img { width: 100%; height: 100%; object-position: left center; }
 .px-split-logo .org-icon.lg, .px-split-logo .org-monogram.lg { width: 60px; height: 60px; font-size: 24px; }
 @media (min-width: 1000px) {
-  .px-split-logo { padding: 12px 22px; border-radius: 18px; }
   .px-split-logo .org-logo.lg { width: 240px; height: 78px; }
   .px-split-logo .org-icon.lg, .px-split-logo .org-monogram.lg { width: 78px; height: 78px; border-radius: 18px; font-size: 30px; }
 }
