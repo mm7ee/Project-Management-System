@@ -1926,5 +1926,8 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   release notes and changelog (Post Deployment Testing, Close Project). Worked out from what each stage asks for, so
   other lifecycles get it too; stages with no template document show no box.
 - **Closed projects:** each shows signed off; where PMS has no copy, View opens its record (as on the Documents tab).
+- **On the stage tracker too:** under each stage's name, a chip per document (PCN, BRS, BSS, UAT, CR form, Release
+  notes, Changelog). Green chips open the document (or, on a closed project, its record); grey ones have nothing to view
+  yet (hover for where they stand). Each tracker stage is now a container with its own button, so the chips can be links.
 - **Shared with the Documents tab:** `documentRows()` and `stageDocKeys()` in `components/DocumentsTab.jsx`. No
   backend change.

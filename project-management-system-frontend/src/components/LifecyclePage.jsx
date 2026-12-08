@@ -7,7 +7,7 @@
 // a decision, and the history. Advance is enabled only when the gate is met; otherwise it lists what is missing, as
 // the server decides it.
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleAlert, CornerUpLeft, Eye, FastForward, FileUp, History, Lock, PenLine, RotateCcw, ShieldAlert, X } from "lucide-react";
+import { Check, CircleAlert, CornerUpLeft, Eye, FastForward, FileText, FileUp, History, Lock, PenLine, RotateCcw, ShieldAlert, X } from "lucide-react";
 import { ApiError, api, uploadDocument } from "../data/api";
 import { ACTOR_LABEL, STAGE_TYPE_LABEL, riskRating, stageOf } from "../data/lifecycle";
 import { formatDate, timeAgo } from "../time";
@@ -46,9 +46,10 @@ import { PcnCard } from "./Pcn";
 
 /**
  * The stages, grouped by phase: done, current, sent back from, overdue, upcoming.
- * @param {{ view: LifecycleView; picked?: string; onPick?: (code: string) => void; compact?: boolean }} p
+ * Under each stage, its documents (docs, by stage code): a chip that opens one there is something to view of.
+ * @param {{ view: LifecycleView; picked?: string; onPick?: (code: string) => void; compact?: boolean; docs?: Record<string, StageDoc[]> }} p
  */
-export function StageTracker({ view, picked, onPick, compact = false }) {
+export function StageTracker({ view, picked, onPick, compact = false, docs }) {
   const def = view.template.definition;
   const at = def.stages.findIndex((s) => s.code === view.stage);
   const closed = view.state === "closed";
@@ -69,22 +70,32 @@ export function StageTracker({ view, picked, onPick, compact = false }) {
                 const back = view.sentBackFrom.includes(s.code) && state !== "done";
                 const late = state === "current" && view.sla?.state === "overdue";
                 const label = `${s.name}: ${state === "done" ? "done" : state === "current" ? "current stage" : "upcoming"}${back ? ", sent back before" : ""}${late ? ", overdue" : ""}`;
+                const own = compact ? [] : (docs?.[s.code] ?? []);
                 return (
-                  <button
-                    key={s.code}
-                    type="button"
-                    role="listitem"
-                    className={`lc-step ${state} ${back ? "back" : ""} ${late ? "late" : ""} ${picked === s.code ? "picked" : ""}`}
-                    aria-label={label}
-                    aria-current={state === "current" ? "step" : undefined}
-                    onClick={() => onPick?.(s.code)}
-                    disabled={!onPick}
-                  >
-                    <span className="lc-dot" aria-hidden="true">
-                      {state === "done" ? <Check size={14} strokeWidth={3} /> : back ? <RotateCcw size={13} /> : i + 1}
-                    </span>
-                    {!compact && <span className="lc-name">{s.name}</span>}
-                  </button>
+                  <div key={s.code} role="listitem" className={`lc-step ${state} ${back ? "back" : ""} ${late ? "late" : ""} ${picked === s.code ? "picked" : ""}`}>
+                    <button type="button" className="lc-step-btn" aria-label={label} aria-current={state === "current" ? "step" : undefined} onClick={() => onPick?.(s.code)} disabled={!onPick}>
+                      <span className="lc-dot" aria-hidden="true">
+                        {state === "done" ? <Check size={14} strokeWidth={3} /> : back ? <RotateCcw size={13} /> : i + 1}
+                      </span>
+                      {!compact && <span className="lc-name">{s.name}</span>}
+                    </button>
+                    {own.length > 0 && (
+                      <span className="lc-step-docs">
+                        {own.map((d) =>
+                          d.to ? (
+                            <a key={d.key} className="lc-step-doc ok" href={d.to} title={`View the ${d.name}: ${d.status}`}>
+                              <FileText size={10} aria-hidden="true" />
+                              {d.short}
+                            </a>
+                          ) : (
+                            <span key={d.key} className="lc-step-doc" title={`${d.name}: ${d.status}`}>
+                              {d.short}
+                            </span>
+                          ),
+                        )}
+                      </span>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -240,7 +251,7 @@ export default function LifecyclePage({ system, me, users, now, readOnly = false
           <span className="lc-pill info">Lifecycle progress {view.progress}%</span>
         </div>
       </header>
-      <StageTracker view={view} picked={stage.code} onPick={setPicked} />
+      <StageTracker view={view} picked={stage.code} onPick={setPicked} docs={kits?.length ? Object.fromEntries(def.stages.map((st) => [st.code, stageDocs(system, st, view, kits)])) : undefined} />
 
       <section className="lc-panel" aria-label={`${stage.name} stage`}>
         <header className="lc-panel-head">
@@ -364,6 +375,23 @@ function Checklist({ stage, view, disabled, call }) {
   );
 }
 
+/** @typedef {{ key: string; name: string; short: string; status: string; to: string; icon: any }} StageDoc */
+const DOC_SHORT = /** @type {Record<string, string>} */ ({ pcn: "PCN", brs: "BRS", bss: "BSS", uat: "UAT", change_request: "CR form", release_notes: "Release notes", changelog: "Changelog" });
+/**
+ * A stage's documents, with where each stands and where to view it ("" when there's nothing to view yet). On a closed
+ * project each is signed off, and one PMS has no copy of opens its record.
+ * @param {System} system @param {Stage} stage @param {LifecycleView} view @param {any[]} kits
+ * @returns {StageDoc[]}
+ */
+function stageDocs(system, stage, view, kits) {
+  const keys = stageDocKeys(stage);
+  if (!keys.length) return [];
+  const closed = view.state === "closed";
+  return documentRows({ system, kits, life: view })
+    .filter((r) => keys.includes(r.key))
+    .map((r) => ({ key: r.key, name: r.name, short: DOC_SHORT[r.key] ?? r.key, status: r.status, icon: r.icon, to: (closed ? r.actions[0]?.to : r.view?.to) ?? "" }));
+}
+
 /**
  * The project's documents that belong to this stage (the Concept Note, BRS, BSS, UAT script, Change Request, release
  * notes), each with where it stands and a button to view it. On a closed project each is signed off; one PMS has no
@@ -372,15 +400,12 @@ function Checklist({ stage, view, disabled, call }) {
  */
 function StageDocuments({ system, stage, view, kits }) {
   // The Concept Note's own stage already lists it under Deliverables, with Open and Edit.
-  const keys = stageDocKeys(stage).filter((k) => !(k === "pcn" && stage.exit.some((c) => c.kind === "pcn_complete")));
-  if (!keys.length) return null;
-  const closed = view.state === "closed";
-  const rows = documentRows({ system, kits, life: view }).filter((r) => keys.includes(r.key));
+  const rows = stageDocs(system, stage, view, kits).filter((r) => !(r.key === "pcn" && stage.exit.some((c) => c.kind === "pcn_complete")));
+  if (!rows.length) return null;
   return (
     <div className="lc-box lc-stage-docs">
       <h4>Documents for this stage</h4>
       {rows.map((r) => {
-        const open = closed ? r.actions[0] : r.view;
         return (
           <div key={r.key} className="lc-doc">
             <span className="lc-ico" aria-hidden="true">
@@ -390,8 +415,8 @@ function StageDocuments({ system, stage, view, kits }) {
               {r.name}
               <small>{r.status}</small>
             </div>
-            {open ? (
-              <a className="btn btn-ghost sm" href={open.to}>
+            {r.to ? (
+              <a className="btn btn-ghost sm" href={r.to}>
                 <Eye size={14} aria-hidden="true" /> View
               </a>
             ) : (
