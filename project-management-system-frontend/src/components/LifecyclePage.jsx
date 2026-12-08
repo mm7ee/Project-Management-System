@@ -7,11 +7,11 @@
 // a decision, and the history. Advance is enabled only when the gate is met; otherwise it lists what is missing, as
 // the server decides it.
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleAlert, CornerUpLeft, FastForward, FileUp, History, Lock, PenLine, RotateCcw, ShieldAlert, X } from "lucide-react";
+import { Check, CircleAlert, CornerUpLeft, Eye, FastForward, FileUp, History, Lock, PenLine, RotateCcw, ShieldAlert, X } from "lucide-react";
 import { ApiError, api, uploadDocument } from "../data/api";
 import { ACTOR_LABEL, STAGE_TYPE_LABEL, riskRating, stageOf } from "../data/lifecycle";
 import { formatDate, timeAgo } from "../time";
-import { ChangeRequestForm } from "./DocumentsTab";
+import { ChangeRequestForm, documentRows, stageDocKeys } from "./DocumentsTab";
 import { kitFor } from "../data/documentKits";
 import { PcnCard } from "./Pcn";
 
@@ -156,6 +156,7 @@ export default function LifecyclePage({ system, me, users, now, readOnly = false
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [missing, setMissing] = useState(/** @type {string[]} */ ([]));
+  const [kits, setKits] = useState(/** @type {any[] | null} */ (null));
   const base = `/systems/${system.id}/lifecycle`;
   const take = (/** @type {any} */ r) => {
     setView(r.lifecycle);
@@ -176,6 +177,11 @@ export default function LifecyclePage({ system, me, users, now, readOnly = false
     api(base)
       .then(take)
       .catch((e) => setError(e instanceof Error ? e.message : "Couldn't load the lifecycle"));
+    // The project's documents, for each stage's "Documents for this stage" box.
+    setKits(null);
+    api(`/systems/${system.id}/docs`)
+      .then((r) => setKits(/** @type {any} */ (r).kits ?? []))
+      .catch(() => setKits([]));
   }, [base]);
   /** Calls the API and shows the new state (or what went wrong, and what's missing). @param {string} path @param {string} method @param {unknown} [body] */
   const call = async (path, method, body) => {
@@ -250,6 +256,7 @@ export default function LifecyclePage({ system, me, users, now, readOnly = false
         <div className="lc-grid">
           <div className="lc-col">
             {isCurrent ? <Gate gate={view.gate} /> : <PlainGate stage={stage} done={view.state === "closed" || def.stages.indexOf(stage) < def.stages.indexOf(current)} />}
+            {kits && kits.length > 0 && <StageDocuments system={system} stage={stage} view={view} kits={kits} />}
             {isCurrent && stage.exit.some((c) => c.kind === "checklist") && <Checklist stage={stage} view={view} disabled={readOnly || busy} call={call} />}
             {(stage.deliverables.length > 0 || stage.exit.some((c) => c.kind === "pcn_complete")) && <Deliverables system={system} stage={stage} view={view} current={isCurrent} disabled={readOnly || busy || !view.can.edit} call={call} base={base} setError={setError} pcn={readOnly ? undefined : pcnActions} />}
             {stage.signoff && <Signoffs stage={stage} view={view} me={me} current={isCurrent} disabled={readOnly || busy} call={call} systemId={system.id} system={system} pcn={readOnly ? undefined : pcnActions} reload={() => api(base).then(take)} />}
@@ -353,6 +360,46 @@ function Checklist({ stage, view, disabled, call }) {
             );
           })}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * The project's documents that belong to this stage (the Concept Note, BRS, BSS, UAT script, Change Request, release
+ * notes), each with where it stands and a button to view it. On a closed project each is signed off; one PMS has no
+ * copy of opens its record.
+ * @param {{ system: System; stage: Stage; view: LifecycleView; kits: any[] }} p
+ */
+function StageDocuments({ system, stage, view, kits }) {
+  // The Concept Note's own stage already lists it under Deliverables, with Open and Edit.
+  const keys = stageDocKeys(stage).filter((k) => !(k === "pcn" && stage.exit.some((c) => c.kind === "pcn_complete")));
+  if (!keys.length) return null;
+  const closed = view.state === "closed";
+  const rows = documentRows({ system, kits, life: view }).filter((r) => keys.includes(r.key));
+  return (
+    <div className="lc-box lc-stage-docs">
+      <h4>Documents for this stage</h4>
+      {rows.map((r) => {
+        const open = closed ? r.actions[0] : r.view;
+        return (
+          <div key={r.key} className="lc-doc">
+            <span className="lc-ico" aria-hidden="true">
+              <r.icon size={16} />
+            </span>
+            <div>
+              {r.name}
+              <small>{r.status}</small>
+            </div>
+            {open ? (
+              <a className="btn btn-ghost sm" href={open.to}>
+                <Eye size={14} aria-hidden="true" /> View
+              </a>
+            ) : (
+              <span className="muted small">Nothing to view yet</span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

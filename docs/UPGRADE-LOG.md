@@ -1917,3 +1917,14 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Preferences save in order:** changes made quickly one after another (several boxes ticked) are saved one at a time
   and the latest wins; before, a slower earlier save could finish last and undo a later one.
 - **Tests:** `tests/navPrefs.test.js`.
+
+## Each lifecycle stage shows its documents (2026-12-08)
+
+- **Lifecycle tab → any stage → Documents for this stage:** the project's documents that stage drafts, signs or
+  records, each with where it stands and a **View** button: the PCN (PCN Sign Off), BRS (BRS Draft, BRS Sign Off, and
+  BSS Draft, which links to it), BSS (BSS Draft, BSS Sign Off), UAT script (UATs), Change Request form (Deployment),
+  release notes and changelog (Post Deployment Testing, Close Project). Worked out from what each stage asks for, so
+  other lifecycles get it too; stages with no template document show no box.
+- **Closed projects:** each shows signed off; where PMS has no copy, View opens its record (as on the Documents tab).
+- **Shared with the Documents tab:** `documentRows()` and `stageDocKeys()` in `components/DocumentsTab.jsx`. No
+  backend change.

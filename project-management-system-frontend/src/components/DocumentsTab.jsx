@@ -65,31 +65,24 @@ export default function DocumentsTab({ system, me, users, doc, readOnly = false,
   return <DocumentsHome system={system} users={users} go={go} onWritePcn={onWritePcn} />;
 }
 
-/** The list, in lifecycle order. @param {{ system: System; users: User[]; go: (d: string) => void; onWritePcn?: () => void }} p */
-function DocumentsHome({ system, go, onWritePcn }) {
-  const [state, setState] = useState(/** @type {{ kits: KitState[]; canEdit: boolean } | null} */ (null));
-  const [life, setLife] = useState(/** @type {any} */ (undefined));
-  const [error, setError] = useState("");
-  useEffect(() => {
-    api(`/systems/${system.id}/docs`)
-      .then((r) => setState(/** @type {any} */ (r)))
-      .catch((e) => setError(e instanceof Error ? e.message : "Couldn't load the documents"));
-    api(`/systems/${system.id}/lifecycle`)
-      .then((r) => setLife(/** @type {any} */ (r).lifecycle))
-      .catch(() => setLife(null));
-  }, [system.id]);
-  if (error) return <p className="form-error">{error}</p>;
-  if (!state || life === undefined) return <p className="muted">Loading the documents…</p>;
+/** @typedef {{ label: string; to: string; primary?: boolean; onClick?: () => void }} DocAction */
+/** @typedef {{ key: string; icon: typeof FileText; name: string; stage: string; status: string; tone: string; actions: DocAction[]; view?: DocAction | null }} DocRow */
+/**
+ * The project's documents, in lifecycle order, with where each stands and its buttons. On a closed project each is
+ * shown signed off, to view (or, where PMS has no copy, its record). Shared by the Documents tab and each Lifecycle stage.
+ * @param {{ system: System; kits: KitState[]; life: any; onWritePcn?: () => void }} p
+ * @returns {DocRow[]}
+ */
+export function documentRows({ system, kits, life, onWritePcn }) {
   const closed = life?.state === "closed";
-  const kit = (/** @type {string} */ k) => /** @type {KitState} */ (state.kits.find((x) => x.kind === k));
+  const kit = (/** @type {string} */ k) => /** @type {KitState} */ (kits.find((x) => x.kind === k));
   const uat = life?.testSummary?.UAT;
   const cr = life?.records?.deployment;
   const releases = kit("release_notes").versions.length;
   // The buttons open the lifecycle stage that holds the UAT tests or the Change Request (LifecyclePage finds it in
   // the project's own lifecycle), rather than whichever stage is current.
   const lifecycleAt = (/** @type {"uat_tests" | "change_request"} */ what) => `#/projects/${system.id}/lifecycle/${what}`;
-  /** @typedef {{ label: string; to: string; primary?: boolean; onClick?: () => void }} Action */
-  /** @type {{ key: string; icon: typeof FileText; name: string; stage: string; status: string; tone: string; actions: Action[]; view?: Action | null }[]} */
+  /** @type {DocRow[]} */
   const all = [
     {
       key: "pcn",
@@ -170,7 +163,7 @@ function DocumentsHome({ system, go, onWritePcn }) {
   // A closed project passed every stage's sign-off. A document PMS holds is shown signed off, to view or print; one it
   // doesn't (the project closed before it was written in PMS, or was placed at Closed) says so rather than offering to
   // write it now. The changelog isn't signed: it's built from the release notes.
-  const rows = closed
+  return closed
     ? all.map((r) => ({
         ...r,
         status: r.key === "changelog" ? (r.view ? r.status : "No releases recorded in PMS") : r.view ? "Signed off" : "Signed off · no copy in PMS",
@@ -178,6 +171,47 @@ function DocumentsHome({ system, go, onWritePcn }) {
         actions: [r.view ? { ...r.view, primary: true } : { label: `View the ${RECORDS[r.key].short}`, to: `#/projects/${system.id}/docs/record_${r.key}`, primary: true }],
       }))
     : all;
+}
+
+/**
+ * Which of the project's documents belong to a lifecycle stage, from what the stage asks for: the Concept Note, the
+ * BRS or BSS it drafts or signs (and the BRS a BSS is linked to), the UAT script, the Change Request, the release notes.
+ * @param {any} stage
+ * @returns {string[]}
+ */
+export function stageDocKeys(stage) {
+  /** @type {Set<string>} */
+  const keys = new Set();
+  const named = [...(stage.deliverables ?? []).map((/** @type {any} */ d) => d.key), ...(stage.signoff?.lockDeliverables ?? [])];
+  for (const k of named) if (["pcn", "brs", "bss"].includes(k)) keys.add(k);
+  if (stage.signoff?.source === "pcn_signatories" || (stage.exit ?? []).some((/** @type {any} */ c) => c.kind === "pcn_complete")) keys.add("pcn");
+  const linked = (stage.exit ?? []).find((/** @type {any} */ c) => c.kind === "linked");
+  if (linked && ["brs", "bss"].includes(linked.to)) keys.add(linked.to);
+  const suite = stage.testing?.suite ?? (stage.exit ?? []).find((/** @type {any} */ c) => c.kind === "test_pass_rate")?.suite;
+  if (suite === "UAT") keys.add("uat");
+  if (stage.deployment || (stage.exit ?? []).some((/** @type {any} */ c) => c.kind === "change_approved" || c.kind === "deployment_recorded")) keys.add("change_request");
+  if (stage.type === "closure" || suite === "SMOKE") (keys.add("release_notes"), keys.add("changelog"));
+  const order = ["pcn", "brs", "bss", "uat", "change_request", "release_notes", "changelog"];
+  return order.filter((k) => keys.has(k));
+}
+
+/** The list, in lifecycle order. @param {{ system: System; users: User[]; go: (d: string) => void; onWritePcn?: () => void }} p */
+function DocumentsHome({ system, go, onWritePcn }) {
+  const [state, setState] = useState(/** @type {{ kits: KitState[]; canEdit: boolean } | null} */ (null));
+  const [life, setLife] = useState(/** @type {any} */ (undefined));
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api(`/systems/${system.id}/docs`)
+      .then((r) => setState(/** @type {any} */ (r)))
+      .catch((e) => setError(e instanceof Error ? e.message : "Couldn't load the documents"));
+    api(`/systems/${system.id}/lifecycle`)
+      .then((r) => setLife(/** @type {any} */ (r).lifecycle))
+      .catch(() => setLife(null));
+  }, [system.id]);
+  if (error) return <p className="form-error">{error}</p>;
+  if (!state || life === undefined) return <p className="muted">Loading the documents…</p>;
+  const closed = life?.state === "closed";
+  const rows = documentRows({ system, kits: state.kits, life, onWritePcn });
   return (
     <div className="docs-home">
       {closed ? (
