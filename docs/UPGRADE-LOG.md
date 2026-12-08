@@ -1888,3 +1888,6 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   "Signed off · no copy in PMS" rather than pretending there is one; signed copies kept elsewhere can be uploaded on the
   Overview and appear under Files and links.
 - **The sign-in page's logo** sits on the organisation's own colours with no panel behind it.
+- **Every signed-off document can be viewed.** Where PMS holds no copy, "View" opens a record in the document's own
+  template (letterhead, the project, its lead, lifecycle and stage, closed date), each section marked "Signed off
+  outside PMS: no copy recorded", and labelled RECORD so it isn't mistaken for the signed document. Printable.

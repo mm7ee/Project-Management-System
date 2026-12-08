@@ -59,6 +59,7 @@ export default function DocumentsTab({ system, me, users, doc, readOnly = false,
   if (doc === "uat") return <UatScript system={system} me={me} onBack={() => go("")} />;
   if (doc === "change_request") return <ChangeRequestDoc system={system} onBack={() => go("")} />;
   if (doc === "changelog") return <ChangelogDoc system={system} onBack={() => go("")} />;
+  if (doc?.startsWith("record_") && RECORDS[doc.slice(7)]) return <RecordDoc system={system} users={users} kind={doc.slice(7)} onBack={() => go("")} />;
   const m = doc?.match(/^([a-z_]+?)(?:-(\d+))?$/);
   if (m && KITS[m[1]]) return <KitDocument key={doc} system={system} kit={KITS[m[1]]} version={m[2] ? Number(m[2]) : null} readOnly={readOnly} onBack={() => go("")} onSubmitted={onChanged} />;
   return <DocumentsHome system={system} users={users} go={go} onWritePcn={onWritePcn} />;
@@ -173,8 +174,8 @@ function DocumentsHome({ system, go, onWritePcn }) {
     ? all.map((r) => ({
         ...r,
         status: r.key === "changelog" ? (r.view ? r.status : "No releases recorded in PMS") : r.view ? "Signed off" : "Signed off · no copy in PMS",
-        tone: r.view ? "ok" : "",
-        actions: r.view ? [{ ...r.view, primary: true }] : [],
+        tone: r.view || r.key !== "changelog" ? "ok" : "",
+        actions: [r.view ? { ...r.view, primary: true } : { label: `View the ${RECORDS[r.key].short}`, to: `#/projects/${system.id}/docs/record_${r.key}`, primary: true }],
       }))
     : all;
   return (
@@ -654,6 +655,99 @@ function PTable({ columns, rows }) {
         )}
       </tbody>
     </table>
+  );
+}
+
+// ---------- records of documents signed off outside PMS ----------
+/** The documents a closed project can show a record of, with their sections in the template's order. */
+const RECORDS = /** @type {Record<string, { name: string; short: string; stage: string; sections: string[] }>} */ ({
+  pcn: {
+    name: "Project Concept Note",
+    short: "PCN",
+    stage: "1 PCN Draft · 3 PCN Sign Off",
+    sections: ["Background", "Concept", "Mechanics", "Objectives", "Main pillars", "Supporting pillars", "Proposed dates", "Signatories"],
+  },
+  brs: { name: KITS.brs.name, short: "BRS", stage: "5 BRS Draft · 6 BRS Sign Off", sections: KITS.brs.sections.filter((x) => x.kind !== "fields").map((x) => x.title) },
+  bss: { name: KITS.bss.name, short: "BSS", stage: "7 BSS Draft · 8 BSS Sign Off", sections: KITS.bss.sections.filter((x) => x.kind !== "fields").map((x) => x.title) },
+  uat: { name: "UAT Script", short: "UAT script", stage: "13 UATs", sections: ["UATs results", "Test cases (scenario, test case, test user, expected result, result, comments)"] },
+  change_request: { name: "Change Request Form", short: "form", stage: "14 Deployment", sections: CHANGE_REQUEST_FIELDS.map((g) => g.group) },
+  release_notes: { name: KITS.release_notes.name, short: "release notes", stage: "15 Post Deployment · 16 Close Project", sections: KITS.release_notes.sections.filter((x) => x.kind !== "fields").map((x) => x.title) },
+  changelog: { name: "Changelog", short: "changelog", stage: "Built from the release notes", sections: ["Version summary"] },
+});
+
+/**
+ * A closed project's document that was signed off outside PMS: its template, with what PMS knows about the project on
+ * the cover and each section marked as not recorded. It says plainly that it is a record, not the document.
+ * @param {{ system: System; users: User[]; kind: string; onBack: () => void }} p
+ */
+function RecordDoc({ system, users, kind, onBack }) {
+  const r = RECORDS[kind];
+  const [life, setLife] = useState(/** @type {any} */ (undefined));
+  useEffect(() => {
+    api(`/systems/${system.id}/lifecycle`)
+      .then((x) => setLife(/** @type {any} */ (x).lifecycle))
+      .catch(() => setLife(null));
+  }, [system.id]);
+  if (life === undefined) return <p className="muted">Loading…</p>;
+  const history = /** @type {{ kind: string; at: string }[]} */ (life?.history ?? []);
+  const closedAt = history.filter((h) => h.kind === "close").map((h) => h.at).sort().pop() ?? (life?.state === "closed" ? life?.enteredAt : null);
+  const lead = users.find((u) => u.id === system.lead)?.name ?? "—";
+  const changelog = kind === "changelog";
+  const note = changelog ? "No releases recorded in PMS" : "Signed off outside PMS: no copy recorded";
+  return (
+    <div className="page doc-page">
+      <Toolbar onBack={onBack} />
+      <article className="doc-print">
+        <Letterhead title={r.name} subtitle="RECORD" />
+        <div className="doc-cover">
+          <h1>{system.name}</h1>
+          <p>
+            {r.name}
+            {!changelog && " · Signed off"}
+            {closedAt ? ` · Project closed ${formatDate(closedAt)}` : ""}
+          </p>
+        </div>
+        <section className="doc-psec">
+          <h2>Record</h2>
+          <table className="doc-table kv">
+            <tbody>
+              <tr>
+                <th>Project</th>
+                <td>{system.name}</td>
+              </tr>
+              <tr>
+                <th>Project lead</th>
+                <td>{lead}</td>
+              </tr>
+              {life?.template?.name && (
+                <tr>
+                  <th>Lifecycle</th>
+                  <td>{life.template.name}</td>
+                </tr>
+              )}
+              <tr>
+                <th>Lifecycle stage</th>
+                <td>{r.stage}</td>
+              </tr>
+              <tr>
+                <th>Status</th>
+                <td>{changelog ? "No release notes were published in PMS, so there is no changelog" : "Signed off: the project passed this stage and completed its lifecycle"}</td>
+              </tr>
+              <tr>
+                <th>Copy in PMS</th>
+                <td>None. This {r.short} was {changelog ? "not kept" : "signed off"} outside PMS. To keep the signed copy with the project, upload it on the Overview: it appears under Files and links.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        {r.sections.map((t) => (
+          <section key={t} className="doc-psec">
+            <h2>{t}</h2>
+            <p className="doc-empty">{note}</p>
+          </section>
+        ))}
+      </article>
+    </div>
   );
 }
 
