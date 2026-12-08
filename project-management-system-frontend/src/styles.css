@@ -4785,3 +4785,12 @@ p.ask-feedback { display: block; }
 /* Settings → Users opened from a notification about someone: their row stands out. */
 tr.row-focus > td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 tr.row-focus > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Sidebar menu: "Edit menu" under the items, and the choice in Settings → Appearance (src/data/navPrefs.js). */
+.nav .nav-edit, .nav-edit { display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px; width: auto; align-self: flex-start; white-space: nowrap; text-align: left; margin: 6px 0 0 14px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: rgba(214, 223, 236, 0.6); font: 600 12px var(--font-body, inherit); cursor: pointer; }
+.nav-edit:hover, .nav-edit:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.nav-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.nav-pick-item { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--r-md, 10px); background: var(--card); font-size: 14px; cursor: pointer; }
+.nav-pick-item.off { color: var(--muted, #6b7280); background: transparent; border-style: dashed; }
+.nav-pick-item input { accent-color: var(--accent); }
+#settings-sidebar-menu .btn { width: auto; justify-self: start; align-self: flex-start; }

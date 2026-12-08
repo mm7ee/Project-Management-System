@@ -1904,3 +1904,15 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **Tests:** `tests/operatorSignin.test.js` (refused without two-step or to non-managers; signs in as an Organisation
   Administrator in every workspace, logged; no password route of its own; ends when the flag goes; the organisation can
   turn it off; the database keeps the link to platform managers).
+
+## Your own sidebar menu (2026-12-08)
+
+- **Settings → Appearance → Sidebar menu:** everyone ticks the items their menu shows (Dashboard, Projects, Pipeline,
+  Feature requests, Boards, Search, Chat, Service desk, Concept Notes, Reports: only those their role has). **Edit
+  menu** under the sidebar's items opens it, and says how many are hidden. **Show everything** puts them all back.
+- **Personal, and only the menu:** kept with each person's preferences (`prefs.hiddenNav`, cleaned by
+  `src/data/navPrefs.js`; no migration). A hidden page still opens from links, searches and notifications, and the page
+  that is open always shows in the menu. **Settings can't be hidden**, so the choice can always be undone.
+- **Preferences save in order:** changes made quickly one after another (several boxes ticked) are saved one at a time
+  and the latest wins; before, a slower earlier save could finish last and undo a later one.
+- **Tests:** `tests/navPrefs.test.js`.

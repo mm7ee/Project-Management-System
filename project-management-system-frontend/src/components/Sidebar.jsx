@@ -1,6 +1,6 @@
 /** @import { Status } from '../data/systems' */
 /** @import { User } from '../data/roles' */
-import { Milestone, Columns3, MessagesSquare, Eye, Search, Headset, FileBarChart, FileText, FolderKanban, LayoutDashboard, ListChecks, Plus, Settings, X } from "lucide-react";
+import { Milestone, Columns3, MessagesSquare, Eye, Search, Headset, FileBarChart, FileText, FolderKanban, LayoutDashboard, ListChecks, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
 import { initials } from "../data/systems";
 import { ROLE_LABEL } from "../data/roles";
 import { BRAND } from "../data/brand";
@@ -15,6 +15,10 @@ export default function Sidebar(p) {
     fn();
     p.onClose();
   };
+  // Items this person hid (Settings → Appearance → Sidebar menu). The page that is open always shows.
+  const hidden = new Set(p.hiddenNav ?? []);
+  const show = (/** @type {import("../data/navPrefs").NavKey} */ k) => !hidden.has(k) || p.view === k || (k === "projects" && p.view === "project");
+  const anyWorkspace = (/** @type {import("../data/navPrefs").NavKey[]} */ ...ks) => ks.some(show);
   return (
     <>
       <div className={`sidebar-scrim ${p.open ? "show" : ""}`} onClick={p.onClose} />
@@ -32,26 +36,32 @@ export default function Sidebar(p) {
         </div>
 
         <nav className="nav">
-          <div className="nav-section">Navigation</div>
-          <button className={`nav-item ${p.view === "dashboard" ? "active" : ""}`} onClick={go(() => p.onView("dashboard"))}>
-            <span>
-              <LayoutDashboard size={16} className="nav-icon" /> Dashboard
-            </span>
-          </button>
-          <button className={`nav-item ${p.view === "projects" || p.view === "project" ? "active" : ""}`} onClick={go(() => p.onView("projects"))}>
-            <span>
-              <FolderKanban size={16} className="nav-icon" /> Projects
-            </span>
-            {p.counts.ALL > 0 && <span className="nav-count">{p.counts.ALL}</span>}
-          </button>
+          {anyWorkspace("dashboard", "projects", "pipeline") || (p.canReports && p.simple && show("reports")) ? <div className="nav-section">Navigation</div> : null}
+          {show("dashboard") && (
+            <button className={`nav-item ${p.view === "dashboard" ? "active" : ""}`} onClick={go(() => p.onView("dashboard"))}>
+              <span>
+                <LayoutDashboard size={16} className="nav-icon" /> Dashboard
+              </span>
+            </button>
+          )}
+          {show("projects") && (
+            <button className={`nav-item ${p.view === "projects" || p.view === "project" ? "active" : ""}`} onClick={go(() => p.onView("projects"))}>
+              <span>
+                <FolderKanban size={16} className="nav-icon" /> Projects
+              </span>
+              {p.counts.ALL > 0 && <span className="nav-count">{p.counts.ALL}</span>}
+            </button>
+          )}
 
-          <button className={`nav-item ${p.view === "pipeline" ? "active" : ""}`} onClick={go(() => p.onView("pipeline"))}>
-            <span>
-              <Milestone size={16} className="nav-icon" /> Pipeline
-            </span>
-          </button>
+          {show("pipeline") && (
+            <button className={`nav-item ${p.view === "pipeline" ? "active" : ""}`} onClick={go(() => p.onView("pipeline"))}>
+              <span>
+                <Milestone size={16} className="nav-icon" /> Pipeline
+              </span>
+            </button>
+          )}
 
-          {p.canReports && p.simple && (
+          {p.canReports && p.simple && show("reports") && (
             <button className={`nav-item ${p.view === "reports" ? "active" : ""}`} onClick={go(() => p.onView("reports"))}>
               <span>
                 <FileBarChart size={16} className="nav-icon" /> Reports
@@ -60,29 +70,29 @@ export default function Sidebar(p) {
           )}
 
           <div className="nav-section">Workspace</div>
-          {!p.simple && (
-            <>
-              <button className={`nav-item ${p.view === "features" ? "active" : ""}`} onClick={go(() => p.onView("features"))}>
-                <span>
-                  <ListChecks size={16} className="nav-icon" /> Feature requests
-                </span>
-                {p.features.count > 0 && <span className={`nav-count ${p.features.urgent ? "alert" : ""}`}>{p.features.count}</span>}
-              </button>
-              <button className={`nav-item ${p.view === "boards" ? "active" : ""}`} onClick={go(() => p.onView("boards"))}>
-                <span>
-                  <Columns3 size={16} className="nav-icon" /> Boards
-                </span>
-              </button>
-            </>
+          {!p.simple && show("features") && (
+            <button className={`nav-item ${p.view === "features" ? "active" : ""}`} onClick={go(() => p.onView("features"))}>
+              <span>
+                <ListChecks size={16} className="nav-icon" /> Feature requests
+              </span>
+              {p.features.count > 0 && <span className={`nav-count ${p.features.urgent ? "alert" : ""}`}>{p.features.count}</span>}
+            </button>
           )}
-          {!p.viewOnly && !p.simple && (
+          {!p.simple && show("boards") && (
+            <button className={`nav-item ${p.view === "boards" ? "active" : ""}`} onClick={go(() => p.onView("boards"))}>
+              <span>
+                <Columns3 size={16} className="nav-icon" /> Boards
+              </span>
+            </button>
+          )}
+          {!p.viewOnly && !p.simple && show("search") && (
             <button className={`nav-item ${p.view === "search" ? "active" : ""}`} onClick={go(() => p.onView("search"))}>
               <span>
                 <Search size={16} className="nav-icon" /> Search
               </span>
             </button>
           )}
-          {!p.viewOnly && (
+          {!p.viewOnly && show("chat") && (
             <button className={`nav-item ${p.view === "chat" ? "active" : ""}`} onClick={go(() => p.onView("chat"))}>
               <span>
                 <MessagesSquare size={16} className="nav-icon" /> Chat
@@ -94,24 +104,26 @@ export default function Sidebar(p) {
               )}
             </button>
           )}
-          {!p.viewOnly && !p.simple && (
+          {!p.viewOnly && !p.simple && show("service-desk") && (
             <button className={`nav-item ${p.view === "service-desk" ? "active" : ""}`} onClick={go(() => p.onView("service-desk"))}>
               <span>
                 <Headset size={16} className="nav-icon" /> Service desk
               </span>
             </button>
           )}
-          <button className={`nav-item ${p.view === "pcns" ? "active" : ""}`} onClick={go(() => p.onView("pcns"))}>
-            <span>
-              <FileText size={16} className="nav-icon" /> Concept Notes
-            </span>
-            {p.pcnsToSign > 0 && (
-              <span className="nav-count alert" title={`${p.pcnsToSign} waiting for your signature`}>
-                {p.pcnsToSign}
+          {show("pcns") && (
+            <button className={`nav-item ${p.view === "pcns" ? "active" : ""}`} onClick={go(() => p.onView("pcns"))}>
+              <span>
+                <FileText size={16} className="nav-icon" /> Concept Notes
               </span>
-            )}
-          </button>
-          {p.canReports && !p.simple && (
+              {p.pcnsToSign > 0 && (
+                <span className="nav-count alert" title={`${p.pcnsToSign} waiting for your signature`}>
+                  {p.pcnsToSign}
+                </span>
+              )}
+            </button>
+          )}
+          {p.canReports && !p.simple && show("reports") && (
             <button className={`nav-item ${p.view === "reports" ? "active" : ""}`} onClick={go(() => p.onView("reports"))}>
               <span>
                 <FileBarChart size={16} className="nav-icon" /> Reports
@@ -123,6 +135,9 @@ export default function Sidebar(p) {
             <span>
               <Settings size={16} className="nav-icon" /> Settings
             </span>
+          </button>
+          <button type="button" className="nav-edit" onClick={go(p.onEditMenu)} title="Choose which items your menu shows">
+            <SlidersHorizontal size={13} aria-hidden="true" /> {hidden.size ? `Edit menu · ${hidden.size} hidden` : "Edit menu"}
           </button>
         </nav>
 
@@ -168,6 +183,8 @@ export default function Sidebar(p) {
 /**
  * @typedef {Object} Props
  * @property {User} me
+ * @property {import("../data/navPrefs").NavKey[]} [hiddenNav]  items this person hid from their menu
+ * @property {() => void} onEditMenu  opens Settings → Appearance at the sidebar menu
  * @property {{ name: string; branding?: import("../data/branding").BrandingView | null } | null} [org]  the organisation, with its branding
  * @property {import("../data/api").Tenant} [tenant]  the open workspace (and the ones to switch to), for the card at the top
  * @property {View} view

@@ -1,5 +1,6 @@
 /** @import { PagePrefs } from './pagePrefs' */
 import { cleanPagePrefs } from "./pagePrefs";
+import { cleanHiddenNav } from "./navPrefs";
 // Roles and permissions, shared by the Worker (which enforces them) and the UI (which hides
 // what you can't do). The administrator can change which permissions each role has; these
 // are the defaults a fresh database starts with.
@@ -124,7 +125,7 @@ export function isAssigned(user, system) {
   return system.lead === user.id || !!user.projectIds?.includes(system.id);
 }
 /** @type {Prefs} */ export const DEFAULT_PREFS = { theme: "light", motion: "full", density: "comfortable", start: "DASHBOARD", projectsView: "grid", glass: "2", emailAlerts: "on", emailSummaries: "on", aiMemory: "off", alertCritical: "all", alertOverdue: "all", alertOnHold: "all" };
-/** @type {{ [K in Exclude<keyof Prefs, keyof PagePrefs>]: readonly string[] | null }} */ const PREF_CHOICES = {
+/** @type {{ [K in Exclude<keyof Prefs, keyof PagePrefs | "hiddenNav">]: readonly string[] | null }} */ const PREF_CHOICES = {
   theme: ["light", "futuristic", "system"],
   motion: ["full", "reduced"],
   density: ["comfortable", "compact"],
@@ -155,7 +156,8 @@ export function cleanPrefs(raw, startKeys) {
     if (typeof v === "string" && allowed.includes(v)) /** @type {Record<string, string>} */ (/** @type {unknown} */ (out))[k] = v;
   }
   // What the project page remembers (src/data/pagePrefs.js), cleaned there.
-  return { ...out, ...cleanPagePrefs(r) };
+  const hiddenNav = cleanHiddenNav(r.hiddenNav);
+  return { ...out, ...cleanPagePrefs(r), ...(hiddenNav.length ? { hiddenNav } : {}) };
 }
 export const START_KEYS = /** @type {const} */ (["DASHBOARD", "ALL", "MINE", "BLOCKED", "LIVE", "WIP", "TESTING", "TO_DEPLOY", "UPCOMING", "COMPLETED", "IDEA", "MAINTENANCE", "OVERDUE", "REQUESTED"]);
 /** @typedef {"admin" | "manager" | "team_lead" | "assistant" | "developer" | "viewer" | "reader"} Role */
@@ -240,6 +242,7 @@ export const START_KEYS = /** @type {const} */ (["DASHBOARD", "ALL", "MINE", "BL
  * @property {PagePrefs["workViews"]} [workViews] Saved views on projects' Work tabs.
  * @property {PagePrefs["workFilters"]} [workFilters] The filters last chosen on each project's Work tab.
  * @property {PagePrefs["lastTabs"]} [lastTabs] The tab last open on each project.
+ * @property {import("./navPrefs").NavKey[]} [hiddenNav] Sidebar items this person has hidden (Settings → Appearance).
  */
 /**
  * @typedef {Object} UpdateRequest

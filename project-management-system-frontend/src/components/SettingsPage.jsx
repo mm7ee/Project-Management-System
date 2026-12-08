@@ -6,7 +6,7 @@
 /** @import { Permission, Prefs, User } from '../data/roles' */
 import { BRAND } from "../data/brand";
 import { useEffect, useRef, useState } from "react";
-import { Archive, Bell, Check, Eye, Fingerprint, KeyRound, LayoutDashboard, LifeBuoy, LogOut, MonitorSmartphone, Moon, Palette, Plus, RefreshCw, ShieldCheck, ShieldOff, Smartphone, Sparkles, Sun, UserRound } from "lucide-react";
+import { Archive, Bell, Check, Eye, Fingerprint, KeyRound, LayoutDashboard, LifeBuoy, LogOut, MonitorSmartphone, Moon, Palette, PanelLeft, Plus, RefreshCw, ShieldCheck, ShieldOff, Smartphone, Sparkles, Sun, UserRound } from "lucide-react";
 import { api } from "../data/api";
 import { createPasskey, passkeysSupported } from "../data/passkeys";
 import { RECOVERY_SIGNIN } from "./Login";
@@ -27,7 +27,7 @@ const PAGE_STORE = "pms:settings-page"; // the page last opened, per browser
 /**
  * @param {Props} props
  */
-export default function SettingsPage({ me, prefs, permissions, projects, mfaRequired, passwordPolicy: pwPolicy = DEFAULT_PASSWORD_POLICY, recoveryCodesLeft, twoStep, viewOnly, onPrefs, onProfileSaved, onSignedOut, signOutJump = 0, adminPages = [], openPage, onPage }) {
+export default function SettingsPage({ me, prefs, permissions, projects, mfaRequired, passwordPolicy: pwPolicy = DEFAULT_PASSWORD_POLICY, recoveryCodesLeft, twoStep, viewOnly, onPrefs, onProfileSaved, onSignedOut, signOutJump = 0, menuJump = 0, navItems = [], adminPages = [], openPage, onPage }) {
   const [saved, setSaved] = useState(false);
   const [email, setEmail] = useState(me.email ?? "");
   const [phone, setPhone] = useState(me.phone ?? "");
@@ -132,6 +132,13 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
       clearTimeout(id);
     };
   }, [signOutJump]);
+  // "Edit menu" under the sidebar opens Appearance at the sidebar menu.
+  useEffect(() => {
+    if (!menuJump) return;
+    setPage("appearance");
+    const scroll = setTimeout(() => document.getElementById("settings-sidebar-menu")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    return () => clearTimeout(scroll);
+  }, [menuJump]);
   useEffect(() => {
     if (!saved) return;
     const id = setTimeout(() => setSaved(false), 1600);
@@ -320,6 +327,35 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
                   </div>
                 </div>
               </Section>
+              {navItems.length > 0 && (
+                <div id="settings-sidebar-menu">
+                  <Section icon={<PanelLeft size={18} />} title="Sidebar menu" sub="Untick what you don't use to keep your menu short. Hidden pages still open from links, searches and notifications, and Settings always stays.">
+                    <div className="nav-pick" role="group" aria-label="Items in your sidebar menu">
+                      {navItems.map((i) => {
+                        const hidden = (prefs.hiddenNav ?? []).includes(i.key);
+                        return (
+                          <label key={i.key} className={`nav-pick-item ${hidden ? "off" : ""}`}>
+                            <input
+                              type="checkbox"
+                              checked={!hidden}
+                              onChange={(e) => {
+                                const rest = (prefs.hiddenNav ?? []).filter((k) => k !== i.key);
+                                void setPref("hiddenNav", e.target.checked ? rest : [...rest, i.key]);
+                              }}
+                            />
+                            {i.label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {(prefs.hiddenNav ?? []).some((k) => navItems.some((i) => i.key === k)) && (
+                      <button type="button" className="btn btn-ghost sm" onClick={() => void setPref("hiddenNav", [])}>
+                        Show everything
+                      </button>
+                    )}
+                  </Section>
+                </div>
+              )}
               <Section icon={<LayoutDashboard size={18} />} title="Start page">
                 <div className="set-row">
                   <div>
@@ -824,6 +860,8 @@ function TwoStepSection({ me, required, recoveryCodesLeft, twoStep, onChanged })
  * @property {() => Promise<void>} onProfileSaved
  * @property {() => void} onSignedOut
  * @property {number} [signOutJump]
+ * @property {number} [menuJump]  "Edit menu" was clicked: open Appearance at the sidebar menu
+ * @property {{ key: import("../data/navPrefs").NavKey; label: string }[]} [navItems]  the items this person's sidebar has
  * @property {AdminPage[]} [adminPages]
  * @property {string} [openPage]
  * @property {(key: string) => void} [onPage]
