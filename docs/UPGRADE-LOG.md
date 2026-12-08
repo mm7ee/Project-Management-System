@@ -1929,5 +1929,7 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - **On the stage tracker too:** under each stage's name, a chip per document (PCN, BRS, BSS, UAT, CR form, Release
   notes, Changelog). Green chips open the document (or, on a closed project, its record); grey ones have nothing to view
   yet (hover for where they stand). Each tracker stage is now a container with its own button, so the chips can be links.
-- **Shared with the Documents tab:** `documentRows()` and `stageDocKeys()` in `components/DocumentsTab.jsx`. No
+- **On the Overview's stage tracker too:** the same chips under each stage, and the stage's drawer lists its
+  **Documents** with View. Chips line up along the bottom of each phase; the release notes chip reads "Notes".
+- **Shared with the Documents tab:** `documentRows()`, `stageDocKeys()` and `stageDocs()` in `components/DocumentsTab.jsx`. No
   backend change.

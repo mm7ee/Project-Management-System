@@ -11,7 +11,8 @@ import { Check, CircleAlert, CornerUpLeft, Eye, FastForward, FileText, FileUp, H
 import { ApiError, api, uploadDocument } from "../data/api";
 import { ACTOR_LABEL, STAGE_TYPE_LABEL, riskRating, stageOf } from "../data/lifecycle";
 import { formatDate, timeAgo } from "../time";
-import { ChangeRequestForm, documentRows, stageDocKeys } from "./DocumentsTab";
+/** @import { StageDoc } from "./DocumentsTab" */
+import { ChangeRequestForm, stageDocs } from "./DocumentsTab";
 import { kitFor } from "../data/documentKits";
 import { PcnCard } from "./Pcn";
 
@@ -373,23 +374,6 @@ function Checklist({ stage, view, disabled, call }) {
       </ul>
     </div>
   );
-}
-
-/** @typedef {{ key: string; name: string; short: string; status: string; to: string; icon: any }} StageDoc */
-const DOC_SHORT = /** @type {Record<string, string>} */ ({ pcn: "PCN", brs: "BRS", bss: "BSS", uat: "UAT", change_request: "CR form", release_notes: "Release notes", changelog: "Changelog" });
-/**
- * A stage's documents, with where each stands and where to view it ("" when there's nothing to view yet). On a closed
- * project each is signed off, and one PMS has no copy of opens its record.
- * @param {System} system @param {Stage} stage @param {LifecycleView} view @param {any[]} kits
- * @returns {StageDoc[]}
- */
-function stageDocs(system, stage, view, kits) {
-  const keys = stageDocKeys(stage);
-  if (!keys.length) return [];
-  const closed = view.state === "closed";
-  return documentRows({ system, kits, life: view })
-    .filter((r) => keys.includes(r.key))
-    .map((r) => ({ key: r.key, name: r.name, short: DOC_SHORT[r.key] ?? r.key, status: r.status, icon: r.icon, to: (closed ? r.actions[0]?.to : r.view?.to) ?? "" }));
 }
 
 /**

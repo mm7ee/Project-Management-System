@@ -3909,9 +3909,10 @@ button.wsc-card:active { transform: scale(0.985); }
 .lc-phase > small { font-size: 10.5px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 .lc-phase.here { border-color: var(--accent-light); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-light) 15%, transparent); }
 :root[data-theme="dark"] .lc-phase.here, :root[data-theme="futuristic"] .lc-phase.here { border-color: var(--accent-dark); }
-.lc-steps { display: flex; align-items: flex-start; }
+.lc-steps { display: flex; align-items: stretch; }
 .lc-step { position: relative; width: 88px; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 0 2px; color: var(--muted); font-size: 11.5px; line-height: 1.25; text-align: center; }
-.lc-step-btn { display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.lc-step { grid-template-rows: 1fr auto; }
+.lc-step-btn { align-self: start; display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
 .lc-step-btn:disabled { cursor: default; }
 .lc-step-docs { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
 .lc-step-doc { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.5; white-space: nowrap; color: var(--faint); background: var(--track); text-decoration: none; }
@@ -4194,7 +4195,8 @@ button.pipe-closed svg { flex: none; margin-top: 2px; }
 .ck-phase-name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ck-phase-name i { flex: 1; height: 1px; background: var(--border); }
 .ck-phase-stages { display: flex; gap: 2px; }
-.ck-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 2px; border: 0; border-radius: 8px; background: none; color: var(--text); text-align: center; cursor: pointer; font: inherit; }
+.ck-step-wrap { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ck-step { flex: 1 0 auto; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 2px; border: 0; border-radius: 8px; background: none; color: var(--text); text-align: center; cursor: pointer; font: inherit; }
 .ck-step:hover, .ck-step.sel { background: var(--track); }
 .ck-step-name { font-size: 11px; line-height: 1.25; font-weight: 600; }
 .ck-step-date { font-size: 10.5px; color: var(--faint); }
@@ -4318,7 +4320,7 @@ button.pipe-closed svg { flex: none; margin-top: 2px; }
   .ck-stepper:not(.expanded) .ck-phases, .ck-stepper:not(.expanded) .ck-legend { display: none; }
   .ck-stepper.expanded .ck-phases { flex-direction: column; margin-top: 12px; }
   .ck-stepper.expanded .ck-phase-stages { flex-wrap: wrap; }
-  .ck-stepper.expanded .ck-step { flex: 0 0 calc(25% - 2px); }
+  .ck-stepper.expanded .ck-step-wrap { flex: 0 0 calc(25% - 2px); }
 }
 @media (max-width: 640px) {
   .ck-title { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
@@ -4328,7 +4330,7 @@ button.pipe-closed svg { flex: none; margin-top: 2px; }
   .ck-actions > .ck-pop-wrap:first-child, .ck-actions > a.btn { flex: 1; }
   .ck-actions > .ck-pop-wrap:first-child .btn, .ck-actions > a.btn { width: 100%; justify-content: center; }
   .ck-actions .ck-wide-sm { display: inline; }
-  .ck-stepper.expanded .ck-step { flex: 0 0 calc(33% - 2px); }
+  .ck-stepper.expanded .ck-step-wrap { flex: 0 0 calc(33% - 2px); }
 }
 .ck-tab-select select { width: 100%; min-height: 42px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--input-line); background: var(--input-bg); color: var(--text); font-weight: 600; font-size: 14px; font-family: inherit; }
 

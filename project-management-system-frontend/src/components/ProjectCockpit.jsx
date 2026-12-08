@@ -12,6 +12,7 @@ import { initials } from "../data/systems";
 import { formatDate, timeAgo } from "../time";
 import { StatusPill } from "./SystemCard";
 import { useUndo } from "./ProjectKeys";
+import { stageDocs } from "./DocumentsTab";
 
 /** @typedef {any} Overview  GET /api/systems/:id/overview, see docs/API.md "Project overview" */
 
@@ -407,7 +408,25 @@ export function Stepper({ data, system, users, now, readOnly = false }) {
   const life = data.lifecycle;
   const [open, setOpen] = useState(/** @type {string | null} */ (null));
   const [expanded, setExpanded] = useState(false);
+  // Each stage's documents (the PCN, BRS, BSS, UAT script, Change Request, release notes), as chips under it.
+  const [docs, setDocs] = useState(/** @type {Record<string, import("./DocumentsTab").StageDoc[]>} */ ({}));
   useEffect(() => setOpen(null), [system.id]);
+  useEffect(() => {
+    let live = true;
+    setDocs({});
+    if (!life) return;
+    Promise.all([api(`/systems/${system.id}/lifecycle`), api(`/systems/${system.id}/docs`)])
+      .then(([r, k]) => {
+        const view = /** @type {any} */ (r).lifecycle;
+        const kits = /** @type {any} */ (k).kits ?? [];
+        if (live && view && kits.length) setDocs(Object.fromEntries(view.template.definition.stages.map((/** @type {any} */ st) => [st.code, stageDocs(system, st, view, kits)])));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [system.id, !!life]);
   if (!life) return null;
   /** @type {any[]} */ const stages = life.stages;
   const label = (/** @type {any} */ s) =>
@@ -439,11 +458,14 @@ export function Stepper({ data, system, users, now, readOnly = false }) {
                 </div>
                 <div className="ck-phase-stages">
                   {mine.map((s) => (
-                    <button key={s.code} className={`ck-step ${s.state} ${open === s.code ? "sel" : ""}`} aria-label={`Stage ${s.n}, ${s.name}: ${label(s)}. Open details`} onClick={() => setOpen(s.code)}>
-                      <StageDot s={s} />
-                      <span className="ck-step-name">{s.name}</span>
-                      <span className="ck-step-date">{s.state === "done" && s.date ? shortDate(s.date) : s.state === "current" || s.state === "overdue" ? (life.sla && life.targetDays ? `day ${Math.max(1, Math.ceil(life.sla.usedDays))} of ${life.targetDays}` : "now") : s.state === "skipped" ? "skipped" : s.state === "migrated" ? "earlier" : " "}</span>
-                    </button>
+                    <div key={s.code} className="ck-step-wrap">
+                      <button className={`ck-step ${s.state} ${open === s.code ? "sel" : ""}`} aria-label={`Stage ${s.n}, ${s.name}: ${label(s)}. Open details`} onClick={() => setOpen(s.code)}>
+                        <StageDot s={s} />
+                        <span className="ck-step-name">{s.name}</span>
+                        <span className="ck-step-date">{s.state === "done" && s.date ? shortDate(s.date) : s.state === "current" || s.state === "overdue" ? (life.sla && life.targetDays ? `day ${Math.max(1, Math.ceil(life.sla.usedDays))} of ${life.targetDays}` : "now") : s.state === "skipped" ? "skipped" : s.state === "migrated" ? "earlier" : " "}</span>
+                      </button>
+                      <StageDocChips docs={docs[s.code] ?? []} />
+                    </div>
                   ))}
                 </div>
               </div>
@@ -466,8 +488,32 @@ export function Stepper({ data, system, users, now, readOnly = false }) {
           <span className="ck-legend-hint">Click a stage for its checklist, sign-offs and history</span>
         </div>
       </section>
-      {open && <StageDrawer system={system} code={open} overview={data} users={users} now={now} readOnly={readOnly} onClose={() => setOpen(null)} />}
+      {open && <StageDrawer system={system} code={open} overview={data} users={users} now={now} readOnly={readOnly} stageDocs={docs[open] ?? []} onClose={() => setOpen(null)} />}
     </>
+  );
+}
+
+/**
+ * A stage's documents as chips: green opens one there is something to view of, grey has nothing yet.
+ * @param {{ docs: import("./DocumentsTab").StageDoc[] }} p
+ */
+export function StageDocChips({ docs }) {
+  if (!docs.length) return null;
+  return (
+    <span className="lc-step-docs">
+      {docs.map((d) =>
+        d.to ? (
+          <a key={d.key} className="lc-step-doc ok" href={d.to} title={`View the ${d.name}: ${d.status}`}>
+            <FileText size={10} aria-hidden="true" />
+            {d.short}
+          </a>
+        ) : (
+          <span key={d.key} className="lc-step-doc" title={`${d.name}: ${d.status}`}>
+            {d.short}
+          </span>
+        ),
+      )}
+    </span>
   );
 }
 
@@ -484,9 +530,9 @@ function StageDot({ s }) {
 /**
  * A stage's drawer: what its gate needs (for the current stage, as the server decides it), its sign-offs, the
  * deliverables, and its history. From the lifecycle view, loaded when the drawer opens.
- * @param {{ system: System; code: string; overview: Overview; users: User[]; now: number; readOnly: boolean; onClose: () => void }} p
+ * @param {{ system: System; code: string; overview: Overview; users: User[]; now: number; readOnly: boolean; stageDocs: import("./DocumentsTab").StageDoc[]; onClose: () => void }} p
  */
-function StageDrawer({ system, code, overview, now, readOnly, onClose }) {
+function StageDrawer({ system, code, overview, now, readOnly, stageDocs: own, onClose }) {
   const [view, setView] = useState(/** @type {any} */ (null));
   const [error, setError] = useState("");
   const panel = useRef(/** @type {HTMLElement | null} */ (null));
@@ -575,6 +621,29 @@ function StageDrawer({ system, code, overview, now, readOnly, onClose }) {
                         </small>
                       </span>
                       <span className={`ck-chip ${x.status === "approved" ? "ok" : x.status === "declined" ? "bad" : "warn"}`}>{x.status === "approved" ? "Approved" : x.status === "declined" ? "Declined" : "Waiting"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {own.length > 0 && (
+              <>
+                <h4>Documents</h4>
+                <ul className="ck-drows">
+                  {own.map((d) => (
+                    <li key={d.key}>
+                      <FileText size={16} aria-hidden="true" />
+                      <span className="ck-drow-text">
+                        <b>{d.name}</b>
+                        <small>{d.status}</small>
+                      </span>
+                      {d.to ? (
+                        <a className="btn btn-ghost sm" href={d.to} onClick={onClose}>
+                          View
+                        </a>
+                      ) : (
+                        <small className="muted">Nothing to view yet</small>
+                      )}
                     </li>
                   ))}
                 </ul>
