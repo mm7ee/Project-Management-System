@@ -1953,3 +1953,17 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   `components/PrintLetterhead.jsx`); the PCN and documents' letterheads use it too.
 - **New letterhead on paper** (`PrintLetterhead`: logo and name, the report's title, when it was printed; hidden on
   screen) for Reports → Feature requests, Delivery and Service desk, a board's Agile report, and the Timeline.
+
+## Omnicontact rebranded as Yamurai OmniContact; replacing a logo works again (2026-12-10)
+
+- **Yamurai OmniContact** (organisation code `omnicontact`, unchanged): display name, accent and sidebar royal blue
+  `#0b2499`, active-page highlight red `#f50a0a`, sign-in tint `#0b2499`, and a new logo (light backgrounds), logo for
+  dark backgrounds and square icon, cut out of the supplied artwork onto transparent backgrounds
+  (`brand-kits/yamurai-omnicontact/`, kept out of git). Applied through `saveBranding()`, signed as Mutsa, so it is in
+  the organisation's audit log. Its administrators can change it in Settings → Branding.
+- **Fixed: replacing a logo or icon kept the old image.** `saveBranding()` chose which images to update with
+  `CASE WHEN ?` and a true/false parameter; the database adapter sends booleans as 1 or 0, which Postgres doesn't read
+  as true there, so a replaced image was silently kept (while the audit log said "replaced"). Now `CASE WHEN ? = 1`.
+  The same flaw hid archived lifecycle templates from Organisation Administrators (`lifecycle.js`); fixed the same
+  way. The tests' database (PGlite) reads 1 as true, so they couldn't show it; checked against Neon.
+- **Tests:** `tests/branding.test.js` replaces a logo and checks the stored image.

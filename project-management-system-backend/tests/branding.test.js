@@ -207,6 +207,18 @@ describe("branding per organisation", () => {
     expect(JSON.parse(entry.after)).toMatchObject({ displayName: "Alpha Co", accent: "#2c3280", logo: "added", logoDark: "added", icon: "added" });
     expect(entry.after).not.toContain("base64");
 
+    // Replacing a logo stores the new one (the update path, not the first insert), and leaves the others alone.
+    const before = await api.call(saved.data.branding.logo);
+    const replaced = await as("ada", "/api/org/branding", { method: "PUT", body: { logo: png(300, 100) } });
+    expect(replaced.status, JSON.stringify(replaced.data)).toBe(200);
+    expect(replaced.data.branding.logo).not.toBe(saved.data.branding.logo);
+    const after = await api.call(replaced.data.branding.logo);
+    expect(after.status).toBe(200);
+    const [stored] = await db`SELECT logo, icon FROM organization_branding WHERE organization_id = ${orgs.a.id}`;
+    expect(stored.logo).toBe(png(300, 100));
+    expect(stored.icon).toBe(`data:image/jpeg;base64,${JPEG_1X1}`);
+    expect(before.status).toBe(200);
+
     // Removing an image.
     const removed = await as("ada", "/api/org/branding", { method: "PUT", body: { icon: null } });
     expect(removed.data.branding.icon).toBeNull();

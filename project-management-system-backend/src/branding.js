@@ -350,12 +350,14 @@ export async function saveBranding(db, orgId, b, actorId) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
        ON CONFLICT (organization_id) DO UPDATE SET display_name = excluded.display_name, accent = excluded.accent, signin_tint = excluded.signin_tint,
          sidebar = excluded.sidebar, highlight = excluded.highlight,
-         logo = CASE WHEN ? THEN excluded.logo ELSE organization_branding.logo END,
-         logo_dark = CASE WHEN ? THEN excluded.logo_dark ELSE organization_branding.logo_dark END,
-         icon = CASE WHEN ? THEN excluded.icon ELSE organization_branding.icon END,
+         logo = CASE WHEN ? = 1 THEN excluded.logo ELSE organization_branding.logo END,
+         logo_dark = CASE WHEN ? = 1 THEN excluded.logo_dark ELSE organization_branding.logo_dark END,
+         icon = CASE WHEN ? = 1 THEN excluded.icon ELSE organization_branding.icon END,
          version = organization_branding.version + 1, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
     )
-    .bind(orgId, displayName, accent, tint, sidebar, highlight, images.logo ?? null, images.logoDark ?? null, images.icon ?? null, now, actorId, set("logo"), set("logoDark"), set("icon"))
+    // Each "is this image changing" as 1 or 0, compared with "= 1": a bare boolean parameter arrives as 1 or 0, which
+    // Postgres never reads as true in CASE WHEN, so a new logo was silently kept out.
+    .bind(orgId, displayName, accent, tint, sidebar, highlight, images.logo ?? null, images.logoDark ?? null, images.icon ?? null, now, actorId, set("logo") ? 1 : 0, set("logoDark") ? 1 : 0, set("icon") ? 1 : 0)
     .run();
   const view = await brandingFor(db, orgId);
   return { view: /** @type {BrandingView} */ (view), diff };

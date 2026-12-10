@@ -125,7 +125,7 @@ export async function defaultTemplate(db, workspaceId) {
  */
 async function templatesApi(c, path, method) {
   if (path === "/api/lifecycle/templates" && method === "GET") {
-    const rows = /** @type {TemplateRow[]} */ ((await c.db.prepare("SELECT * FROM lifecycle_templates WHERE status <> 'archived' OR ? ORDER BY name, version DESC").bind(!!c.orgAdmin).all()).results);
+    const rows = /** @type {TemplateRow[]} */ ((await c.db.prepare("SELECT * FROM lifecycle_templates WHERE status <> 'archived' OR ? = 1 ORDER BY name, version DESC").bind(c.orgAdmin ? 1 : 0).all()).results);
     const visible = rows.filter((r) => r.status === "published" || c.orgAdmin);
     const counts = /** @type {{ template_id: string; n: number }[]} */ ((await c.db.prepare("SELECT template_id, COUNT(*) AS n FROM project_lifecycle GROUP BY template_id").all()).results);
     return json({ templates: visible.map((r) => ({ ...templateView(r), projects: Number(counts.find((x) => x.template_id === r.id)?.n ?? 0) })) });
