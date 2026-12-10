@@ -567,7 +567,7 @@ export const THEME_VARIABLES = /** @type {const} */ ([
   "cat-1", "cat-2", "cat-3", "cat-4", "cat-5", "cat-6", "cat-7", "cat-8",
 ]);
 /** The futuristic theme keeps its own surfaces: only its link colour comes from the brand, checked against them. */
-const FUTURISTIC_SURFACES = ["#0b0c22", "#13163a"];
+const FUTURISTIC_SURFACES = ["#091c77", "#10299a"];
 
 /**
  * @param {ThemeTokens} t

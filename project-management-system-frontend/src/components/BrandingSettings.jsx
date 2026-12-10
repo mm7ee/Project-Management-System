@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, FileUp, ImageOff, Palette, TriangleAlert } from "lucide-react";
 import { api } from "../data/api";
 import { BRAND } from "../data/brand";
-import { IMAGE_BOX, IMAGE_TYPES, STORED_MAX_BYTES, THEMES, UPLOAD_MAX_BYTES, accentShades, cleanHex, contrast, initials, sidebarTheme, solidShade } from "../data/branding";
+import { IMAGE_BOX, IMAGE_TYPES, STORED_MAX_BYTES, SURFACES, THEMES, UPLOAD_MAX_BYTES, accentShades, cleanHex, contrast, initials, sidebarTheme, solidShade } from "../data/branding";
 import { applyBranding } from "../brandTheme";
 import OrgMark from "./OrgMark";
 import Panel from "./Panel";
@@ -307,7 +307,7 @@ function ContrastCheck({ accent, shades, adjusted }) {
           {THEMES.map((t) => (
             <li key={t}>
               <span className="brand-swatch" style={{ background: shades[t] }} aria-hidden="true" /> {THEME_LABEL[t]}: <code>{shades[t]}</code>{" "}
-              <span className="muted">({contrast(shades[t], t === "light" ? "#ffffff" : "#13163a").toFixed(1)}:1)</span>
+              <span className="muted">({contrast(shades[t], SURFACES[t][1]).toFixed(1)}:1)</span>
             </li>
           ))}
           <li>

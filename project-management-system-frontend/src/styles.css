@@ -124,7 +124,7 @@
   --e-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --e-2: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--accent-dark) 10%, transparent);
   --e-3: 0 20px 50px rgba(0, 0, 0, 0.55);
-  /* Same hues and order as light, validated on the dark card (#13163a). */
+  /* Same hues and order as light; checked on the navy card (#10299a) below: 3:1 or more. */
   --cat-1: #4f80e6; --cat-2: #b88200; --cat-3: #e0507f; --cat-4: #1d9ad0;
   --cat-5: #e0702e; --cat-6: #9a72f0; --cat-7: #16a070; --cat-8: #c070d0;
   --cat-other: #5c6080;
@@ -133,19 +133,20 @@
   --card-accent: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-dark) 55%, transparent) 30%, color-mix(in srgb, var(--accent-dark) 55%, transparent) 70%, transparent);
 }
 
-/* Dark (not Futuristic): Yamurai royal navy, the sign-in page's blue taken down to a page and its cards
-   (src/data/branding.js SURFACES.dark: organisation accents are checked against these). On the card: text 11.4:1,
-   muted 6.5:1, faint 5.5:1; chart colours 3.6:1 or more. */
-:root[data-theme="dark"] {
-  --canvas: #071763;
-  --card: #0d2180;
-  --border: #233a9e;
-  --track: #1a3092;
-  --faint: #9aa2cf;
-  --input-bg: #0a1b70;
-  --input-line: #2c45ad;
-  --grid: #172c8c;
-  --cat-other: #7278a8;
+/* Dark, as Settings → Appearance offers it (the "futuristic" theme; "dark" is the platform page's): the landing page's
+   Yamurai navy (#091c77, entry.css --navy-950), with cards a step lighter (src/data/branding.js SURFACES: organisation
+   accents are checked against these). On the card: text 9.8:1, muted 6.3:1, faint 5.4:1; chart colours 3:1 or more. */
+:root:is([data-theme="dark"], [data-theme="futuristic"]) {
+  --canvas: #091c77;
+  --card: #10299a;
+  --border: #2b46b6;
+  --track: #1d38a8;
+  --muted: #b8bde0;
+  --faint: #a7aed8;
+  --input-bg: #0b2189;
+  --input-line: #3a55c4;
+  --grid: #1a33a0;
+  --cat-other: #8187b5;
 }
 
 * { box-sizing: border-box; }
@@ -349,7 +350,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   max-height: 264px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px;
   background: var(--card); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
 }
-:root[data-theme="futuristic"] .dev-menu { background: #11143c; }
+:root[data-theme="futuristic"] .dev-menu { background: #0e2590; }
 .dev-menu-empty { padding: 12px; font-size: 13.5px; color: var(--faint); }
 .dev-option {
   width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 7px;
@@ -1639,7 +1640,7 @@ a.nav-item { text-decoration: none; }
 .drawer.ask .ask-form { background: rgba(255, 255, 255, 0.6); }
 .drawer.ask .ask-error { background: rgba(252, 242, 242, 0.8); }
 :root[data-theme="futuristic"] .drawer.ask {
-  background: rgba(13, 16, 58, var(--pop-a-dark));
+  background: rgba(14, 37, 144, var(--pop-a-dark));
   border-left: 1px solid color-mix(in srgb, var(--brand-soft) 20%, transparent);
   box-shadow: -18px 0 60px rgba(0, 0, 0, 0.4), 0 0 40px color-mix(in srgb, var(--cyan) 10%, transparent);
 }
@@ -1682,13 +1683,13 @@ a.nav-item { text-decoration: none; }
   --card: rgba(255, 255, 255, 0.05);
   --canvas: rgba(255, 255, 255, 0.04);
   --input-bg: rgba(9, 11, 40, max(0.55, var(--pop-a-dark)));
-  background: rgba(13, 16, 58, var(--pop-a-dark));
+  background: rgba(14, 37, 144, var(--pop-a-dark));
   backdrop-filter: blur(var(--pop-blur)) saturate(160%); -webkit-backdrop-filter: blur(var(--pop-blur)) saturate(160%);
   border: 1px solid color-mix(in srgb, var(--brand-soft) 20%, transparent);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 40px color-mix(in srgb, var(--cyan) 12%, transparent);
 }
 :root[data-theme="futuristic"] .drawer { border-width: 0 0 0 1px; }
-:root[data-theme="futuristic"] .dev-menu { background: rgba(13, 16, 58, 0.72); border-color: color-mix(in srgb, var(--brand-soft) 20%, transparent); }
+:root[data-theme="futuristic"] .dev-menu { background: rgba(14, 37, 144, 0.72); border-color: color-mix(in srgb, var(--brand-soft) 20%, transparent); }
 
 /* ---------- Two-step verification: methods, passkeys, help ---------- */
 .mfa-method { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--border); }
@@ -1834,7 +1835,7 @@ button.ask-cite:hover { background: var(--cyan); color: #fff; }
 :root[data-glass="4"] { --pop-a: 0.95; --pop-a-dark: 0.96; --pop-blur: 18px; --pop-menu: 0.98; --pop-tip: 0.97; }
 :root[data-glass="5"] { --pop-a: 0.97; --pop-a-dark: 0.97; --pop-blur: 0px; --pop-menu: 1; --pop-tip: 0.98; }
 .dev-menu { background: rgba(255, 255, 255, var(--pop-menu)); }
-:root[data-theme="futuristic"] .dev-menu { background: rgba(13, 16, 58, var(--pop-menu)); }
+:root[data-theme="futuristic"] .dev-menu { background: rgba(14, 37, 144, var(--pop-menu)); }
 .viz-tip { background: rgba(20, 26, 35, var(--pop-tip)); }
 .update-banner { background: rgba(24, 32, 43, var(--pop-tip)); }
 
