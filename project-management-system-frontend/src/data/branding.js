@@ -15,7 +15,7 @@ export const THEMES = ["light", "dark", "futuristic"];
 /** The page and card colours of each theme (styles.css: --canvas and --card). Text on them needs 4.5:1. */
 export const SURFACES = /** @type {Record<Theme, readonly string[]>} */ ({
   light: ["#f7f9fd", "#ffffff"],
-  dark: ["#0b0c22", "#13163a"],
+  dark: ["#071763", "#0d2180"],
   futuristic: ["#0b0c22", "#13163a"],
 });
 

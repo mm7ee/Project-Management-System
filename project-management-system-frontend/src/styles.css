@@ -133,6 +133,21 @@
   --card-accent: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-dark) 55%, transparent) 30%, color-mix(in srgb, var(--accent-dark) 55%, transparent) 70%, transparent);
 }
 
+/* Dark (not Futuristic): Yamurai royal navy, the sign-in page's blue taken down to a page and its cards
+   (src/data/branding.js SURFACES.dark: organisation accents are checked against these). On the card: text 11.4:1,
+   muted 6.5:1, faint 5.5:1; chart colours 3.6:1 or more. */
+:root[data-theme="dark"] {
+  --canvas: #071763;
+  --card: #0d2180;
+  --border: #233a9e;
+  --track: #1a3092;
+  --faint: #9aa2cf;
+  --input-bg: #0a1b70;
+  --input-line: #2c45ad;
+  --grid: #172c8c;
+  --cat-other: #7278a8;
+}
+
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--canvas); }

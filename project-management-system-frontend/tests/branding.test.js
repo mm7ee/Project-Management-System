@@ -33,7 +33,7 @@ describe("safe accent shades", () => {
     const { shades, adjusted } = accentShades("#2c3280");
     expect(adjusted).toEqual(["dark", "futuristic"]);
     for (const t of THEMES) expect(passes(shades[t], t)).toBe(true);
-    expect(contrast(shades.dark, "#13163a")).toBeGreaterThanOrEqual(AA);
+    expect(contrast(shades.dark, SURFACES.dark[1])).toBeGreaterThanOrEqual(AA);
   });
   it("darkens a pale accent for the light theme", () => {
     const { shades } = accentShades("#ffd400");
