@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMS User Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+  :root {
+    --navy: #091c77; --navy-2: #0b2499; --navy-3: #1531a6; --navy-deep: #06125a;
+    --red: #d90b16; --red-hi: #ff4a50; --ice: #9be0ff;
+    --ink: #121836; --muted: #4f5875; --faint: #7a829c; --line: #e3e7f2; --soft: #f4f6fc; --paper: #ffffff;
+    --ok: #0f8a5f; --warn: #b26a00;
+    --head: "Plus Jakarta Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --body: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #dfe4f3; color: var(--ink); font: 10.5pt/1.6 var(--body); }
+  main { max-width: 210mm; margin: 0 auto; background: var(--paper); box-shadow: 0 10px 60px rgba(9, 28, 119, 0.18); }
+  .wrap { padding: 0 18mm; }
+  h1, h2, h3, h4 { font-family: var(--head); color: var(--navy); line-height: 1.2; margin: 0; }
+  p { margin: 0 0 3mm; }
+  b, strong { font-weight: 650; color: #0d1440; }
+  a { color: var(--navy-2); }
+  code, kbd { font: 600 9pt/1 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  kbd { display: inline-block; padding: 1.2mm 1.8mm; border: 1px solid #c9d0e6; border-bottom-width: 2px; border-radius: 1.6mm; background: #fff; color: var(--navy); }
+
+  /* ---------- Cover ---------- */
+  .cover { position: relative; height: 297mm; overflow: hidden; color: #fff; padding: 22mm 20mm;
+    background: radial-gradient(120% 80% at 85% 10%, #1a3cc0 0%, rgba(26, 60, 192, 0) 55%), radial-gradient(90% 60% at 0% 100%, #b3121c55 0%, rgba(179, 18, 28, 0) 60%), linear-gradient(160deg, #0b2499 0%, #091c77 45%, #06125a 100%);
+    break-after: page; }
+  .cover .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(155, 224, 255, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(155, 224, 255, 0.07) 1px, transparent 1px); background-size: 12mm 12mm; mask-image: linear-gradient(180deg, #000 0%, transparent 75%); }
+  .cover .rings { position: absolute; right: -45mm; top: 22mm; width: 160mm; height: 160mm; }
+  .cover .brandrow { position: relative; display: flex; align-items: center; gap: 4mm; font: 800 13pt var(--head); letter-spacing: 0.02em; }
+  .cover .brandrow svg { width: 13mm; height: 13mm; }
+  .cover .kicker { position: relative; margin-top: 52mm; display: inline-block; padding: 1.6mm 4mm; border-radius: 99px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.25); font: 600 9pt var(--body); letter-spacing: 0.14em; text-transform: uppercase; }
+  .cover h1 { position: relative; color: #fff; font-size: 46pt; letter-spacing: -0.03em; line-height: 1.02; margin-top: 7mm; }
+  .cover h1 em { font-style: normal; color: #ff4a50; } .cover h1 em span { color: #9be0ff; }
+  .cover .sub { position: relative; max-width: 120mm; margin-top: 7mm; font-size: 13pt; line-height: 1.5; color: #dfe6ff; }
+  .cover .hero { position: absolute; left: 20mm; right: 20mm; bottom: 27mm; border-radius: 3mm; overflow: hidden; box-shadow: 0 14mm 30mm rgba(0, 0, 0, 0.45), 0 0 0 0.4mm rgba(155, 224, 255, 0.35); }
+  .cover .hero img { width: 100%; display: block; }
+  .cover .foot { position: absolute; left: 20mm; right: 20mm; bottom: 14mm; display: flex; justify-content: space-between; font-size: 9pt; color: #c6d0ff; }
+  .cover .foot b { color: #fff; }
+
+  /* ---------- Inside pages ---------- */
+  section { padding-top: 14mm; }
+  .chapter { break-before: page; }
+  .chap-head { display: flex; align-items: flex-end; gap: 5mm; padding-bottom: 5mm; margin-bottom: 6mm; border-bottom: 1px solid var(--line); }
+  .chap-num { flex: none; width: 17mm; height: 17mm; border-radius: 4.5mm; display: grid; place-items: center; font: 800 20pt var(--head); color: #fff; background: linear-gradient(140deg, var(--navy-2), var(--navy) 60%, var(--navy-deep)); box-shadow: inset 0 -1.2mm 0 var(--red); }
+  .chap-head .eyebrow { font: 700 8pt var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); }
+  .chap-head h2 { font-size: 23pt; letter-spacing: -0.02em; }
+  h3 { font-size: 13.5pt; margin: 7mm 0 2.5mm; }
+  h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; }
+  .lead { font-size: 12pt; line-height: 1.55; color: #2a3256; margin-bottom: 5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1.2mm; }
+  .where { display: inline-flex; align-items: center; gap: 1.6mm; padding: 0.8mm 2.6mm; border-radius: 99px; background: #eef1fb; color: var(--navy); font: 600 8.6pt var(--body); }
+  .where::before { content: ""; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--red); }
+
+  /* Part dividers */
+  .part { break-before: page; height: 297mm; position: relative; overflow: hidden; color: #fff; padding: 0 20mm; display: flex; flex-direction: column; justify-content: center;
+    background: radial-gradient(80% 60% at 100% 0%, #1d40c9 0%, rgba(29, 64, 201, 0) 60%), linear-gradient(170deg, #0b2499, #091c77 55%, #06125a); }
+  .part .big { position: absolute; right: -8mm; bottom: -30mm; font: 800 230pt/1 var(--head); color: rgba(255, 255, 255, 0.06); letter-spacing: -0.05em; }
+  .part .lbl { font: 700 9pt var(--body); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ice); }
+  .part h2 { color: #fff; font-size: 38pt; letter-spacing: -0.03em; margin: 4mm 0 6mm; }
+  .part p { font-size: 12.5pt; color: #dbe3ff; max-width: 130mm; }
+  .part .chips { display: flex; flex-wrap: wrap; gap: 2.5mm; margin-top: 8mm; max-width: 150mm; }
+  .part .chips span { padding: 1.6mm 3.6mm; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.08); font-size: 9.5pt; }
+
+  /* Screenshots */
+  figure { margin: 5mm 0 6mm; break-inside: avoid; }
+  .frame { border-radius: 3mm; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px #d6dcef, 0 3mm 9mm rgba(9, 28, 119, 0.14); }
+  .frame .bar { height: 6mm; display: flex; align-items: center; gap: 1.4mm; padding: 0 3mm; background: linear-gradient(#f6f8fd, #eceffa); border-bottom: 1px solid #dde2f1; }
+  .frame .bar i { width: 2.2mm; height: 2.2mm; border-radius: 50%; background: #ff5f57; }
+  .frame .bar i:nth-child(2) { background: #febc2e; } .frame .bar i:nth-child(3) { background: #28c840; }
+  .frame .bar span { margin-left: 3mm; flex: 1; max-width: 95mm; height: 3.6mm; border-radius: 99px; background: #fff; border: 1px solid #dfe3f0; font: 500 6.6pt/3.4mm var(--body); color: var(--faint); padding-left: 2.5mm; }
+  .canvas { position: relative; }
+  .canvas img { display: block; width: 100%; }
+  .pin { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: 6.4mm; height: 6.4mm; border-radius: 50%; display: grid; place-items: center; font: 800 8.5pt var(--head); font-style: normal; color: #fff; background: var(--red); box-shadow: 0 0 0 0.8mm #fff, 0 1mm 3mm rgba(0, 0, 0, 0.35); }
+  figcaption { margin-top: 2.6mm; font-size: 8.8pt; color: var(--muted); }
+  figcaption b { color: var(--navy); }
+  .crop { max-width: 120mm; }
+  .crop.center { margin-left: auto; margin-right: auto; }
+
+  /* Numbered legend under annotated screenshots */
+  .keys { list-style: none; padding: 0; margin: 4mm 0 5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm 6mm; }
+  .keys li { display: flex; gap: 2.6mm; margin: 0; font-size: 9.6pt; line-height: 1.45; }
+  .keys li::before { content: attr(data-n); flex: none; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font: 800 7.8pt var(--head); margin-top: 0.3mm; }
+
+  /* Steps */
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 4mm 0 5mm; display: grid; gap: 2.6mm; }
+  .steps li { counter-increment: s; position: relative; margin: 0; padding: 3mm 4mm 3mm 14mm; border-radius: 3mm; background: var(--soft); border: 1px solid var(--line); break-inside: avoid; }
+  .steps li::before { content: counter(s); position: absolute; left: 3.6mm; top: 2.8mm; width: 7mm; height: 7mm; border-radius: 2mm; display: grid; place-items: center; background: var(--navy); color: #fff; font: 800 9.5pt var(--head); }
+
+  /* Callouts */
+  .call { display: flex; gap: 3.5mm; margin: 4mm 0 5mm; padding: 3.6mm 4.5mm; border-radius: 3mm; break-inside: avoid; background: #eef5ff; border-left: 1.2mm solid var(--navy-2); }
+  .call::before { content: "i"; flex: none; width: 6mm; height: 6mm; border-radius: 50%; display: grid; place-items: center; background: var(--navy-2); color: #fff; font: 800 9pt var(--head); }
+  .call.tip { background: #ecf9f3; border-color: var(--ok); } .call.tip::before { content: "★"; background: var(--ok); font-size: 8pt; }
+  .call.warn { background: #fff3f3; border-color: var(--red); } .call.warn::before { content: "!"; background: var(--red); }
+  .call p:last-child { margin: 0; }
+  .call b:first-child { color: inherit; }
+
+  /* Cards and grids */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 4mm 0 5mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin: 4mm 0 5mm; }
+  .card { padding: 4mm; border-radius: 3mm; border: 1px solid var(--line); background: #fff; break-inside: avoid; box-shadow: 0 1mm 3mm rgba(9, 28, 119, 0.05); }
+  .card h4 { margin-top: 0; display: flex; align-items: center; gap: 2mm; }
+  .card p { font-size: 9.4pt; color: #39415f; margin: 0; }
+  .card .tag { display: inline-block; font: 700 7.4pt var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--red); margin-bottom: 1mm; }
+  .card.navy { background: linear-gradient(150deg, var(--navy-2), var(--navy)); border: 0; }
+  .card.navy h4, .card.navy p { color: #fff; } .card.navy p { color: #d8e0ff; }
+  .dot { width: 2.6mm; height: 2.6mm; border-radius: 50%; background: var(--red); flex: none; }
+
+  /* How it fits together */
+  .stack { display: grid; gap: 2.4mm; margin: 5mm 0; }
+  .stack div { display: flex; align-items: center; gap: 4mm; padding: 3.4mm 5mm; border-radius: 3mm; color: #fff; font-size: 9.6pt; }
+  .stack div b { color: #fff; min-width: 34mm; font: 700 11pt var(--head); }
+  .stack div:nth-child(1) { background: #06125a; } .stack div:nth-child(2) { background: #091c77; margin-left: 8mm; }
+  .stack div:nth-child(3) { background: #0b2499; margin-left: 16mm; } .stack div:nth-child(4) { background: #1531a6; margin-left: 24mm; }
+  .stack div:nth-child(5) { background: linear-gradient(90deg, #d90b16, #ff4a50); margin-left: 32mm; }
+
+  /* Lifecycle ribbon */
+  .ribbon { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6mm; margin: 4mm 0 5mm; }
+  .ribbon div { padding: 3mm 2.6mm; border-radius: 2.4mm; background: var(--soft); border-top: 1.2mm solid var(--navy-2); font-size: 8.4pt; line-height: 1.4; color: #39415f; }
+  .ribbon b { display: block; color: var(--navy); font: 700 9.4pt var(--head); margin-bottom: 1mm; }
+  .ribbon div:last-child { border-top-color: var(--red); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 4mm 0 5mm; font-size: 9.3pt; break-inside: auto; border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; }
+  th { text-align: left; background: var(--navy); color: #fff; font: 600 8.8pt var(--body); padding: 2.4mm 3mm; }
+  td { padding: 2.3mm 3mm; border-top: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #f8f9fd; }
+  table.tight td { padding-top: 1.5mm; padding-bottom: 1.5mm; }
+  .asks { display: flex; flex-wrap: wrap; gap: 2mm; margin: 2mm 0 4mm; }
+  .asks span { padding: 1.6mm 3.4mm; border-radius: 99px; background: #eef1fb; border: 1px solid #dbe1f5; color: var(--navy); font-size: 9pt; }
+  td.c { text-align: center; color: var(--ok); font-weight: 700; }
+
+  /* Contents */
+  .toc { columns: 2; column-gap: 10mm; margin-top: 6mm; }
+  .toc .grp { break-inside: avoid; margin-bottom: 6mm; }
+  .toc .grp > span { display: block; font: 700 8pt var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); margin-bottom: 2mm; }
+  .toc a { display: flex; gap: 3mm; padding: 1.6mm 0; border-bottom: 1px dashed #dbe0ee; text-decoration: none; color: var(--ink); font-size: 10pt; }
+  .toc a i { font-style: normal; font: 800 9pt var(--head); color: var(--navy-2); width: 6mm; }
+
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 5mm 0; }
+  .quick div { padding: 4mm 3.4mm; border-radius: 3mm; background: linear-gradient(160deg, #0b2499, #091c77); color: #dbe3ff; font-size: 8.8pt; line-height: 1.45; break-inside: avoid; }
+  .quick b { display: block; color: #fff; font: 700 10.5pt var(--head); margin-bottom: 1.4mm; }
+  .quick em { font-style: normal; display: block; font: 800 15pt var(--head); color: var(--red-hi); margin-bottom: 1mm; }
+
+  .endnote { margin: 10mm 0 0; padding: 7mm 0 14mm; border-top: 1px solid var(--line); color: var(--faint); font-size: 8.6pt; display: flex; justify-content: space-between; }
+
+  @page { size: A4; margin: 13mm 0 12mm 0; }
+  @page full { margin: 0; }
+  .cover, .part { page: full; }
+  @media print {
+    body { background: #fff; }
+    main { box-shadow: none; max-width: none; }
+    .chapter, .part, .print-break { break-before: page; }
+    section { padding-top: 0; }
+    h3, h4, .chap-head { break-after: avoid; }
+    .keep { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ================= COVER ================= -->
+<div class="cover">
+  <div class="grid"></div><svg class="rings" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a33"/><stop offset="1" stop-color="#9be0ff"/></linearGradient></defs><circle cx="80" cy="80" r="74" fill="none" stroke="url(#rg)" stroke-width="1.4" opacity=".6"/><circle cx="80" cy="80" r="52" fill="none" stroke="url(#rg)" stroke-width=".7" opacity=".4"/><circle cx="80" cy="80" r="74" fill="none" stroke="#ff4a50" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="60 400" transform="rotate(-70 80 80)"/></svg>
+  <div class="brandrow">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="7" height="24" rx="2.5" fill="#fff"/><rect x="13" y="4" width="15" height="7" rx="2.5" fill="#fff"/><rect x="13" y="13" width="10" height="7" rx="2.5" fill="#fff" opacity=".7"/><rect x="24.5" y="11" width="3.5" height="9" rx="1.75" fill="#ff4a50"/></svg>
+    PMS · Project Management System
+  </div>
+  <div class="kicker">User Guide · December 2026</div>
+  <h1>Plan it. Track it.<br><em>Deliver <span>it.</span></em></h1>
+  <p class="sub">Everything you need to use PMS with confidence: signing in, finding your way around, running projects from idea to close, working with your team, and getting answers from Yamurai.</p>
+  <div class="hero"><img src="img/user-guide/cover-dark.jpg" alt="The PMS dashboard in Dark mode"></div>
+  <div class="foot"><span>For everyone who uses PMS</span><span><b>Powered by Yamurai OmniContact</b></span></div>
+</div>
+
+<!-- ================= CONTENTS ================= -->
+<section class="wrap" id="contents">
+  <div class="chap-head"><div><div class="eyebrow">Inside this guide</div><h2>Contents</h2></div></div>
+  <p class="lead">Read Part 1 first: it takes about ten minutes and covers everything you need on day one. After that, jump to whichever chapter matches what you want to do.</p>
+  <div class="toc">
+    <div class="grp"><span>Part 1 · Getting started</span>
+      <a href="#welcome"><i>1</i>Welcome to PMS</a>
+      <a href="#signin"><i>2</i>Signing in</a>
+      <a href="#around"><i>3</i>Finding your way around</a>
+      <a href="#roles"><i>4</i>Your role and what you can do</a>
+    </div>
+    <div class="grp"><span>Part 2 · Running projects</span>
+      <a href="#dashboard"><i>5</i>The Dashboard</a>
+      <a href="#projects"><i>6</i>Projects and the project page</a>
+      <a href="#lifecycle"><i>7</i>The lifecycle and the Pipeline</a>
+      <a href="#documents"><i>8</i>Project documents</a>
+      <a href="#pcn"><i>9</i>Concept Notes: proposing a project</a>
+    </div>
+    <div class="grp"><span>Part 3 · Working together</span>
+      <a href="#work"><i>10</i>Work items and Boards</a>
+      <a href="#features"><i>11</i>Feature requests</a>
+      <a href="#search"><i>12</i>Search</a>
+      <a href="#chat"><i>13</i>Chat</a>
+      <a href="#desk"><i>14</i>The Service desk</a>
+      <a href="#notify"><i>15</i>Notifications and alerts</a>
+    </div>
+    <div class="grp"><span>Part 4 · Insight and help</span>
+      <a href="#reports"><i>16</i>Reports</a>
+      <a href="#yamurai"><i>17</i>Yamurai, your AI assistant</a>
+    </div>
+    <div class="grp"><span>Part 5 · Make it yours</span>
+      <a href="#settings"><i>18</i>Your settings</a>
+      <a href="#admin"><i>19</i>For administrators</a>
+      <a href="#howdoi"><i>20</i>Quick reference: How do I…?</a>
+    </div>
+  </div>
+  <div class="call tip"><p><b>What you see depends on your role.</b> PMS only shows the pages and buttons your role may use, so your screens may have fewer items than the pictures here. The screenshots use demo data (made-up projects such as "WhatsApp Customer Channel").</p></div>
+</section>
+
+<!-- ================= PART 1 ================= -->
+<div class="part">
+  <div class="big">01</div>
+  <div class="lbl">Part 1</div>
+  <h2>Getting started</h2>
+  <p>Sign in, learn the layout of the screen, and find out what your role lets you do.</p>
+  <div class="chips"><span>Welcome</span><span>Signing in</span><span>Finding your way around</span><span>Roles</span></div>
+</div>
+
+<section class="wrap chapter" id="welcome">
+  <div class="chap-head"><div class="chap-num">1</div><div><div class="eyebrow">Getting started</div><h2>Welcome to PMS</h2></div></div>
+  <p class="lead">PMS keeps every project in one place: its plan, stages, documents, work, people and conversations. Everyone sees the same, up-to-date picture, so nobody has to chase updates by email.</p>
+  <div class="quick">
+    <div><em>01</em><b>Plan</b>Propose a project with a Concept Note, set its lead and dates, and plan the work.</div>
+    <div><em>02</em><b>Track</b>See every project's stage, health, progress and what needs attention, as it happens.</div>
+    <div><em>03</em><b>Collaborate</b>Boards, chat, comments, sign-offs and a service desk, all linked to the project.</div>
+    <div><em>04</em><b>Deliver</b>Move through the lifecycle, sign documents off, and report with one click.</div>
+  </div>
+  <h3>How PMS fits together</h3>
+  <p>Everything in PMS sits inside the layers below. Knowing them makes the rest of the guide easy to follow.</p>
+  <div class="stack">
+    <div><b>Organisation</b>Your company. It has its own sign-in page, logo and colours, and its data is kept completely separate from every other organisation's.</div>
+    <div><b>Workspace</b>An area for one team or kind of work, such as Projects or HR. Each has its own projects, boards, chat and settings.</div>
+    <div><b>Project</b>A piece of work with a lead, a team, dates, a lifecycle and documents.</div>
+    <div><b>Work item</b>A task, story, bug or epic inside a project, moved across a board.</div>
+    <div><b>You</b>You have a role in each workspace, which decides what you can see and do.</div>
+  </div>
+  <div class="call"><p><b>Your data stays private.</b> The database itself keeps organisations and workspaces apart, so a page or report can only ever show what belongs to your workspace and what your role may see.</p></div>
+</section>
+
+<section class="wrap chapter" id="signin">
+  <div class="chap-head"><div class="chap-num">2</div><div><div class="eyebrow">Getting started</div><h2>Signing in</h2></div></div>
+  <p class="lead">Signing in takes three steps: your organisation's code, your username and password, then your second step if your organisation uses one.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Plan it. Track it. Deliver it.</span></div><div class="canvas"><img src="img/user-guide/landing.jpg" alt="The PMS front page"><i class="pin" style="--x:11.6%;--y:66.7%">1</i><i class="pin" style="--x:48.5%;--y:66.7%">2</i></div></div>
+    <figcaption><b>The front page.</b> Type your organisation's code in the box <b>(1)</b> and press <b>Continue</b> <b>(2)</b>. The page never shows which organisations use PMS.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><b>Open PMS</b> in your browser and type your <b>organisation's code</b> on the front page (your administrator gives it to you). Press <b>Continue</b>.</li>
+    <li>Your organisation's own sign-in page opens, in its colours. Enter your <b>username or email</b> and your <b>password</b>, then press <b>Sign in</b>.</li>
+    <li>If your organisation uses <b>two-step verification</b>, enter the code from your authenticator app, or use your passkey.</li>
+    <li>The first time you sign in with a temporary password, PMS asks you to <b>choose your own</b>. The rules appear as you type.</li>
+  </ol>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>Your organisation's sign-in</span></div><div class="canvas"><img src="img/user-guide/signin.jpg" alt="An organisation's sign-in page"><i class="pin" style="--x:63.5%;--y:37.2%">1</i><i class="pin" style="--x:91.5%;--y:59.4%">2</i><i class="pin" style="--x:63.5%;--y:54.1%">3</i></div></div>
+    <figcaption><b>Your organisation's sign-in page.</b> Username or email <b>(1)</b>, Sign in <b>(2)</b>, and Forgot password? <b>(3)</b>.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>Forgot your password?</h4><p>Click <b>Forgot password?</b> and give your username or email. PMS emails you a link that works once, for 30 minutes. Saving a new password signs you out everywhere and confirms it by email.</p></div>
+    <div class="card"><h4><span class="dot"></span>Locked out?</h4><p>Too many wrong passwords lock the account for a while. Your Organisation Administrator can unlock it at once, or give you a new temporary password.</p></div>
+  </div>
+  <div class="call tip"><p><b>Add PMS to your phone.</b> In Settings → Phone app you can install PMS on your phone's home screen, so it opens like an app.</p></div>
+</section>
+
+<section class="wrap chapter" id="around">
+  <div class="chap-head"><div class="chap-num">3</div><div><div class="eyebrow">Getting started</div><h2>Finding your way around</h2></div></div>
+  <p class="lead">Every page has the same frame: the menu on the left, a toolbar along the top, and the page itself in the middle. Learn these numbered parts once and you'll know your way around all of PMS.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Dashboard</span></div><div class="canvas"><img src="img/user-guide/dashboard.jpg" alt="The PMS dashboard, annotated">
+      <i class="pin" style="--x:13.6%;--y:11.7%">1</i><i class="pin" style="--x:13.6%;--y:52%">2</i><i class="pin" style="--x:34.5%;--y:4.2%">3</i><i class="pin" style="--x:44%;--y:4.2%">4</i><i class="pin" style="--x:58.3%;--y:4.2%">5</i><i class="pin" style="--x:77.5%;--y:4.2%">6</i><i class="pin" style="--x:95%;--y:9.6%">7</i><i class="pin" style="--x:25.4%;--y:10.4%">8</i><i class="pin" style="--x:13.6%;--y:93.6%">9</i></div></div>
+    <figcaption><b>The main screen.</b> The same frame surrounds every page in PMS.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Workspace switcher:</b> which workspace you're in. Click it to change workspace.</span></li>
+    <li data-n="2"><span><b>Menu:</b> the main pages. Numbers show what's waiting (projects, unread chats, open requests).</span></li>
+    <li data-n="3"><span><b>Workspace picker</b> in the toolbar, also for switching workspace.</span></li>
+    <li data-n="4"><span><b>Health pill:</b> how many projects need attention. Click it for the list.</span></li>
+    <li data-n="5"><span><b>Search projects:</b> jump straight to any project by name.</span></li>
+    <li data-n="6"><span><b>Post progress update:</b> tell everyone how a project is going, in one step.</span></li>
+    <li data-n="7"><span><b>Notifications</b> (the bell): what needs you, and your summaries.</span></li>
+    <li data-n="8"><span><b>Yamurai:</b> ask the AI assistant anything about your projects.</span></li>
+    <li data-n="9"><span><b>Add project</b>, and your own account at the very bottom.</span></li>
+  </ol>
+  <div class="keep"><h3>Switching workspace</h3>
+  <div class="grid2" style="align-items:center">
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/switcher.jpg" alt="The workspace switcher"></div></div></figure>
+    <div><p>Click the card at the top of the menu to see <b>your workspaces and your role in each</b>. Pick one, and the whole of PMS (projects, boards, chat, settings) switches to it.</p><p>Administrators, Managers and Projects Assistants can also open the organisation's other workspaces <b>read-only</b>, marked "View only · not a member".</p></div>
+  </div></div>
+  <div class="call tip"><p><b>Keyboard shortcuts on a project.</b> Press <kbd>g</kbd> then a letter to move between tabs (<kbd>g</kbd> <kbd>w</kbd> opens Work), <kbd>/</kbd> to search the project, and <kbd>?</kbd> to see every shortcut.</p></div>
+</section>
+
+<section class="wrap chapter" id="roles">
+  <div class="chap-head"><div class="chap-num">4</div><div><div class="eyebrow">Getting started</div><h2>Your role and what you can do</h2></div></div>
+  <p class="lead">Your role is set <b>per workspace</b>: you can be an Administrator in one workspace and a Developer in another. Find yours below.</p>
+  <div class="grid3">
+    <div class="card navy"><span class="tag" style="color:#ff9ea2">Full control</span><h4>Administrator</h4><p>Every permission in the workspace: people, settings, workflows, projects and reports.</p></div>
+    <div class="card"><span class="tag">Oversight</span><h4>Manager</h4><p>Assigns developers, requests updates, runs sprints, approves, and sees all workspaces read-only.</p></div>
+    <div class="card"><span class="tag">Delivery</span><h4>Team Leader</h4><p>Adds and edits projects, edits workflows, runs sprints and automation rules.</p></div>
+    <div class="card"><span class="tag">Coordination</span><h4>Projects Assistant</h4><p>Requests updates, creates work, proposes projects, shares filters and runs reports.</p></div>
+    <div class="card"><span class="tag">Hands-on</span><h4>Developer</h4><p>Updates their assigned projects, creates work, logs time and works the service desk.</p></div>
+    <div class="card"><span class="tag">Look only</span><h4>Standard user and Viewer</h4><p>Follow projects, search, and raise requests. A Viewer (read-only) can change nothing but their own account.</p></div>
+  </div>
+  <p style="font-size:9pt;color:var(--muted);margin-top:-1mm">These are the defaults. Your Organisation Administrator can change them in Settings → Organisation → Roles &amp; permissions. Anyone signed in can search, keep private filters and dashboards, and raise service desk requests.</p>
+  <table class="tight">
+    <tr><th style="width:46%">I want to…</th><th>Admin</th><th>Manager</th><th>Team Leader</th><th>Projects Asst.</th><th>Developer</th></tr>
+    <tr><td>Update my assigned projects</td><td class="c">✓</td><td></td><td></td><td></td><td class="c">✓</td></tr>
+    <tr><td>Add, edit and delete projects</td><td class="c">✓</td><td></td><td class="c">✓</td><td></td><td></td></tr>
+    <tr><td>Add or remove developers on a project</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td></td><td></td></tr>
+    <tr><td>Request an update on a project</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td></td></tr>
+    <tr><td>Propose a project with a Concept Note</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+    <tr><td>Create work items</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+    <tr><td>Edit and assign anyone's work items</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td></td><td></td></tr>
+    <tr><td>Log time</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td></td><td class="c">✓</td></tr>
+    <tr><td>Plan and run sprints</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td></td><td></td></tr>
+    <tr><td>Work the service desk</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+    <tr><td>Generate reports</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td></td></tr>
+    <tr><td>Manage users, roles and permissions</td><td class="c">✓</td><td></td><td></td><td></td><td></td></tr>
+  </table>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<div class="part">
+  <div class="big">02</div>
+  <div class="lbl">Part 2</div>
+  <h2>Running projects</h2>
+  <p>Follow a project from the first idea to closure: its dashboard, its page, its stages, its documents and its sign-offs.</p>
+  <div class="chips"><span>Dashboard</span><span>Projects</span><span>Lifecycle</span><span>Pipeline</span><span>Documents</span><span>Concept Notes</span></div>
+</div>
+
+<section class="wrap chapter" id="dashboard">
+  <div class="chap-head"><div class="chap-num">5</div><div><div class="eyebrow">Running projects</div><h2>The Dashboard</h2></div></div>
+  <p class="lead">The Dashboard is your morning briefing: how the workspace's projects stand right now, what's due, what's in trouble and who's overloaded.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Dashboard</span></div><div class="canvas"><img src="img/user-guide/dashboard.jpg" alt="The dashboard"><i class="pin" style="--x:58%;--y:17.8%">1</i><i class="pin" style="--x:16.8%;--y:31%">2</i><i class="pin" style="--x:79.5%;--y:26.2%">3</i><i class="pin" style="--x:17.8%;--y:56%">4</i><i class="pin" style="--x:71.5%;--y:56%">5</i></div></div>
+    <figcaption><b>Dashboard → Workspace overview.</b></figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Warnings</b>, such as someone with too many projects, with a <b>Rebalance</b> button to share the load.</span></li>
+    <li data-n="2"><span><b>Figure tiles:</b> all projects, in progress, due this week, needing attention, on hold, live. Click one to see its list.</span></li>
+    <li data-n="3"><span><b>Choose a dashboard</b>, or press <b>New dashboard</b> to build your own from gadgets.</span></li>
+    <li data-n="4"><span><b>Project activity:</b> projects started and delivered, and client requests, over time.</span></li>
+    <li data-n="5"><span><b>Projects by stage:</b> where the workspace's projects are, at a glance.</span></li>
+  </ol>
+  <figure>
+    <div class="frame"><div class="canvas"><img src="img/user-guide/dashboard-2.jpg" alt="More of the dashboard"></div></div>
+    <figcaption><b>Further down:</b> each person's project load, delivery health, recent activity, what needs attention, upcoming deadlines and team workload.</figcaption>
+  </figure>
+  <div class="call tip"><p><b>Make it your start page.</b> In Settings → Appearance → Start page, choose which page opens when you sign in.</p></div>
+</section>
+
+<section class="wrap chapter" id="projects">
+  <div class="chap-head"><div class="chap-num">6</div><div><div class="eyebrow">Running projects</div><h2>Projects and the project page</h2></div></div>
+  <p class="lead"><span class="where">Menu → Projects</span>&nbsp; lists every project in the workspace by state. Open one, and its project page shows everything about it, in tabs.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Projects</span></div><div class="canvas"><img src="img/user-guide/projects.jpg" alt="The projects page"><i class="pin" style="--x:16.5%;--y:32%">1</i><i class="pin" style="--x:16%;--y:40.7%">2</i><i class="pin" style="--x:43.5%;--y:50.5%">3</i></div></div>
+    <figcaption><b>Projects.</b> Counts by state <b>(1)</b> filter the page, quick filters <b>(2)</b> narrow it (blocked, overdue, assigned to me), and your own projects come first <b>(3)</b>.</figcaption>
+  </figure>
+  <h3>Add a project</h3>
+  <ol class="steps">
+    <li>Press <b>+ Add project</b> at the bottom of the menu.</li>
+    <li>Give it a <b>name</b> and short <b>key</b> (such as <code>LP</code>), a description, the <b>project lead</b>, and its <b>start and due dates</b>.</li>
+    <li>Save. The project starts at the first stage of your organisation's lifecycle and appears on the Pipeline.</li>
+  </ol>
+  <div class="call"><p><b>New ideas start as Concept Notes.</b> In many organisations a project begins as a proposal that is signed off first. See chapter 9.</p></div>
+
+  <h3 class="print-break">The project page</h3>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · WhatsApp Customer Channel</span></div><div class="canvas"><img src="img/user-guide/project-overview.jpg" alt="A project's overview">
+      <i class="pin" style="--x:37%;--y:10.2%">1</i><i class="pin" style="--x:29.5%;--y:15.6%">2</i><i class="pin" style="--x:29%;--y:20.1%">3</i><i class="pin" style="--x:71.5%;--y:24.6%">4</i><i class="pin" style="--x:70%;--y:31%">5</i><i class="pin" style="--x:22%;--y:56%">6</i><i class="pin" style="--x:31%;--y:77%">7</i><i class="pin" style="--x:83%;--y:77%">8</i></div></div>
+    <figcaption><b>A project's Overview tab.</b></figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Name, key, workspace, lead and dates.</b> <b>Lead and dates</b> changes them.</span></li>
+    <li data-n="2"><span><b>Actions:</b> Advance stage, Request update, Add work item, the one-pager, share link and more.</span></li>
+    <li data-n="3"><span><b>State and health</b> (on track, at risk, off track, with why) and the current stage against its target.</span></li>
+    <li data-n="4"><span><b>Tabs</b>: everything about the project, explained below.</span></li>
+    <li data-n="5"><span><b>Stage tracker:</b> every stage by phase. Click one for its checklist, sign-offs and documents.</span></li>
+    <li data-n="6"><span><b>Figure tiles:</b> progress against plan, forecast finish, open and overdue work, blockers, risks, security.</span></li>
+    <li data-n="7"><span><b>What needs attention</b>, most urgent first, each with a button to deal with it.</span></li>
+    <li data-n="8"><span><b>Summary</b> written from the project's figures, and the <b>next 14 days</b>.</span></li>
+  </ol>
+  <table>
+    <tr><th style="width:24%">Tab</th><th>What you'll find</th></tr>
+    <tr><td><b>Overview</b></td><td>Health, the stage tracker, figures, what needs attention, a summary and charts (burn-up with forecast, created vs resolved, time in each stage).</td></tr>
+    <tr><td><b>Lifecycle</b></td><td>The stages, the current stage's exit criteria, sign-offs and what's missing before it can move on.</td></tr>
+    <tr><td><b>Work</b></td><td>The project's work items as a list, a board or a backlog, with saved views and bulk edits.</td></tr>
+    <tr><td><b>Timeline</b></td><td>The work on a calendar, to see what overlaps and what's late.</td></tr>
+    <tr><td><b>Risks &amp; Security</b></td><td>A heat map of risks by likelihood and impact, the risk register and security findings.</td></tr>
+    <tr><td><b>Testing</b></td><td>Each test suite's pass rate, what's failing and the bug it raised, and every test case.</td></tr>
+    <tr><td><b>Documents</b></td><td>The Concept Note, BRS, BSS, UAT script, Change Request and release notes, plus files and links.</td></tr>
+    <tr><td><b>Team</b></td><td>Who's on the project, their hours and their open and finished work.</td></tr>
+    <tr><td><b>Activity · Chat</b></td><td>The project's full history, and its own chat channel.</td></tr>
+  </table>
+  <div class="grid2">
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/project-risks.jpg" alt="Risks and security"></div></div><figcaption><b>Risks &amp; Security.</b> Click a square on the heat map to filter the register.</figcaption></figure>
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/project-testing.jpg" alt="Testing"></div></div><figcaption><b>Testing.</b> Pass rates, what's failing now, and each test case.</figcaption></figure>
+  </div>
+  <h3>Keep everyone informed</h3>
+  <div class="grid3">
+    <div class="card"><h4><span class="dot"></span>Post progress update</h4><p>The big button in the toolbar. Say how it's going, or put the project <b>On hold</b> with a reason (no reminders while it's paused).</p></div>
+    <div class="card"><h4><span class="dot"></span>Request update</h4><p>Ask a project's lead for news, through PMS chat, email or Teams.</p></div>
+    <div class="card"><h4><span class="dot"></span>One-pager</h4><p>Prints the whole project on one A4 page, ready for a meeting or an email.</p></div>
+  </div>
+  <div class="call"><p><b>Progress is worked out for you.</b> You don't type a percentage: PMS measures it from the lifecycle stage and the work done, and compares it with where the project should be today to finish on its due date.</p></div>
+</section>
+
+<section class="wrap chapter" id="lifecycle">
+  <div class="chap-head"><div class="chap-num">7</div><div><div class="eyebrow">Running projects</div><h2>The lifecycle and the Pipeline</h2></div></div>
+  <p class="lead">Every project follows your organisation's lifecycle: stages grouped into phases, each with a target time, the people responsible, a checklist and the sign-offs it needs.</p>
+  <div class="ribbon">
+    <div><b>Initiation</b>Concept Note, risk assessment, sign-off</div>
+    <div><b>Requirements &amp; design</b>Discovery, BRS, BSS and their sign-offs</div>
+    <div><b>Build</b>Development work, servers and access</div>
+    <div><b>Assurance</b>Security assessment, QA and user testing</div>
+    <div><b>Release</b>Deployment and post-deployment testing</div>
+    <div><b>Closure</b>Release notes and closing the project</div>
+  </div>
+  <p style="font-size:9pt;color:var(--muted)">The phases of the demo lifecycle. Your organisation's may differ.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Project · Lifecycle</span></div><div class="canvas"><img src="img/user-guide/project-lifecycle.jpg" alt="The Lifecycle tab"></div></div>
+    <figcaption><b>A project's Lifecycle tab.</b> The current stage's exit criteria, the documents it needs, who still has to sign, and the history of every decision.</figcaption>
+  </figure>
+  <h3>Moving a project to its next stage</h3>
+  <ol class="steps">
+    <li>Open the project's <b>Lifecycle</b> tab and check the current stage's <b>exit criteria</b>. PMS lists exactly what's still missing.</li>
+    <li>Upload or write the stage's <b>deliverables</b>, and tick off its checklist.</li>
+    <li>The named people <b>sign off</b> (or their alternates). You can't sign off a document you uploaded yourself.</li>
+    <li>When everything is met, press <b>Advance stage</b>. The move is recorded and can't be changed afterwards.</li>
+  </ol>
+  <div class="call warn"><p><b>Signed means locked.</b> Once a stage's document is signed off it's locked, and can't be changed or deleted. Add a new version instead.</p></div>
+  <h3>The Pipeline</h3>
+  <p><span class="where">Menu → Pipeline</span>&nbsp; shows every active project by lifecycle stage, with its lead and how long it has been in the stage. Filter by phase or lead, and spot the projects stuck too long.</p>
+  <figure>
+    <div class="frame"><div class="canvas"><img src="img/user-guide/pipeline.jpg" alt="The pipeline"></div></div>
+    <figcaption><b>Pipeline.</b> One column per stage; red days mean a project is over the stage's target.</figcaption>
+  </figure>
+  <div class="call tip"><p><b>Reminders are automatic.</b> PMS warns when a stage nears its target, escalates when it's overdue, and reminds the people who still have to sign.</p></div>
+</section>
+
+<section class="wrap chapter" id="documents">
+  <div class="chap-head"><div class="chap-num">8</div><div><div class="eyebrow">Running projects</div><h2>Project documents</h2></div></div>
+  <p class="lead">The <b>Documents</b> tab lists your organisation's document templates in lifecycle order. Each one has a single button: write it, continue the draft, view it or print it. On the Lifecycle tab, chips under each stage open that stage's documents too.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Project · Documents</span></div><div class="canvas"><img src="img/user-guide/project-docs.jpg" alt="The Documents tab"><i class="pin" style="--x:92%;--y:50.5%">1</i><i class="pin" style="--x:24%;--y:93.5%">2</i></div></div>
+    <figcaption><b>Documents.</b> Each template shows where it stands, with one button <b>(1)</b>; files and links added to the project are listed below <b>(2)</b>.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>Written in PMS</h4><p>The BRS, BSS and Release Notes start filled in from the project and its Concept Note, and save as you type. They print under your organisation's letterhead.</p></div>
+    <div class="card"><h4><span class="dot"></span>Built from the data</h4><p>The UAT script comes from the test cases and results; the Release Notes from the finished work items and fixed bugs.</p></div>
+    <div class="card"><h4><span class="dot"></span>Submit for sign-off</h4><p>Submitting a version makes it the stage's deliverable, so the stage's sign-offs and locking apply to it.</p></div>
+    <div class="card"><h4><span class="dot"></span>Every version kept</h4><p>Files and links have <b>Versions</b>: who added each, when and what changed. Removing a document never deletes its versions.</p></div>
+  </div>
+</section>
+
+<section class="wrap chapter" id="pcn">
+  <div class="chap-head"><div class="chap-num">9</div><div><div class="eyebrow">Running projects</div><h2>Concept Notes: proposing a project</h2></div></div>
+  <p class="lead"><span class="where">Menu → Concept Notes</span>&nbsp; is where new projects are proposed with a Project Concept Note (PCN) and approved by its signatories.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Concept Notes</span></div><div class="canvas"><img src="img/user-guide/concept-notes.jpg" alt="Concept Notes"><i class="pin" style="--x:85%;--y:11.3%">1</i><i class="pin" style="--x:16%;--y:18%">2</i></div></div>
+    <figcaption><b>Concept Notes.</b> <b>Propose a project</b> <b>(1)</b>; filter by Awaiting approval, Approved, Declined or Drafts <b>(2)</b>.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Press <b>Propose a project</b> and fill in the Concept Note: what prompted it, what's proposed, how it will work, its benefits and a proposed date. Choose the <b>signatory</b>. It saves as a draft as you go.</li>
+    <li><b>Submit</b> it. The signatories are told, and the note shows <b>Awaiting approval</b>.</li>
+    <li>Each signatory approves or declines, with a comment. You can follow where it stands in the Signatories column.</li>
+    <li>Once approved, the project goes ahead, and the <b>Project</b> column links the note to it.</li>
+  </ol>
+</section>
+
+<!-- ================= PART 3 ================= -->
+<div class="part">
+  <div class="big">03</div>
+  <div class="lbl">Part 3</div>
+  <h2>Working together</h2>
+  <p>Plan and move work on boards, collect feature requests, find anything, talk to your team and look after customers.</p>
+  <div class="chips"><span>Work items</span><span>Boards</span><span>Feature requests</span><span>Search</span><span>Chat</span><span>Service desk</span><span>Notifications</span></div>
+</div>
+
+<section class="wrap chapter" id="work">
+  <div class="chap-head"><div class="chap-num">10</div><div><div class="eyebrow">Working together</div><h2>Work items and Boards</h2></div></div>
+  <p class="lead">A <b>work item</b> is a single piece of work: an <b>epic</b>, <b>story</b>, <b>task</b>, <b>bug</b> or <b>sub-task</b> (your workspace may add its own kinds, such as Leave Request). Each has a key, such as <code>WCC-6</code>, a status, an assignee, a priority and a due date.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Project · Work</span></div><div class="canvas"><img src="img/user-guide/project-items.jpg" alt="A project's work items"><i class="pin" style="--x:21%;--y:31%">1</i><i class="pin" style="--x:82.5%;--y:48%">2</i><i class="pin" style="--x:20%;--y:64.6%">3</i></div></div>
+    <figcaption><b>A project's Work tab.</b> Switch between List, Board and Backlog <b>(1)</b>, create an item in one line <b>(2)</b>, then filter <b>(3)</b> by your items, type, status or priority.</figcaption>
+  </figure>
+  <h3>Create a work item</h3>
+  <ol class="steps">
+    <li>On a project, press <b>+ Add work item</b> (or use the quick-create line on the Work tab).</li>
+    <li>Choose its <b>type</b>, give it a <b>summary</b>, then set the assignee, priority and due date.</li>
+    <li>Open it to add a description, comments with <b>@mentions</b>, attachments, links to other items and time logged.</li>
+  </ol>
+  <h3>Boards</h3>
+  <p><span class="where">Menu → Boards</span>&nbsp; shows work items as cards in columns. Drag a card to the next column, or use its <b>Move…</b> list, to move it through its workflow. Switch to <b>Timeline</b> to see the work on a calendar.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Boards</span></div><div class="canvas"><img src="img/user-guide/board.jpg" alt="A board"><i class="pin" style="--x:39%;--y:22.5%">1</i><i class="pin" style="--x:57.5%;--y:22.5%">2</i><i class="pin" style="--x:84.5%;--y:11.3%">3</i><i class="pin" style="--x:41.5%;--y:46.7%">4</i></div></div>
+    <figcaption><b>A board.</b> Quick filters <b>(1)</b>, swimlanes <b>(2)</b>, Board or Timeline <b>(3)</b>, and each card's Move list <b>(4)</b>.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>Sprints and the backlog</h4><p>Managers and Team Leaders plan sprints from the <b>Backlog</b>: drag items into the sprint, start it, and finish it when it ends. Unfinished work moves on.</p></div>
+    <div class="card"><h4><span class="dot"></span>Workflow rules</h4><p>Some moves need something first, such as a comment, a field or an approval. PMS tells you what's needed before the card can move.</p></div>
+  </div>
+</section>
+
+<section class="wrap chapter" id="features">
+  <div class="chap-head"><div class="chap-num">11</div><div><div class="eyebrow">Working together</div><h2>Feature requests</h2></div></div>
+  <p class="lead"><span class="where">Menu → Feature requests</span>&nbsp; collects the changes, modules and fixes that clients ask for on projects that are in progress or delivered.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Feature requests</span></div><div class="canvas"><img src="img/user-guide/features.jpg" alt="Feature requests"><i class="pin" style="--x:30%;--y:17.5%">1</i><i class="pin" style="--x:94%;--y:11.2%">2</i><i class="pin" style="--x:71.6%;--y:11.6%">3</i></div></div>
+    <figcaption><b>Feature requests.</b> Figures that filter the list <b>(1)</b>, <b>Log feature request</b> <b>(2)</b>, and the <b>List</b> and <b>Insights</b> views <b>(3)</b>.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li>Press <b>Log feature request</b>, choose the project and client, describe it and set its priority and expected date.</li>
+    <li>Managers and Team Leaders <b>assign</b> a developer, who moves it from Not started through In progress and Testing to Completed.</li>
+    <li>Open <b>Insights</b> to see whether the backlog is growing, what's late and which clients wait longest.</li>
+  </ol>
+</section>
+
+<section class="wrap chapter" id="search">
+  <div class="chap-head"><div class="chap-num">12</div><div><div class="eyebrow">Working together</div><h2>Search</h2></div></div>
+  <p class="lead"><span class="where">Menu → Search</span>&nbsp; finds work items across every project you can see. Choose from the lists, or write a query.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Search</span></div><div class="canvas"><img src="img/user-guide/search.jpg" alt="Search"><i class="pin" style="--x:21%;--y:18%">1</i><i class="pin" style="--x:58%;--y:18.5%">2</i><i class="pin" style="--x:94%;--y:4.8%">3</i><i class="pin" style="--x:85.5%;--y:58.8%">4</i></div></div>
+    <figcaption><b>Search.</b> Saved filters <b>(1)</b>, the fields to search by <b>(2)</b>, Basic or PQL <b>(3)</b>, and Save as filter or CSV <b>(4)</b>.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>Basic</h4><p>Pick the project, type, status, priority and assignee, type any words, and press <b>Search</b>.</p></div>
+    <div class="card"><h4><span class="dot"></span>PQL</h4><p>For power users, write a query such as <code>status = "In Progress" AND assignee = currentUser()</code>.</p></div>
+  </div>
+  <div class="call tip"><p><b>Save your searches.</b> <b>Save as filter</b> keeps a search for next time, and you can subscribe to it by email. Yamurai can even turn a question into a search for you.</p></div>
+</section>
+
+<section class="wrap chapter" id="chat">
+  <div class="chap-head"><div class="chap-num">13</div><div><div class="eyebrow">Working together</div><h2>Chat</h2></div></div>
+  <p class="lead"><span class="where">Menu → Chat</span>&nbsp; has direct messages, group chats, and a channel for every project.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Chat</span></div><div class="canvas"><img src="img/user-guide/chat.jpg" alt="Chat"><i class="pin" style="--x:27%;--y:13.7%">1</i><i class="pin" style="--x:33%;--y:28%">2</i></div></div>
+    <figcaption><b>Chat.</b> <b>New chat</b> and <b>Project channels</b> <b>(1)</b>, and your conversations, newest first <b>(2)</b>.</figcaption>
+  </figure>
+  <div class="grid3">
+    <div class="card"><h4><span class="dot"></span>Share</h4><p>Attach files and pictures (up to 10 at 10 MB each), emoji, GIFs and stickers.</p></div>
+    <div class="card"><h4><span class="dot"></span>React and reply</h4><p>React to a message, reply to it in place, and pin the important ones.</p></div>
+    <div class="card"><h4><span class="dot"></span>Find it later</h4><p>Search any conversation. Project alerts appear in the project's channel too.</p></div>
+  </div>
+</section>
+
+<section class="wrap chapter" id="desk">
+  <div class="chap-head"><div class="chap-num">14</div><div><div class="eyebrow">Working together</div><h2>The Service desk</h2></div></div>
+  <p class="lead"><span class="where">Menu → Service desk</span>&nbsp; handles incidents, service requests, changes and questions, with response and resolution targets in business hours.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Service desk</span></div><div class="canvas"><img src="img/user-guide/service-desk.jpg" alt="Service desk"><i class="pin" style="--x:15.5%;--y:15.5%">1</i><i class="pin" style="--x:69%;--y:24.5%">2</i><i class="pin" style="--x:86.5%;--y:35.5%">3</i></div></div>
+    <figcaption><b>Service desk.</b> Queues, Raise a request, My requests and Reports <b>(1)</b>; quick queues such as Unassigned or SLA at risk <b>(2)</b>; each request's SLA clock <b>(3)</b>.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><b>Raise a request</b> (anyone can): choose the type, describe the problem and set how urgent it is.</li>
+    <li>An agent picks it up from a <b>queue</b>, replies to the customer, or adds an <b>internal note</b> the customer never sees.</li>
+    <li>PMS watches the <b>SLA</b>: it warns before a target is missed and records any breach.</li>
+  </ol>
+  <div class="call"><p><b>A portal for customers.</b> Customers can raise and follow their own requests on your organisation's customer portal. They only see their own requests and the replies meant for them.</p></div>
+</section>
+
+<section class="wrap chapter" id="notify">
+  <div class="chap-head"><div class="chap-num">15</div><div><div class="eyebrow">Working together</div><h2>Notifications and alerts</h2></div></div>
+  <p class="lead">The <b>bell</b> at the top right shows what needs you: assignments, @mentions, sign-offs, update requests, SLA warnings and project alerts. The number on it is how many you haven't read.</p>
+  <div class="grid2" style="align-items:start">
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/notifications.jpg" alt="The notifications panel"><i class="pin" style="--x:84%;--y:13.2%">1</i><i class="pin" style="--x:76.5%;--y:96.9%">2</i></div></div><figcaption><b>Notifications.</b> Point at one to see its <b>×</b> <b>(1)</b>; <b>Clear all</b> is at the bottom <b>(2)</b>.</figcaption></figure>
+    <div>
+      <h4 style="margin-top:0">Act on it</h4>
+      <p>Click a notification to go straight to what it's about. A forgotten password or locked account opens on that person, with the reset or unlock ready.</p>
+      <h4>Clear it when you're done</h4>
+      <p>The <b>×</b> beside a notification clears it. <b>Clear all</b> at the bottom clears the lot, after asking once. Cleared notifications don't come back.</p>
+      <h4>Project alerts</h4>
+      <p>When a project turns <b>critical</b>, goes <b>overdue</b> or is put <b>on hold</b>, its lead and team are told on the panel, by email, in the project's chat and in Teams, then reminded weekly while it lasts.</p>
+    </div>
+  </div>
+  <div class="call tip"><p><b>Choose what you get.</b> Settings → Notifications sets, for each kind of alert, "Panel and email", "Panel only" or "Off". See chapter 18.</p></div>
+</section>
+
+<!-- ================= PART 4 ================= -->
+<div class="part">
+  <div class="big">04</div>
+  <div class="lbl">Part 4</div>
+  <h2>Insight and help</h2>
+  <p>Turn the data into answers: interactive reports for managers, and Yamurai, an assistant that knows your projects.</p>
+  <div class="chips"><span>BI Dashboard</span><span>Excel and PDF</span><span>Yamurai</span></div>
+</div>
+
+<section class="wrap chapter" id="reports">
+  <div class="chap-head"><div class="chap-num">16</div><div><div class="eyebrow">Insight and help</div><h2>Reports</h2></div></div>
+  <p class="lead"><span class="where">Menu → Reports</span>&nbsp; brings every report together in tabs. Everything is worked out from the same live data as the rest of PMS, only from what you may see, and every printed or PDF report carries your organisation's letterhead.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Reports · BI Dashboard</span></div><div class="canvas"><img src="img/user-guide/reports.jpg" alt="Reports"><i class="pin" style="--x:13.5%;--y:10.3%">1</i><i class="pin" style="--x:89%;--y:16.8%">2</i><i class="pin" style="--x:15.5%;--y:58%">3</i></div></div>
+    <figcaption><b>Reports → BI Dashboard.</b> The report tabs <b>(1)</b>, Print / PDF <b>(2)</b>, and charts that filter each other <b>(3)</b>.</figcaption>
+  </figure>
+  <table>
+    <tr><th style="width:24%">Tab</th><th>What it answers</th></tr>
+    <tr><td><b>BI Dashboard</b></td><td>The whole portfolio at a glance. Click a slice, bar or tile and the whole page narrows to it.</td></tr>
+    <tr><td><b>Projects</b></td><td>The health of every project, with an <b>Excel</b> report (dashboard, data sheets and your logo) and a PDF.</td></tr>
+    <tr><td><b>Feature requests</b></td><td>Is the backlog growing, what's late, which clients wait longest, in plain sentences.</td></tr>
+    <tr><td><b>Delivery</b></td><td>Agile charts: velocity, burndown, cycle time and cumulative flow.</td></tr>
+    <tr><td><b>Service desk</b></td><td>Volumes, response and resolution times, and SLA breaches.</td></tr>
+  </table>
+</section>
+
+<section class="wrap chapter" id="yamurai">
+  <div class="chap-head"><div class="chap-num">17</div><div><div class="eyebrow">Insight and help</div><h2>Yamurai, your AI assistant</h2></div></div>
+  <p class="lead">Press <img src="img/user-guide/yamurai-ai.png" alt="" style="width:5mm;height:5mm;vertical-align:-1.2mm;border-radius:1mm"> <b>Yamurai</b> at the top right and ask about your projects in plain English. It looks up the real data, as you, so it only ever sees what you may see.</p>
+  <figure style="width:84%;margin-left:auto;margin-right:auto">
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Yamurai</span></div><div class="canvas"><img src="img/user-guide/yamurai.jpg" alt="Yamurai's panel"><i class="pin" style="--x:65%;--y:4.5%">1</i><i class="pin" style="--x:65%;--y:29%">2</i><i class="pin" style="--x:65%;--y:92.5%">3</i><i class="pin" style="--x:91.8%;--y:4.2%">4</i></div></div>
+    <figcaption><b>Yamurai on a project.</b> It knows which project is open <b>(1)</b> and suggests questions <b>(2)</b>. Type your own <b>(3)</b>, or reopen past conversations <b>(4)</b>.</figcaption>
+  </figure>
+  <h3>Things to ask</h3>
+  <div class="asks"><span>“Which projects are blocked or stalled, and why?”</span><span>“What's due in the next 30 days?”</span><span>“What is the pass rate of this project's tests?”</span><span>“Does the BSS cover every requirement in the BRS?”</span></div>
+  <div class="grid3">
+    <div class="card"><h4><span class="dot"></span>Shows its sources</h4><p>Each answer says where its facts came from, and flags any number it couldn't check.</p></div>
+    <div class="card"><h4><span class="dot"></span>Reads documents</h4><p>It searches uploaded documents by meaning and can pull out requirements or risks into a table.</p></div>
+    <div class="card"><h4><span class="dot"></span>Asks before acting</h4><p>It can propose changes (create work, log time, add a risk), but nothing happens until you press <b>Confirm</b>.</p></div>
+  </div>
+  <div class="call warn"><p><b>AI answers can be wrong.</b> Check the project page before acting on an answer. Conversations are kept for 180 days. Turn on Settings → Yamurai memory if you want it to remember your preferences; turning it off forgets everything.</p></div>
+</section>
+
+<!-- ================= PART 5 ================= -->
+<div class="part">
+  <div class="big">05</div>
+  <div class="lbl">Part 5</div>
+  <h2>Make it yours</h2>
+  <p>Set PMS up the way you like it, and, if you're an administrator, run your organisation and workspaces.</p>
+  <div class="chips"><span>Appearance and Dark mode</span><span>Sidebar menu</span><span>Notifications</span><span>Security</span><span>Administration</span></div>
+</div>
+
+<section class="wrap chapter" id="settings">
+  <div class="chap-head"><div class="chap-num">18</div><div><div class="eyebrow">Make it yours</div><h2>Your settings</h2></div></div>
+  <p class="lead"><span class="where">Menu → Settings → Your account</span>&nbsp; holds your own preferences. They follow you to any device, and only you can change them.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Appearance</span></div><div class="canvas"><img src="img/user-guide/settings-appearance.jpg" alt="Appearance settings"><i class="pin" style="--x:24.5%;--y:21.6%">1</i><i class="pin" style="--x:69.6%;--y:26.2%">2</i></div></div>
+    <figcaption><b>Settings → Appearance.</b> Your account's pages <b>(1)</b>; choose Light, Dark or Device <b>(2)</b>, plus animations, card density, pop-up transparency and your start page.</figcaption>
+  </figure>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Dark mode</span></div><div class="canvas"><img src="img/user-guide/dashboard-dark.jpg" alt="PMS in Dark mode"></div></div>
+    <figcaption><b>Dark mode</b> uses the same deep Yamurai navy as the front page, with text checked to stay easy to read.</figcaption>
+  </figure>
+  <table>
+    <tr><th style="width:26%">Page</th><th>What you can do</th></tr>
+    <tr><td><b>Profile</b></td><td>Your name, work email and phone (which adds WhatsApp and call buttons for colleagues).</td></tr>
+    <tr><td><b>Appearance</b></td><td>Light, Dark or follow your Device; animations; card density; start page.</td></tr>
+    <tr><td><b>Sidebar menu</b></td><td>Tick the items your menu shows. A hidden page still opens from links, and Settings can't be hidden.</td></tr>
+    <tr><td><b>Notifications</b></td><td>Email alerts and summaries, project alerts (Panel and email, Panel only, Off) and which work item events reach you.</td></tr>
+    <tr><td><b>Security &amp; privacy</b></td><td>Change your password, turn on two-step verification or passkeys, see signed-in devices and sign them out, and API tokens.</td></tr>
+    <tr><td><b>Yamurai memory</b></td><td>Let Yamurai remember your preferences; edit or delete its notes.</td></tr>
+    <tr><td><b>Phone app</b></td><td>Add PMS to your phone's home screen.</td></tr>
+  </table>
+  <div class="grid2">
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/settings-notifications.jpg" alt="Notification settings"></div></div><figcaption><b>Notifications.</b> For each kind of project alert: Panel and email, Panel only, or Off.</figcaption></figure>
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/settings-sidebar.jpg" alt="Sidebar menu settings"></div></div><figcaption><b>Sidebar menu.</b> Tick what your menu shows. It's yours alone.</figcaption></figure>
+  </div>
+  <div class="call tip"><p><b>Protect your account.</b> Turn on two-step verification in Security &amp; privacy, even if your organisation doesn't require it. A passkey lets you sign in with your fingerprint or face.</p></div>
+</section>
+
+<section class="wrap chapter" id="admin">
+  <div class="chap-head"><div class="chap-num">19</div><div><div class="eyebrow">Make it yours</div><h2>For administrators</h2></div></div>
+  <p class="lead">Organisation and workspace administrators run PMS from the lower groups of Settings. Every change is written to the <b>Audit log</b>, with who made it, when, and the value before and after.</p>
+  <div class="grid2">
+    <div class="card navy"><span class="tag" style="color:#ff9ea2">Settings → Organisation</span><h4>Organisation Administrators</h4><p>Profile, Branding, Workspaces, Members &amp; roles, Roles &amp; permissions, Templates, Project Lifecycle, Yamurai and the Audit log.</p></div>
+    <div class="card"><span class="tag">Settings → This workspace</span><h4>Workspace Administrators</h4><p>Workflows, Item types, SLAs, Fields, Automations, Yamurai documents and skills, Users, and the logs.</p></div>
+  </div>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Members &amp; roles</span></div><div class="canvas"><img src="img/user-guide/org-members.jpg" alt="Members and roles"></div></div>
+    <figcaption><b>Members &amp; roles.</b> Each person's role in each workspace. The pencil opens their account: edit details, reset a password, or unlock.</figcaption>
+  </figure>
+  <table>
+    <tr><th style="width:28%">Task</th><th>Where and how</th></tr>
+    <tr><td><b>Invite people</b></td><td>Members &amp; roles → invite by email or from a CSV file, and give each a role per workspace.</td></tr>
+    <tr><td><b>Reset a password, unlock</b></td><td>Members &amp; roles → the pencil beside the name → Reset password or Unlock. They choose their own at next sign-in.</td></tr>
+    <tr><td><b>Your look</b></td><td>Branding → display name, colours, logos. PMS can suggest a whole theme from your logo, and swaps any hard-to-read colour for a readable shade.</td></tr>
+    <tr><td><b>Workspaces</b></td><td>Workspaces → add, edit or archive one, and choose who may see it.</td></tr>
+    <tr><td><b>The lifecycle</b></td><td>Project Lifecycle → edit a draft of the template, then publish it as a new version. Running projects stay on their version.</td></tr>
+    <tr><td><b>Sign-in rules</b></td><td>Password &amp; sign-in → length, character types, expiry, who must use two-step verification, lockout and session length.</td></tr>
+    <tr><td><b>Workflows</b></td><td>Workflows → draw the moves between statuses on a diagram, add rules and approvals, save a draft, then Publish.</td></tr>
+    <tr><td><b>Automation</b></td><td>Automations → When something happens, If it matches, Then act. Test a rule on an item before turning it on.</td></tr>
+    <tr><td><b>Yamurai</b></td><td>Organisation → Yamurai → turn it on or off, choose models per role, and set monthly budgets.</td></tr>
+  </table>
+  <div class="grid2">
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/automations.jpg" alt="Automation rules"></div></div><figcaption><b>Automations.</b> Each rule reads as a sentence, with Test, Run now and its run log.</figcaption></figure>
+    <figure style="margin:0"><div class="frame"><div class="canvas"><img src="img/user-guide/org-branding.jpg" alt="Branding"></div></div><figcaption><b>Branding:</b> your name, colours and logos, everywhere in PMS.</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap chapter" id="howdoi">
+  <div class="chap-head"><div class="chap-num">20</div><div><div class="eyebrow">Quick reference</div><h2>How do I…?</h2></div></div>
+  <p class="lead">The fastest route to the things people do most often.</p>
+  <table>
+    <tr><th style="width:42%">How do I…</th><th>Go to</th></tr>
+    <tr><td>Switch workspace</td><td>The workspace card at the top of the menu</td></tr>
+    <tr><td>Find a project quickly</td><td><b>Search projects…</b> in the toolbar, or Menu → Projects</td></tr>
+    <tr><td>Tell everyone how my project is going</td><td><b>Post progress update</b> in the toolbar</td></tr>
+    <tr><td>Put a project on hold</td><td>Post progress update → On hold, with a reason</td></tr>
+    <tr><td>Ask a lead for an update</td><td>The project → <b>Request update</b></td></tr>
+    <tr><td>Move a project to its next stage</td><td>The project → Lifecycle tab → <b>Advance stage</b></td></tr>
+    <tr><td>Write or print a BRS, BSS or UAT script</td><td>The project → <b>Documents</b> tab</td></tr>
+    <tr><td>Propose a new project</td><td>Menu → Concept Notes → <b>Propose a project</b></td></tr>
+    <tr><td>Create a task or log a bug</td><td>The project → <b>+ Add work item</b></td></tr>
+    <tr><td>Move a card</td><td>Menu → Boards → drag it, or use its <b>Move…</b> list</td></tr>
+    <tr><td>Log a client's feature request</td><td>Menu → Feature requests → <b>Log feature request</b></td></tr>
+    <tr><td>Raise a support request</td><td>Menu → Service desk → <b>Raise a request</b></td></tr>
+    <tr><td>Get the Excel report</td><td>Menu → Reports → Projects → Excel</td></tr>
+    <tr><td>Print a project on one page</td><td>The project → <b>One-pager</b></td></tr>
+    <tr><td>Clear my notifications</td><td>The bell → <b>×</b> on one, or <b>Clear all</b></td></tr>
+    <tr><td>Turn on Dark mode</td><td>Settings → Appearance → <b>Dark</b></td></tr>
+    <tr><td>Hide menu items I don't use</td><td>Settings → Sidebar menu</td></tr>
+    <tr><td>Change my password, or turn on two-step</td><td>Settings → Security &amp; privacy</td></tr>
+    <tr><td>Reset my forgotten password</td><td>The sign-in page → <b>Forgot password?</b></td></tr>
+  </table>
+  <h3>Words you'll see</h3>
+  <div class="grid2">
+    <div class="card"><h4>PCN</h4><p>Project Concept Note: the proposal that starts a project.</p></div>
+    <div class="card"><h4>BRS · BSS</h4><p>Business Requirements Specification, and the Business Solution Specification that answers it.</p></div>
+    <div class="card"><h4>UAT</h4><p>User Acceptance Testing: the users confirm the system does what they need.</p></div>
+    <div class="card"><h4>SLA</h4><p>Service Level Agreement: how fast a request must get a first response and be resolved.</p></div>
+    <div class="card"><h4>Sign-off</h4><p>A named person's approval that lets a stage finish. Signed documents are locked.</p></div>
+    <div class="card"><h4>Health</h4><p>On track, at risk or off track: the project's pace against what's needed to finish on time.</p></div>
+  </div>
+  <div class="call"><p><b>Need help?</b> Ask Yamurai first; it can answer most "where is…" and "how do I…" questions. For your account, password or access, contact your Organisation Administrator.</p></div>
+  <div class="endnote"><span>PMS User Guide · December 2026</span><span>Powered by Yamurai OmniContact</span></div>
+</section>
+
+</main>
+</body>
+</html>
