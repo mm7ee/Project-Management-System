@@ -1,6 +1,6 @@
 /** @import { AppNotification, Digest, NotificationKind } from '../data/notifications' */
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, AtSign, Bell, CheckCheck, Eye, Timer, FileSignature, Lock, Mail, MessageSquare, Headset, AlarmClock, Newspaper, Sparkles, Sunrise, UserPlus, X, Zap, MessagesSquare, Stamp, Palette, Milestone, PenLine, Siren } from "lucide-react";
+import { ArrowLeft, AtSign, Bell, BellOff, CheckCheck, ListX, Eye, Timer, FileSignature, Lock, Mail, MessageSquare, Headset, AlarmClock, Newspaper, Sparkles, Sunrise, UserPlus, X, Zap, MessagesSquare, Stamp, Palette, Milestone, PenLine, Siren } from "lucide-react";
 import { api } from "../data/api";
 const POLL_MS = 60000;
 /** @type {Record<NotificationKind, typeof Bell>} */ const ICON = {
@@ -86,6 +86,8 @@ export default function NotificationBell({ viewOnly, onFollow }) {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(/** @type {AppNotification | null | (() => AppNotification | null)} */ (null));
+  const [leaving, setLeaving] = useState(/** @type {string[]} */ ([]));
+  const [confirmAll, setConfirmAll] = useState(false);
   const load = useCallback(async () => {
     try {
       const feed = await /** @type {Promise<{ items: AppNotification[]; unread: number; }>} */ (/** @type {unknown} */ (api("/notifications")));
@@ -116,12 +118,30 @@ export default function NotificationBell({ viewOnly, onFollow }) {
   const close = () => {
     setOpen(false);
     setReading(null);
+    setConfirmAll(false);
   };
   const markRead = /** @param {AppNotification} n */ (n) => {
     if (n.readAt || viewOnly) return;
     setItems((list) => list.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
     setUnread((u) => Math.max(0, u - 1));
     api("/notifications/read", "POST", { id: n.id }).catch(() => undefined);
+  };
+  /** Clears one: it slides out, then leaves the list. Hidden on the server, not deleted. @param {AppNotification} n */
+  const clearOne = (n) => {
+    if (viewOnly) return;
+    setLeaving((l) => [...l, n.id]);
+    if (!n.readAt) setUnread((u) => Math.max(0, u - 1));
+    api("/notifications/clear", "POST", { id: n.id }).catch(() => load());
+    setTimeout(() => {
+      setItems((list) => list.filter((x) => x.id !== n.id));
+      setLeaving((l) => l.filter((id) => id !== n.id));
+    }, reduced() ? 0 : 220);
+  };
+  const clearAll = () => {
+    setConfirmAll(false);
+    setItems([]);
+    setUnread(0);
+    api("/notifications/clear", "POST", {}).catch(() => load());
   };
   const follow = /** @param {string} link */ (link) => {
     close();
@@ -177,13 +197,16 @@ export default function NotificationBell({ viewOnly, onFollow }) {
               {reading?.digest ? (
                 <DigestReader digest={reading.digest} onFollow={follow} />
               ) : items.length === 0 ? (
-                <p className="notify-empty">{viewOnly ? "The first Monday Briefing will appear here." : "Nothing yet. You'll be told here when something needs you."}</p>
+                <p className="notify-empty">
+                  {!viewOnly && <BellOff size={22} aria-hidden="true" />}
+                  {viewOnly ? "The first Monday Briefing will appear here." : "You're all caught up. You'll be told here when something needs you."}
+                </p>
               ) : (
                 <ul className="notify-list">
                   {items.map((n) => {
                     const Icon = ICON[n.kind] ?? Bell;
                     return (
-                      <li key={n.id}>
+                      <li key={n.id} className={leaving.includes(n.id) ? "notify-leaving" : undefined}>
                         <button className={`notify-item ${n.readAt || viewOnly ? "" : "unread"}`} onClick={() => choose(n)}>
                           <span className="notify-icon">
                             <Icon size={16} />
@@ -194,15 +217,42 @@ export default function NotificationBell({ viewOnly, onFollow }) {
                             <small>{ago(n.createdAt)}</small>
                           </span>
                         </button>
+                        {!viewOnly && (
+                          <button type="button" className="notify-x" onClick={() => clearOne(n)} aria-label={`Clear "${n.title}"`} title="Clear">
+                            <X size={15} />
+                          </button>
+                        )}
                       </li>
                     );
                   })}
                 </ul>
               )}
             </div>
+            {!reading && !viewOnly && items.length > 0 && (
+              <footer className="notify-foot">
+                {confirmAll ? (
+                  <>
+                    <span role="status">Clear all your notifications? They won't come back.</span>
+                    <button type="button" className="btn btn-ghost sm" onClick={() => setConfirmAll(false)}>
+                      Cancel
+                    </button>
+                    <button type="button" className="notify-clear-go" onClick={clearAll} autoFocus>
+                      Clear
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="notify-clear-all" onClick={() => setConfirmAll(true)}>
+                    <ListX size={16} aria-hidden="true" /> Clear all
+                  </button>
+                )}
+              </footer>
+            )}
           </aside>
         </div>
       )}
     </>
   );
 }
+
+/** Whether to skip the slide-out. */
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";

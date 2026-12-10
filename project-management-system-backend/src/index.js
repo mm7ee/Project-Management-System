@@ -2082,9 +2082,9 @@ async function api(req, env, path, ctx) {
     }
     const [rows, unread] = await Promise.all([
       /** @type {Promise<D1Result<{ id: string; kind: NotificationKind; title: string; body: string; link: string | null; digest: string | null; created_at: string; read_at: string | null; }>>} */ (
-        /** @type {unknown} */ (db.prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 40").bind(me.id).all())
+        /** @type {unknown} */ (db.prepare("SELECT * FROM notifications WHERE user_id = ? AND cleared_at IS NULL ORDER BY created_at DESC LIMIT 40").bind(me.id).all())
       ),
-      /** @type {Promise<{ n: number; } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").bind(me.id).first())),
+      /** @type {Promise<{ n: number; } | null>} */ (/** @type {unknown} */ (db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL AND cleared_at IS NULL").bind(me.id).first())),
     ]);
     return json({
       items: rows.results.map(
@@ -2107,6 +2107,14 @@ async function api(req, env, path, ctx) {
     if (b.id) await db.prepare("UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL").bind(now, String(b.id), me.id).run();
     else await db.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL").bind(now, me.id).run();
     return json({ ok: true });
+  }
+  // Clearing: one notification, or all of them. Hidden, not deleted, so its dedupe key still stops a repeat; a cleared
+  // one counts as read. Only one's own (user_id), and never from a view-only link (it may only read).
+  if (path === "/api/notifications/clear" && method === "POST") {
+    const b = await /** @type {Promise<{ id?: string; }>} */ (/** @type {unknown} */ (body(req)));
+    const sql = "UPDATE notifications SET cleared_at = ?, read_at = COALESCE(read_at, ?) WHERE user_id = ? AND cleared_at IS NULL";
+    const r = b.id ? await db.prepare(`${sql} AND id = ?`).bind(now, now, me.id, String(b.id)).run() : await db.prepare(sql).bind(now, now, me.id).run();
+    return json({ ok: true, cleared: r.meta?.changes ?? 0 });
   }
   // ----- project alerts: the project's chat and the Teams channel (the organisation's choice) -----
   if (path === "/api/settings/project-alerts" && method === "GET") {
