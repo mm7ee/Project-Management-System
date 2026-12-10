@@ -40,6 +40,29 @@ Uploading a Word or PDF file instead still works: both count as the same deliver
 - Everyone on the project can fill in the lifecycle's records (the Change Request, tests, risks, environments); the
   form says when it's read-only for you.
 
+## Documents on the lifecycle
+
+- **Each stage lists its documents.** On the Lifecycle tab, the stage you open has **Documents for this stage**, each
+  with where it stands and **View**: the Concept Note at PCN Sign Off (PCN Draft lists it under Deliverables), the
+  BRS at BRS Draft and BRS Sign Off, the BSS (and the signed BRS it links to) at BSS Draft, the BSS at BSS Sign Off,
+  the UAT script at UATs, the Change Request at Deployment, and the release notes and changelog at Post Deployment
+  Testing and Close Project. Stages without a template document (Risk Assessment, Technical Discovery, Dev Work, Server
+  Allocation, Security Assessment, QATs) have none; files uploaded to a stage are still under its Deliverables.
+- **Both stage trackers show them** as chips under each stage, on the Lifecycle tab and on the Overview (where
+  clicking a stage also lists them in its drawer): a green chip opens the document, a grey one has nothing to view
+  yet (point at it to see where it stands).
+- Which documents belong to a stage follows from what the stage asks for, not its number, so an organisation's own
+  lifecycle gets the same.
+
+## Closed projects
+
+A closed project passed every stage's sign-off, so its documents are shown **Signed off**, with **View**, never "Not
+written" or "Not started", and nothing is written there any more. Where PMS has no copy (the project closed before the
+document was written in PMS, or was placed at Closed when its lifecycle started), **View** opens a **record** in the
+template's layout: the project, its lead, lifecycle and stage, whether PMS holds a copy, and each section of the
+template marked "Signed off outside PMS: no copy recorded". Signed copies kept elsewhere can be uploaded on the
+Overview and appear under Files and links. The changelog isn't signed: without release notes in PMS it says so.
+
 ## Versions of files and links
 
 Every file and link in the Documents tab's **Files and links** has **Versions**:
@@ -53,5 +76,5 @@ removed on the project. Removing a document keeps its versions and files, and th
 ## Not included
 
 - The Econet logo on the templates: printouts carry the organisation's own letterhead (logo and name) from its
-  branding.
+  branding, as every printed report and the Excel report now do.
 - Word (.docx) export: documents are printed or saved as PDF from the browser.

@@ -56,9 +56,10 @@ The administrator opens the link (or the main page, typing the code), signs in, 
   - Until then, **Keep it** calls it off, and so does reactivating it.
 - **Add admin:** a new Organisation Administrator, for an organisation that has lost all of its own.
 
-## Organisations from Settings (chosen Omnicontact people)
+## Organisations from Settings (chosen Yamurai OmniContact people)
 
-Omnicontact's Organisation Administrators can let chosen colleagues do the above without the platform console:
+The owner organisation, Yamurai OmniContact (code `omnicontact`; its record name is still Omnicontact), lets its
+Organisation Administrators choose colleagues who do the above without the platform console:
 Settings → Organisation → **Members & roles**, tick **Manages organisations** for them. They need two-step
 verification on (an authenticator app or a passkey); without it every action is refused.
 
@@ -73,7 +74,7 @@ They then have Settings → **Platform → Organisations**:
      widen it.
 2. Its **Branding** opens straight after: the logos, accent, sidebar colour and highlight, which its sign-in page uses.
 3. On each organisation's row: **Settings** (profile, limits, Navi), Branding, Rename, Suspend, Archive, Delete and Add
-   admin. Omnicontact itself can't be suspended, archived or deleted from here.
+   admin. Yamurai OmniContact itself can't be suspended, archived or deleted from here.
 
 Every action is recorded in the platform's activity with the person's name.
 
@@ -82,9 +83,9 @@ Every action is recorded in the platform's activity with the person's name.
 People with **Manages organisations** can also sign in to any active organisation, to help or set it up from inside:
 
 1. Open that organisation's sign-in page (its link, `#/o/<code>`, or its code on the PMS page).
-2. Sign in with **your own Omnicontact username and password**, then your own two-step code or passkey. Without two-step
-   verification on your Omnicontact account, it's refused and tells you to turn it on. A temporary password must be
-   changed in Omnicontact first.
+2. Sign in with **your own Yamurai OmniContact username and password**, then your own two-step code or passkey.
+   Without two-step verification on that account, it's refused and tells you to turn it on. A temporary password must
+   be changed in Yamurai OmniContact first.
 3. You're in as an **Organisation Administrator** of that organisation, in every active workspace.
 
 What that organisation sees:
@@ -95,7 +96,7 @@ What that organisation sees:
 - **Its administrators can turn your access off** by deactivating that account. Your next sign-in there is refused,
   saying so.
 
-Your access ends everywhere as soon as Manages organisations is taken off you or your Omnicontact account is
+Your access ends everywhere as soon as Manages organisations is taken off you or your Yamurai OmniContact account is
 deactivated: sessions already open stop working at their next request. If the organisation already has someone with
 your username, your account there gets `<username>.omnicontact` instead; you still sign in with your own username.
 
@@ -128,13 +129,22 @@ can do the same from `/platform`: **Branding** on the organisation's row.
 - **Without a logo:** your initials in a rounded square of the accent stand in.
 - **Images:** PNG, WebP or JPEG up to 512 KB, resized for you. SVG isn't accepted.
 - **The live preview** shows the platform page, your sign-in page and the app, in each theme.
+- **Replacing an image** saves the new one at once, and everyone's browser fetches it at their next page load. (Before
+  10 December a replaced logo or icon was silently kept; upload it again if you changed it before then.)
+
+**An example, Yamurai OmniContact:** display name "Yamurai OmniContact"; accent, sidebar and sign-in tint royal blue
+`#0b2499`; highlight red `#f50a0a`; a logo with blue lettering for light backgrounds, a white one for the dark
+sidebar, and the red "ai" tile as the icon, all cut from its artwork onto transparent backgrounds
+(`brand-kits/yamurai-omnicontact/`, outside git).
 
 **Where it shows:**
 - **Your sign-in page:** `…/#/o/{code}`, or after someone types your code. Its left side takes your sidebar colour,
   highlight and accent (kept dark enough for white text), and shows your logo; your name shows only without a logo.
 - **Inside the app:** the sidebar, the tab, buttons and links.
-- **Beyond it:** emails, Teams posts, PDF and Excel exports, the executive page and the service desk portal, each with
-  "Powered by Project Management System" in small print.
+- **Beyond it:** emails, Teams posts, the executive page and the service desk portal, each with "Powered by Yamurai
+  OmniContact" in small print. **Every printed or PDF report** opens with your letterhead (logo for light backgrounds,
+  name, the report's title, when printed), and the **Excel report** has your logo top right of its Dashboard and About
+  sheets.
 - **Not on the platform's own page:** it stays neutral and never lists organisations.
 - **Never the status colours:** on track, at risk and overdue look the same in every organisation.
 

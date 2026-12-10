@@ -1875,3 +1875,51 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
 - **Why linked accounts, not one account everywhere:** every table is keyed by an organisation's own account ids and
   checked by row-level security; a session for another organisation's account would have needed exceptions in every
   policy. A linked account keeps the isolation as it is and makes the visit visible to the organisation.
+
+## Everyone chooses their own sidebar menu, in Settings (2026-12-08)
+
+- **What:** Settings → Your account → **Sidebar menu**, where each person ticks the items their sidebar shows. It's
+  kept with their preferences (`prefs.hiddenNav`), so it is theirs alone and follows them to any device.
+- **Only the menu:** hiding an item never takes away access. A hidden page still opens from links, searches and
+  notifications, and the page that is open always shows in the menu. **Settings can't be hidden**, so the choice can
+  always be undone.
+- **In Settings only:** a first version put an "Edit menu" link under the sidebar; it was taken out the same day, so
+  the sidebar carries no controls of its own.
+
+## Documents follow the lifecycle, and a closed project's are signed off (2026-12-08)
+
+- **A stage shows its documents** (on the stage, and as chips on both stage trackers and the Overview's drawer). Which
+  documents belong to a stage is **worked out from what the stage asks for** (its deliverables and sign-off locks, a
+  linked BRS, a UAT suite, a deployment record, closure or smoke testing), never from its number or name, so every
+  organisation's lifecycle gets it. One list of documents (`documentRows()`) serves the Documents tab and the
+  lifecycle, so they always agree.
+- **A closed project's documents are signed off.** It passed every stage, so "Not written" or "Not started" would be
+  wrong. A document PMS holds opens to view or print; one it doesn't opens a **record** saying it was signed off
+  outside PMS with no copy here, rather than inviting anyone to write it now.
+
+## Every report carries the organisation's logo (2026-12-08)
+
+- Printed and PDF reports open with the organisation's **letterhead** (logo for light backgrounds, name, title, when
+  printed), and the Excel report has the logo on its Dashboard and About sheets; the data sheets keep their table
+  header in row 1. The logo for light backgrounds is used (paper and Excel are white), else the icon; a WebP image,
+  which Excel can't show, is left out.
+- **Branding is something components follow,** not read once: `useBranding()` redraws a letterhead when the branding
+  arrives, as a report may draw first.
+
+## Omnicontact is Yamurai OmniContact; the credit line names it (2026-12-10)
+
+- The owner organisation's **branding** is Yamurai OmniContact: display name, royal blue `#0b2499` (accent, sidebar,
+  sign-in tint), red `#f50a0a` (highlight), and logos and an icon cut from its artwork. Applied through
+  `saveBranding()`, signed and audited like any change in Settings → Branding. Its **code `omnicontact` and its record
+  name stay**, so sign-in addresses, usernames (`<name>.omnicontact`) and the platform manager title are unchanged.
+- **The credit line is "Powered by Yamurai OmniContact"** (`BRAND.poweredBy`), on every organisation's pages, emails
+  and reports. This updates "The platform is Omnicontact's" (2026-12-01). The guard test that keeps organisation names
+  out of the product's code allows this exact sentence and nothing else.
+
+## Bind 1 or 0, never a boolean, and compare with "= 1" (2026-12-10)
+
+- **Found:** replacing a logo or icon in Branding kept the old image (while the audit log said "replaced"), and
+  Organisation Administrators never saw archived lifecycle templates. Both used a bare true/false parameter
+  (`CASE WHEN ?`, `OR ?`); the database adapter sends booleans as 1 or 0, which Postgres doesn't read as true there.
+- **Rule:** bind 1 or 0 and write `? = 1`. The tests' PGlite reads 1 as true, so a test can't catch this: check such
+  SQL against the Neon dev branch.
