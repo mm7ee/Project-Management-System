@@ -613,7 +613,8 @@ Choices made during the Pulse upgrade that later phases must follow. Newest last
 - **Focus is always visible:** never `outline: 0` without a replacement (`box-shadow: var(--ring)` or the global
   ring). Small text must reach 4.5:1 in both themes.
 - **Themes:** there are two, light and dark (`data-theme="futuristic"`, shown as "Dark"). Dark keeps a restrained
-  glow (card hairline, hover glow), never at the cost of contrast.
+  glow (card hairline, hover glow), never at the cost of contrast. (Since 2026-12-10 dark is the platform page's
+  navy; see "Dark mode is the landing page's navy".)
 
 ## Chat: files, emoji, GIFs, stickers, reactions, replies, pins and search (2026-11-25)
 
@@ -1930,3 +1931,19 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   (`CASE WHEN ?`, `OR ?`); the database adapter sends booleans as 1 or 0, which Postgres doesn't read as true there.
 - **Rule:** bind 1 or 0 and write `? = 1`. The tests' PGlite reads 1 as true, so a test can't catch this: check such
   SQL against the Neon dev branch.
+
+## Dark mode is the landing page's navy (2026-12-10)
+
+- **What:** the dark themes (`futuristic`, shown as "Dark" in Settings, and `dark`, from the platform page's toggle)
+  share one palette: page `#091c77`, the platform page's navy, and cards a step lighter, `#10299a`, so cards still
+  stand apart. This updates the dark theme's colours, not its glow or layout.
+- **Change both together:** the name in Settings and the name in the code differ, so a change to one theme alone
+  doesn't reach people. Any surface colour change also updates `SURFACES` and `FUTURISTIC_SURFACES`, which
+  organisations' accents are checked against (4.5:1).
+
+## Cleared notifications are hidden, not deleted (2026-12-10)
+
+- **What:** each person can clear a notification or all of theirs. Clearing sets `cleared_at` (and marks it read);
+  the row stays until the usual 90-day clean-up.
+- **Why not delete:** repeating alerts (project alerts, reminders) are stopped by their dedupe key, which lives on the
+  row. Deleting it would let the same alert come straight back.

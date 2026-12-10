@@ -117,7 +117,7 @@
 <h3>Technology at a glance</h3>
 <div class="table-wrap"><table>
 <tr><th>Layer</th><th>Technology</th></tr>
-<tr><td>Front end</td><td class="wrap">React 18 and Vite, written in JavaScript with JSDoc types that <code>tsc --checkJs</code> checks. Hand-written SVG charts and one stylesheet with light, dark and futuristic themes. Organisation themes are generated from the logo. The platform page and the sign-in have their own stylesheet (<code>entry.css</code>, one set of colour tokens, Plus Jakarta Sans and Inter). Routing uses the URL hash.</td></tr>
+<tr><td>Front end</td><td class="wrap">React 18 and Vite, written in JavaScript with JSDoc types that <code>tsc --checkJs</code> checks. Hand-written SVG charts and one stylesheet with light, dark and futuristic themes (Settings' "Dark" is the futuristic theme; both dark themes use the platform page's navy, page <code>#091c77</code> and cards <code>#10299a</code>). Organisation themes are generated from the logo. The platform page and the sign-in have their own stylesheet (<code>entry.css</code>, one set of colour tokens, Plus Jakarta Sans and Inter). Routing uses the URL hash.</td></tr>
 <tr><td>Back end</td><td class="wrap">One Cloudflare Worker, <code>omni-tracker</code> (<code>project-management-system-backend/src/</code>), JavaScript with JSDoc, no framework</td></tr>
 <tr><td>Database</td><td class="wrap">Postgres 18 on Neon (AWS Singapore), reached through Cloudflare Hyperdrive with caching off. Row-level security enforces the tenant. pgvector holds document passages.</td></tr>
 <tr><td>AI</td><td class="wrap">Cloudflare Workers AI on the free plan: chat models from a registry, <code>@cf/baai/bge-m3</code> embeddings, <code>toMarkdown</code> for documents. External providers are possible through AI Gateway but switched off.</td></tr>
@@ -260,7 +260,7 @@
 <tr><td><code>…-frontend/src/data/</code></td><td class="wrap">Shared rules and types: roles and permissions, PQL, workflows, lifecycle gates, work calendar, health and forecasts, document kits, retention, Yamurai's grounding rules, model routing, governance, the <code>api()</code> client</td></tr>
 <tr><td><code>…-frontend/tests/</code></td><td class="wrap">Vitest tests of the shared logic</td></tr>
 <tr><td><code>project-management-system-backend/src/</code></td><td class="wrap">The Worker: <code>index.js</code> (identity, gates, dispatch, the scheduled handler, older routes) and a module per area</td></tr>
-<tr><td><code>…-backend/database/migrations/</code></td><td class="wrap">Postgres migrations <code>0001</code>–<code>0041</code>, recorded in <code>schema_migrations</code>. Reverses are in <code>down/</code>, run by hand. <code>migrations-d1/</code> is history only.</td></tr>
+<tr><td><code>…-backend/database/migrations/</code></td><td class="wrap">Postgres migrations <code>0001</code>–<code>0042</code>, recorded in <code>schema_migrations</code>. Reverses are in <code>down/</code>, run by hand. <code>migrations-d1/</code> is history only.</td></tr>
 <tr><td><code>…-backend/scripts/</code></td><td class="wrap"><code>db.mjs</code> (migrate, status, backup, exec), <code>dev-api.mjs</code> and <code>dev-all.mjs</code> (local Worker on the dev branch), <code>platform-admin.mjs</code>, <code>demo-org.mjs</code>, <code>demo-cockpit.mjs</code>, <code>demo-assistant.mjs</code>, <code>ai-eval.mjs</code>, lifecycle migration and report scripts</td></tr>
 <tr><td><code>…-backend/tests/</code></td><td class="wrap">Vitest tests that run the real Worker against every migration on PGlite (with pgvector). <code>tests/eval/cases.json</code> holds the Yamurai evaluation cases.</td></tr>
 <tr><td><code>…-backend/gateway/</code></td><td class="wrap">The <code>pms</code>/<code>pulse</code> gateway Worker</td></tr>
@@ -330,6 +330,7 @@
 <tr><td>0035–0037</td><td class="wrap">Developers in one workspace (the clean-up and the rule), the password policy (<code>accounts.password_changed_at</code>), document versions (<code>document_versions</code> and the triggers that write it)</td></tr>
 <tr><td>0038–0040</td><td class="wrap">Organisations from Settings (the owner flag, <code>accounts.platform_operator</code>, limits and Yamurai columns, their triggers), project alerts (<code>project_alert_state</code>), notification links that open on the person</td></tr>
 <tr><td>0041</td><td class="wrap">Platform managers sign in to any organisation: <code>accounts.operator_home</code> (the linked account's home account), <code>mfa_challenges.operator_org</code>, one link per organisation, the link check trigger, the people limit leaving linked accounts out, and the <code>users</code> view</td></tr>
+<tr><td>0042</td><td class="wrap">Clearing notifications: <code>notifications.cleared_at</code>. A cleared notification is hidden, not deleted, so its dedupe key still stops a repeat</td></tr>
 </table></div>
 
 <p><strong>Conventions</strong> (kept from the D1 days):</p>
@@ -582,7 +583,7 @@
 <p>Every alert goes through <code>raise()</code> in <code>notify.js</code>. It lands under the person's bell, then goes out by email and to Teams where connected, after the response. People are never notified about their own actions, and repeating alerts carry a dedupe key.</p>
 <div class="table-wrap"><table>
 <tr><th>Channel</th><th>How it's delivered</th><th>Who controls it</th></tr>
-<tr><td>Bell</td><td class="wrap">A <code>notifications</code> row per person, polled every 60 seconds while the tab is visible, kept 90 days</td><td class="wrap">Notification schemes; each person's opt-outs</td></tr>
+<tr><td>Bell</td><td class="wrap">A <code>notifications</code> row per person, polled every 60 seconds while the tab is visible, kept 90 days. Each person can clear one (×) or all (<code>POST /api/notifications/clear</code>); a cleared one is hidden and marked read, never deleted</td><td class="wrap">Notification schemes; each person's opt-outs</td></tr>
 <tr><td>Email</td><td class="wrap">Resend, under the organisation's branding. Chat never emails.</td><td class="wrap">The person's email settings; the organisation's delivery set-up</td></tr>
 <tr><td>Teams</td><td class="wrap">One incoming webhook for the team's channel</td><td class="wrap">The organisation's delivery set-up</td></tr>
 </table></div>

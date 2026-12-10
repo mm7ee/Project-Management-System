@@ -37,7 +37,7 @@
 <body>
 
 <h1>Running PMS</h1>
-<p class="lead">How to run the system on your computer from VS Code, how to look at its backend, how changes reach the live site, and what each part of PMS does. PMS was previously called OmniTrack. This edition is up to date to 10 December 2026: the move to Postgres, the upgrade phases, organisations and workspaces, lifecycles, Yamurai, and the December changes (project alerts, the Excel report, organisations from Settings, the new sign-in, editing accounts, platform managers signing in to any organisation, each person's sidebar menu, stage documents, logos on reports, and the Yamurai OmniContact rebrand).</p>
+<p class="lead">How to run the system on your computer from VS Code, how to look at its backend, how changes reach the live site, and what each part of PMS does. PMS was previously called OmniTrack. This edition is up to date to 10 December 2026: the move to Postgres, the upgrade phases, organisations and workspaces, lifecycles, Yamurai, and the December changes (project alerts, the Excel report, organisations from Settings, the new sign-in, editing accounts, platform managers signing in to any organisation, each person's sidebar menu, stage documents, logos on reports, the Yamurai OmniContact rebrand, the Yamurai colours on the front page, loading screen and dark mode, the assistant named Yamurai, and clearing notifications).</p>
 
 <h2>1. How the system is put together</h2>
 <p>PMS has three parts. The screens are in <code>project-management-system-frontend</code>; the API, database migrations and deployment are in <code>project-management-system-backend</code>.</p>
@@ -174,7 +174,7 @@ npm run dev:api</pre></li>
 <p>Settings has up to five groups. Each person sees only the pages their role may use.</p>
 <table>
   <tr><th style="width:34%">Group and pages</th><th>What it's for</th></tr>
-  <tr><td><b>Your account:</b> Profile, Appearance, Sidebar menu, Notifications, Security &amp; privacy, Yamurai memory, Phone app</td><td>Your details; theme (Light, Dark or Futuristic), motion, density and start page; which items your sidebar menu shows; which alerts you get, including project alerts; password, two-step verification, passkeys, signed-in devices and API tokens; what Yamurai remembers; adding PMS to a phone.</td></tr>
+  <tr><td><b>Your account:</b> Profile, Appearance, Sidebar menu, Notifications, Security &amp; privacy, Yamurai memory, Phone app</td><td>Your details; theme (Light, Dark or Device), motion, density and start page; which items your sidebar menu shows; which alerts you get, including project alerts; password, two-step verification, passkeys, signed-in devices and API tokens; what Yamurai remembers; adding PMS to a phone.</td></tr>
   <tr><td><b>Platform:</b> Organisations</td><td>Only for Yamurai OmniContact people given "Manages organisations", with two-step verification on: make and configure organisations. They can also sign in to any active organisation with their own username, password and two-step code, as its Organisation Administrator.</td></tr>
   <tr><td><b>Organisation:</b> Profile, Branding, Workspaces, Members &amp; roles, Roles &amp; permissions, Templates, Project Lifecycle, Yamurai, Audit log</td><td>Organisation Administrators: the organisation's profile and look, its workspaces, its people (their role in each workspace, and their accounts: edit, reset a password, unlock), permissions, workspace templates, lifecycle templates, Yamurai's settings, and the administration audit log.</td></tr>
   <tr><td><b>This workspace:</b> Workflows, Item types, SLAs, Fields, Automations, Yamurai documents, Yamurai skills, Users, Audit log, Activity log</td><td>The open workspace's workflows and kinds of work, SLAs, custom fields, automation rules, what Yamurai can read and do, its users, and its logs.</td></tr>
@@ -230,7 +230,7 @@ node scripts/db.mjs exec dev demo-data.sql</pre></td></tr>
   <tr><td><code>src/assistant.js</code>, <code>actions.js</code>, <code>models.js</code>, <code>governance.js</code></td><td>Yamurai: its tools, the changes it proposes, its models, and the organisation's control over it.</td></tr>
   <tr><td><code>src/auth.js</code>, <code>webauthn.js</code></td><td>Password hashing, tokens, sealed secrets, authenticator codes; passkeys.</td></tr>
   <tr><td><code>src/retention.js</code>, <code>schedule.js</code>, <code>pg.js</code></td><td>The retention clean-up; the scheduled job's timetable; the Postgres adapter.</td></tr>
-  <tr><td><code>database/migrations/*.sql</code></td><td>The tables and columns, in the order they were added (0001 to 0040); their reverses are in <code>down/</code>.</td></tr>
+  <tr><td><code>database/migrations/*.sql</code></td><td>The tables and columns, in the order they were added (0001 to 0042); their reverses are in <code>down/</code>.</td></tr>
   <tr><td><code>src/data/roles.js</code></td><td>Roles, permissions and their defaults (shared by screens and API).</td></tr>
   <tr><td><code>src/data/retention.js</code></td><td>How long each kind of record is kept (shown in Settings).</td></tr>
   <tr><td><code>scripts/db.mjs</code></td><td>The database tool: migrate, status, exec, backup.</td></tr>

@@ -1984,3 +1984,25 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   `src/loadable.jsx` carries on from it. Still for reduced motion. `tests/splash.test.js` keeps the two the same.
 - **The assistant is Yamurai** (`BRAND.assistantName`, was Navi): everywhere it is named, including the model's own
   prompts. The documentation says Yamurai; earlier entries keep Navi as history.
+- **The assistant's icon** is Yamurai's red "ai" tile, the logo's own artwork (`src/assets/yamurai-ai.png`, drawn by
+  `components/AssistantIcon.jsx`): its button, the panel's badge, Settings and the platform page.
+
+## Dark mode in the landing page's navy (2026-12-10)
+
+- **Settings → Appearance → Dark** is the theme the code calls `futuristic`; `dark` is only reached from the platform
+  page's sun button. Both now use the platform page's navy: page `#091c77`, cards `#10299a`, with borders, inputs,
+  tracks, chart grid lines, menus and pop-up panels to match (`src/styles.css`). A first change the same day recoloured
+  only `dark`, so people using Dark saw nothing change.
+- **Contrast on the cards:** text 9.8:1, secondary 6.3:1, faint 5.4:1; chart colours 3:1 or better. Organisations'
+  accents are checked against the new surfaces (`SURFACES` in `src/data/branding.js`, `FUTURISTIC_SURFACES` in
+  `src/data/logoTheme.js`), and Settings → Branding shows the contrast against the new card colour.
+
+## Clearing notifications (2026-12-10)
+
+- **Under the bell:** an × on each notification, and **Clear all** in the footer, which asks once ("Clear all your
+  notifications? They won't come back."). An empty list says "You're all caught up."
+- **Migration `0042_notification_cleared.sql`:** `notifications.cleared_at`. `POST /api/notifications/clear` with an
+  `id` clears one, without clears all; only the person's own, and each is marked read. The list and the unread count
+  leave cleared ones out. Backed up live first (`backup-before-0042.sql`), dry-run on a copy of live, then applied to
+  dev and live.
+- **Tests:** `tests/notificationClear.test.js` (one, all, and never someone else's).
