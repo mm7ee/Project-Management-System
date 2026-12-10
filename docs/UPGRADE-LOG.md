@@ -1967,3 +1967,9 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
   The same flaw hid archived lifecycle templates from Organisation Administrators (`lifecycle.js`); fixed the same
   way. The tests' database (PGlite) reads 1 as true, so they couldn't show it; checked against Neon.
 - **Tests:** `tests/branding.test.js` replaces a logo and checks the stored image.
+
+## "Powered by Yamurai OmniContact" (2026-12-10)
+
+- The platform's credit line (`BRAND.poweredBy` in `src/data/brand.js`) now reads **Powered by Yamurai OmniContact**:
+  under the sign-in box, on the platform page, in Settings, on service desk portals, in emails, and on printed and
+  Excel reports, for every organisation. Earlier entries keep the old wording as history.

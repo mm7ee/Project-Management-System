@@ -29,7 +29,7 @@ describe("branded emails", () => {
     expect(b.html).toContain("Demo Co");
   });
 
-  it("is neutral without an organisation, and never names another one (only the credit line: Powered by Omnicontact)", () => {
+  it("is neutral without an organisation, and never names another one (only the credit line: Powered by Yamurai OmniContact)", () => {
     const b = brandEmail(env, null, mail.subject, mail.html);
     expect(b.subject).toBe(mail.subject);
     expect(b.html).toContain(`>${BRAND.shortName}</p>`);

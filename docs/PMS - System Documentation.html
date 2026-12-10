@@ -208,7 +208,7 @@
 
 <h3>Branding</h3>
 <ul>
-  <li><strong>The platform is Omnicontact's.</strong> The platform page, <code>/platform</code> and the loading splash carry PMS and "Powered by Omnicontact", never another organisation's name, logo or colour, and never a list of organisations. The product name lives only in <code>src/data/brand.js</code>.</li>
+  <li><strong>The platform is Yamurai OmniContact's.</strong> The platform page, <code>/platform</code> and the loading splash carry PMS and "Powered by Yamurai OmniContact", never another organisation's name, logo or colour, and never a list of organisations. The product name lives only in <code>src/data/brand.js</code>.</li>
   <li><strong>An organisation brands its own space:</strong> its sign-in page (looked up by code), the app, emails, exports, links, the executive page and the portal. The sign-in's brand panel takes its sidebar, highlight and accent, kept dark enough for white text, and shows its logo, or its name and initials when it has none.</li>
   <li><strong>Unsafe accents are adjusted to WCAG AA, not refused.</strong> Status colours never change with the brand.</li>
   <li><strong>Logos:</strong> PNG, WebP or JPEG only (never SVG), re-encoded in the browser, checked by bytes, size and dimensions in the Worker, and stored in Postgres (<code>organization_branding</code>).</li>
@@ -693,7 +693,7 @@ git push origin main                                       # then deploy the cod
   <li><strong>Notify others, never the actor,</strong> and give repeating alerts a dedupe key.</li>
   <li><strong>Share rules between browser and Worker</strong> through <code>src/data/</code> (roles, PQL, gates, health, grounding), so both agree.</li>
   <li><strong>Navi acts as the person.</strong> It changes nothing without a confirmed proposal, cites its sources, and has every figure checked against the data.</li>
-  <li><strong>The platform is Omnicontact's</strong> ("Powered by Omnicontact"), and never shows another organisation's branding as its own or lists organisations; the product name lives only in <code>brand.js</code>. Status colours never follow a brand.</li>
+  <li><strong>The platform is Yamurai OmniContact's</strong> ("Powered by Yamurai OmniContact"), and never shows another organisation's branding as its own or lists organisations; the product name lives only in <code>brand.js</code>. Status colours never follow a brand.</li>
   <li><strong>Secrets are sealed with <code>MFA_KEY</code></strong> and never returned. Don't rename <code>omni-tracker</code>; the older internal names (<code>pulse_app</code>, <code>pulse_</code> tokens, <code>X-Pulse-Signature</code>, cookies) are kept on purpose.</li>
   <li><strong>Stay on the free plans:</strong> no new cron triggers, no polling while hidden, Hyperdrive caching off, and no paid service without the owner's decision.</li>
   <li><strong>Prefer existing permissions.</strong> A new one needs a default for every role, a label, and an entry in <code>UPGRADE-LOG.md</code>.</li>
