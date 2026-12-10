@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMS Organisation Administrator Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+  :root {
+    --navy: #091c77; --navy-2: #0b2499; --navy-3: #1531a6; --navy-deep: #06125a;
+    --red: #d90b16; --red-hi: #ff4a50; --ice: #9be0ff;
+    --ink: #121836; --muted: #4f5875; --faint: #7a829c; --line: #e3e7f2; --soft: #f4f6fc; --paper: #ffffff;
+    --ok: #0f8a5f; --warn: #b26a00;
+    --head: "Plus Jakarta Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --body: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #dfe4f3; color: var(--ink); font: 10.5pt/1.6 var(--body); }
+  main { max-width: 210mm; margin: 0 auto; background: var(--paper); box-shadow: 0 10px 60px rgba(9, 28, 119, 0.18); }
+  .wrap { padding: 0 18mm; }
+  h1, h2, h3, h4 { font-family: var(--head); color: var(--navy); line-height: 1.2; margin: 0; }
+  p { margin: 0 0 3mm; }
+  b, strong { font-weight: 650; color: #0d1440; }
+  a { color: var(--navy-2); }
+  code, kbd { font: 600 9pt/1 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  kbd { display: inline-block; padding: 1.2mm 1.8mm; border: 1px solid #c9d0e6; border-bottom-width: 2px; border-radius: 1.6mm; background: #fff; color: var(--navy); }
+
+  /* ---------- Cover ---------- */
+  .cover { position: relative; height: 297mm; overflow: hidden; color: #fff; padding: 22mm 20mm;
+    background: radial-gradient(120% 80% at 85% 10%, #1a3cc0 0%, rgba(26, 60, 192, 0) 55%), radial-gradient(90% 60% at 0% 100%, #b3121c55 0%, rgba(179, 18, 28, 0) 60%), linear-gradient(160deg, #0b2499 0%, #091c77 45%, #06125a 100%);
+    break-after: page; }
+  .cover .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(155, 224, 255, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(155, 224, 255, 0.07) 1px, transparent 1px); background-size: 12mm 12mm; mask-image: linear-gradient(180deg, #000 0%, transparent 75%); }
+  .cover .rings { position: absolute; right: -45mm; top: 22mm; width: 160mm; height: 160mm; }
+  .cover .brandrow { position: relative; display: flex; align-items: center; gap: 4mm; font: 800 13pt var(--head); letter-spacing: 0.02em; }
+  .cover .brandrow svg { width: 13mm; height: 13mm; }
+  .cover .kicker { position: relative; margin-top: 52mm; display: inline-block; padding: 1.6mm 4mm; border-radius: 99px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.25); font: 600 9pt var(--body); letter-spacing: 0.14em; text-transform: uppercase; }
+  .cover h1 { position: relative; color: #fff; font-size: 46pt; letter-spacing: -0.03em; line-height: 1.02; margin-top: 7mm; }
+  .cover h1 em { font-style: normal; color: #ff4a50; } .cover h1 em span { color: #9be0ff; }
+  .cover .sub { position: relative; max-width: 120mm; margin-top: 7mm; font-size: 13pt; line-height: 1.5; color: #dfe6ff; }
+  .cover .hero { position: absolute; left: 20mm; right: 20mm; bottom: 27mm; border-radius: 3mm; overflow: hidden; box-shadow: 0 14mm 30mm rgba(0, 0, 0, 0.45), 0 0 0 0.4mm rgba(155, 224, 255, 0.35); }
+  .cover .hero img { width: 100%; display: block; }
+  .cover .foot { position: absolute; left: 20mm; right: 20mm; bottom: 14mm; display: flex; justify-content: space-between; font-size: 9pt; color: #c6d0ff; }
+  .cover .foot b { color: #fff; }
+
+  /* ---------- Inside pages ---------- */
+  section { padding-top: 14mm; }
+  .chapter { break-before: page; }
+  .chap-head { display: flex; align-items: flex-end; gap: 5mm; padding-bottom: 5mm; margin-bottom: 6mm; border-bottom: 1px solid var(--line); }
+  .chap-num { flex: none; width: 17mm; height: 17mm; border-radius: 4.5mm; display: grid; place-items: center; font: 800 20pt var(--head); color: #fff; background: linear-gradient(140deg, var(--navy-2), var(--navy) 60%, var(--navy-deep)); box-shadow: inset 0 -1.2mm 0 var(--red); }
+  .chap-head .eyebrow { font: 700 8pt var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); }
+  .chap-head h2 { font-size: 23pt; letter-spacing: -0.02em; }
+  h3 { font-size: 13.5pt; margin: 7mm 0 2.5mm; }
+  h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; }
+  .lead { font-size: 12pt; line-height: 1.55; color: #2a3256; margin-bottom: 5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1.2mm; }
+  .where { display: inline-flex; align-items: center; gap: 1.6mm; padding: 0.8mm 2.6mm; border-radius: 99px; background: #eef1fb; color: var(--navy); font: 600 8.6pt var(--body); }
+  .where::before { content: ""; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--red); }
+
+  /* Part dividers */
+  .part { break-before: page; height: 297mm; position: relative; overflow: hidden; color: #fff; padding: 0 20mm; display: flex; flex-direction: column; justify-content: center;
+    background: radial-gradient(80% 60% at 100% 0%, #1d40c9 0%, rgba(29, 64, 201, 0) 60%), linear-gradient(170deg, #0b2499, #091c77 55%, #06125a); }
+  .part .big { position: absolute; right: -8mm; bottom: -30mm; font: 800 230pt/1 var(--head); color: rgba(255, 255, 255, 0.06); letter-spacing: -0.05em; }
+  .part .lbl { font: 700 9pt var(--body); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ice); }
+  .part h2 { color: #fff; font-size: 38pt; letter-spacing: -0.03em; margin: 4mm 0 6mm; }
+  .part p { font-size: 12.5pt; color: #dbe3ff; max-width: 130mm; }
+  .part .chips { display: flex; flex-wrap: wrap; gap: 2.5mm; margin-top: 8mm; max-width: 150mm; }
+  .part .chips span { padding: 1.6mm 3.6mm; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.08); font-size: 9.5pt; }
+
+  /* Screenshots */
+  figure { margin: 5mm 0 6mm; break-inside: avoid; }
+  .frame { border-radius: 3mm; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px #d6dcef, 0 3mm 9mm rgba(9, 28, 119, 0.14); }
+  .frame .bar { height: 6mm; display: flex; align-items: center; gap: 1.4mm; padding: 0 3mm; background: linear-gradient(#f6f8fd, #eceffa); border-bottom: 1px solid #dde2f1; }
+  .frame .bar i { width: 2.2mm; height: 2.2mm; border-radius: 50%; background: #ff5f57; }
+  .frame .bar i:nth-child(2) { background: #febc2e; } .frame .bar i:nth-child(3) { background: #28c840; }
+  .frame .bar span { margin-left: 3mm; flex: 1; max-width: 95mm; height: 3.6mm; border-radius: 99px; background: #fff; border: 1px solid #dfe3f0; font: 500 6.6pt/3.4mm var(--body); color: var(--faint); padding-left: 2.5mm; }
+  .canvas { position: relative; }
+  .canvas img { display: block; width: 100%; }
+  .pin { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: 6.4mm; height: 6.4mm; border-radius: 50%; display: grid; place-items: center; font: 800 8.5pt var(--head); font-style: normal; color: #fff; background: var(--red); box-shadow: 0 0 0 0.8mm #fff, 0 1mm 3mm rgba(0, 0, 0, 0.35); }
+  figcaption { margin-top: 2.6mm; font-size: 8.8pt; color: var(--muted); }
+  figcaption b { color: var(--navy); }
+  .crop { max-width: 120mm; }
+  .crop.center { margin-left: auto; margin-right: auto; }
+
+  /* Numbered legend under annotated screenshots */
+  .keys { list-style: none; padding: 0; margin: 4mm 0 5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm 6mm; }
+  .keys li { display: flex; gap: 2.6mm; margin: 0; font-size: 9.6pt; line-height: 1.45; }
+  .keys li::before { content: attr(data-n); flex: none; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font: 800 7.8pt var(--head); margin-top: 0.3mm; }
+
+  /* Steps */
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 4mm 0 5mm; display: grid; gap: 2.6mm; }
+  .steps li { counter-increment: s; position: relative; margin: 0; padding: 3mm 4mm 3mm 14mm; border-radius: 3mm; background: var(--soft); border: 1px solid var(--line); break-inside: avoid; }
+  .steps li::before { content: counter(s); position: absolute; left: 3.6mm; top: 2.8mm; width: 7mm; height: 7mm; border-radius: 2mm; display: grid; place-items: center; background: var(--navy); color: #fff; font: 800 9.5pt var(--head); }
+
+  /* Callouts */
+  .call { display: flex; gap: 3.5mm; margin: 4mm 0 5mm; padding: 3.6mm 4.5mm; border-radius: 3mm; break-inside: avoid; background: #eef5ff; border-left: 1.2mm solid var(--navy-2); }
+  .call::before { content: "i"; flex: none; width: 6mm; height: 6mm; border-radius: 50%; display: grid; place-items: center; background: var(--navy-2); color: #fff; font: 800 9pt var(--head); }
+  .call.tip { background: #ecf9f3; border-color: var(--ok); } .call.tip::before { content: "★"; background: var(--ok); font-size: 8pt; }
+  .call.warn { background: #fff3f3; border-color: var(--red); } .call.warn::before { content: "!"; background: var(--red); }
+  .call p:last-child { margin: 0; }
+  .call b:first-child { color: inherit; }
+
+  /* Cards and grids */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 4mm 0 5mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin: 4mm 0 5mm; }
+  .card { padding: 4mm; border-radius: 3mm; border: 1px solid var(--line); background: #fff; break-inside: avoid; box-shadow: 0 1mm 3mm rgba(9, 28, 119, 0.05); }
+  .card h4 { margin-top: 0; display: flex; align-items: center; gap: 2mm; }
+  .card p { font-size: 9.4pt; color: #39415f; margin: 0; }
+  .card .tag { display: inline-block; font: 700 7.4pt var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--red); margin-bottom: 1mm; }
+  .card.navy { background: linear-gradient(150deg, var(--navy-2), var(--navy)); border: 0; }
+  .card.navy h4, .card.navy p { color: #fff; } .card.navy p { color: #d8e0ff; }
+  .dot { width: 2.6mm; height: 2.6mm; border-radius: 50%; background: var(--red); flex: none; }
+
+  /* How it fits together */
+  .stack { display: grid; gap: 2.4mm; margin: 5mm 0; }
+  .stack div { display: flex; align-items: center; gap: 4mm; padding: 3.4mm 5mm; border-radius: 3mm; color: #fff; font-size: 9.6pt; }
+  .stack div b { color: #fff; min-width: 34mm; font: 700 11pt var(--head); }
+  .stack div:nth-child(1) { background: #06125a; } .stack div:nth-child(2) { background: #091c77; margin-left: 8mm; }
+  .stack div:nth-child(3) { background: #0b2499; margin-left: 16mm; } .stack div:nth-child(4) { background: #1531a6; margin-left: 24mm; }
+  .stack div:nth-child(5) { background: linear-gradient(90deg, #d90b16, #ff4a50); margin-left: 32mm; }
+
+  /* Lifecycle ribbon */
+  .ribbon { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6mm; margin: 4mm 0 5mm; }
+  .ribbon div { padding: 3mm 2.6mm; border-radius: 2.4mm; background: var(--soft); border-top: 1.2mm solid var(--navy-2); font-size: 8.4pt; line-height: 1.4; color: #39415f; }
+  .ribbon b { display: block; color: var(--navy); font: 700 9.4pt var(--head); margin-bottom: 1mm; }
+  .ribbon div:last-child { border-top-color: var(--red); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 4mm 0 5mm; font-size: 9.3pt; break-inside: auto; border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; }
+  th { text-align: left; background: var(--navy); color: #fff; font: 600 8.8pt var(--body); padding: 2.4mm 3mm; }
+  td { padding: 2.3mm 3mm; border-top: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #f8f9fd; }
+  table.tight td { padding-top: 1.5mm; padding-bottom: 1.5mm; }
+  .asks { display: flex; flex-wrap: wrap; gap: 2mm; margin: 2mm 0 4mm; }
+  .asks span { padding: 1.6mm 3.4mm; border-radius: 99px; background: #eef1fb; border: 1px solid #dbe1f5; color: var(--navy); font-size: 9pt; }
+  td.c { text-align: center; color: var(--ok); font-weight: 700; }
+
+  /* Contents */
+  .toc { columns: 2; column-gap: 10mm; margin-top: 6mm; }
+  .toc .grp { break-inside: avoid; margin-bottom: 6mm; }
+  .toc .grp > span { display: block; font: 700 8pt var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--red); margin-bottom: 2mm; }
+  .toc a { display: flex; gap: 3mm; padding: 1.6mm 0; border-bottom: 1px dashed #dbe0ee; text-decoration: none; color: var(--ink); font-size: 10pt; }
+  .toc a i { font-style: normal; font: 800 9pt var(--head); color: var(--navy-2); width: 6mm; }
+
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 5mm 0; }
+  .quick div { padding: 4mm 3.4mm; border-radius: 3mm; background: linear-gradient(160deg, #0b2499, #091c77); color: #dbe3ff; font-size: 8.8pt; line-height: 1.45; break-inside: avoid; }
+  .quick b { display: block; color: #fff; font: 700 10.5pt var(--head); margin-bottom: 1.4mm; }
+  .quick em { font-style: normal; display: block; font: 800 15pt var(--head); color: var(--red-hi); margin-bottom: 1mm; }
+
+  .endnote { margin: 10mm 0 0; padding: 7mm 0 14mm; border-top: 1px solid var(--line); color: var(--faint); font-size: 8.6pt; display: flex; justify-content: space-between; }
+
+  /* ---------- Admin guide additions ---------- */
+  .cover .kicker { margin-top: 26mm; }
+  .cover h1 { font-size: 40pt; }
+  .pin { width: 5.4mm; height: 5.4mm; font-size: 7.6pt; }
+  figure .frame, figure figcaption { max-width: 152mm; margin-left: auto; margin-right: auto; }
+  .endnote { margin-top: 6mm; padding: 4mm 0 0; }
+
+  .cover .tiles { position: absolute; left: 20mm; right: 20mm; bottom: 30mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .cover .tiles div { position: relative; padding: 5mm 5mm 4.5mm; border-radius: 3.5mm; background: linear-gradient(160deg, rgba(255,255,255,0.13), rgba(255,255,255,0.04)); border: 1px solid rgba(155,224,255,0.28); box-shadow: 0 6mm 16mm rgba(0,0,0,0.25); }
+  .cover .tiles svg { width: 9mm; height: 9mm; display: block; margin-bottom: 3mm; }
+  .cover .tiles b { display: block; font: 700 12pt var(--head); color: #fff; margin-bottom: 1mm; }
+  .cover .tiles span { font-size: 8.6pt; line-height: 1.45; color: #c9d4ff; }
+  .cover .tiles i { position: absolute; right: 4.5mm; top: 4mm; font: 800 9pt var(--head); font-style: normal; color: #ff4a50; letter-spacing: 0.05em; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 4mm 0 5mm; }
+  .levels div { padding: 4mm; border-radius: 3mm; border: 1px solid var(--line); background: #fff; break-inside: avoid; }
+  .levels div.me { background: linear-gradient(150deg, var(--navy-2), var(--navy)); border: 0; color: #d8e0ff; box-shadow: 0 3mm 8mm rgba(9,28,119,0.25); }
+  .levels div.me b, .levels div.me h4 { color: #fff; }
+  .levels h4 { margin: 0 0 1.5mm; font-size: 11pt; }
+  .levels p { font-size: 9pt; margin: 0 0 2mm; }
+  .levels small { display: block; font: 700 7.4pt var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); margin-bottom: 1.5mm; }
+  .levels div.me small { color: var(--red-hi); }
+  .levels ul { font-size: 8.8pt; margin: 0; padding-left: 4mm; }
+  .check { list-style: none; padding: 0; margin: 4mm 0 5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm 5mm; }
+  .check li { display: flex; gap: 3mm; margin: 0; padding: 3mm 3.6mm; border-radius: 3mm; background: var(--soft); border: 1px solid var(--line); font-size: 9.3pt; line-height: 1.45; break-inside: avoid; }
+  .check li::before { content: ""; flex: none; width: 4.4mm; height: 4.4mm; margin-top: 0.4mm; border-radius: 1.2mm; border: 1.6px solid var(--navy-2); background: #fff; }
+  .check li b { display: block; color: var(--navy); }
+  .path { display: flex; flex-wrap: wrap; gap: 0; margin: 4mm 0 5mm; }
+  .path span { position: relative; padding: 2.6mm 5mm 2.6mm 7mm; background: var(--navy); color: #fff; font: 600 8.8pt var(--body); clip-path: polygon(0 0, calc(100% - 3mm) 0, 100% 50%, calc(100% - 3mm) 100%, 0 100%, 3mm 50%); margin-right: -1.4mm; }
+  .path span:first-child { clip-path: polygon(0 0, calc(100% - 3mm) 0, 100% 50%, calc(100% - 3mm) 100%, 0 100%); padding-left: 5mm; }
+  .path span:nth-child(2n) { background: var(--navy-2); }
+  .path span:last-child { background: var(--red); }
+  .eq { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; margin: 4mm 0 5mm; }
+  .eq div { border-radius: 3mm; padding: 3.6mm 4mm; color: #fff; font-size: 9pt; line-height: 1.45; break-inside: avoid; }
+  .eq b { display: block; font: 800 13pt var(--head); margin-bottom: 1mm; color: #fff; letter-spacing: 0.04em; }
+  .eq div:nth-child(1) { background: #0b2499; } .eq div:nth-child(2) { background: #091c77; } .eq div:nth-child(3) { background: linear-gradient(120deg, #d90b16, #ff4a50); }
+  .eq div p { margin: 0; color: #e4eaff; }
+  td code { font-size: 8.4pt; }
+
+  @page { size: A4; margin: 13mm 0 12mm 0; }
+  @page full { margin: 0; }
+  .cover, .part { page: full; }
+  @media print {
+    body { background: #fff; }
+    main { box-shadow: none; max-width: none; }
+    .chapter, .part, .print-break { break-before: page; }
+    section { padding-top: 0; }
+    h3, h4, .chap-head { break-after: avoid; }
+    .keep { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ================= COVER ================= -->
+<div class="cover">
+  <div class="grid"></div><svg class="rings" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2a33"/><stop offset="1" stop-color="#9be0ff"/></linearGradient></defs><circle cx="80" cy="80" r="74" fill="none" stroke="url(#rg)" stroke-width="1.4" opacity=".6"/><circle cx="80" cy="80" r="52" fill="none" stroke="url(#rg)" stroke-width=".7" opacity=".4"/><circle cx="80" cy="80" r="30" fill="none" stroke="url(#rg)" stroke-width=".5" opacity=".3"/><circle cx="80" cy="80" r="74" fill="none" stroke="#ff4a50" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="60 400" transform="rotate(-70 80 80)"/><circle cx="80" cy="80" r="52" fill="none" stroke="#9be0ff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="30 400" transform="rotate(120 80 80)"/></svg>
+  <div class="brandrow">
+    <svg viewBox="11 9 41 46" aria-hidden="true"><mask id="pmsgap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><circle cx="44" cy="28.5" r="7.8" fill="#000"/></mask><g mask="url(#pmsgap)" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 47.5V16.5H32a12 12 0 0 1 12 12" stroke="#fff"/><path d="M44 28.5a12 12 0 0 1-12 12h-4.5" stroke="#9be0ff" stroke-opacity=".5"/></g><circle cx="44" cy="28.5" r="5.6" fill="#ff4a50"/></svg>
+    PMS · Project Management System
+  </div>
+  <div class="kicker">Organisation Administrator Guide · December 2026</div>
+  <h1>Set it up.<br>Keep it <em>safe.</em><br><em><span>Make it yours.</span></em></h1>
+  <p class="sub">Everything an Organisation Administrator needs to run PMS: your organisation's look, its workspaces and people, sign-in security, how work flows, and the connections that keep everyone informed.</p>
+  <div class="tiles">
+    <div><i>02</i><svg viewBox="0 0 24 24" fill="none" stroke="#9be0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18M3.5 9h17M3.5 15h17"/></svg><b>Your organisation</b><span>Profile, branding and a theme from your logo, workspaces, templates.</span></div>
+    <div><i>03</i><svg viewBox="0 0 24 24" fill="none" stroke="#9be0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/></svg><b>People and access</b><span>Invitations, roles, passwords, two-step sign-in and the audit trail.</span></div>
+    <div><i>04</i><svg viewBox="0 0 24 24" fill="none" stroke="#9be0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="5" rx="1.5"/><rect x="15" y="4" width="6" height="5" rx="1.5"/><rect x="9" y="15" width="6" height="5" rx="1.5"/><path d="M9 6.5h6M6 9v3.5h6V15M18 9v3.5h-6"/></svg><b>How work flows</b><span>The project lifecycle, workflows, fields, SLAs and automations.</span></div>
+    <div><i>05</i><svg viewBox="0 0 24 24" fill="none" stroke="#9be0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l3-7 3 14 3-7h3"/></svg><b>Connect and inform</b><span>Email and Teams, notification schemes, GitHub, webhooks and links.</span></div>
+    <div><i>05</i><svg viewBox="0 0 24 24" fill="none" stroke="#ff4a50" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.7z"/></svg><b>Yamurai</b><span>Models, budgets, rate limits, documents and one-click skills.</span></div>
+    <div><i>06</i><svg viewBox="0 0 24 24" fill="none" stroke="#9be0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h7M9 14h7M9 18h4"/></svg><b>Reference</b><span>Good practice, troubleshooting and "I need to…" answers.</span></div>
+  </div>
+  <div class="foot"><span>For Organisation Administrators and workspace Administrators</span><span><b>Powered by Yamurai OmniContact</b></span></div>
+</div>
+
+<!-- ================= CONTENTS ================= -->
+<section class="wrap" id="contents">
+  <div class="chap-head"><div><div class="eyebrow">Inside this guide</div><h2>Contents</h2></div></div>
+  <p class="lead">Start with Part 1: it explains what your role covers and gives you a checklist for setting up a new organisation. After that, go straight to the chapter for the job in hand.</p>
+  <div class="toc">
+    <div class="grp"><span>Part 1 · Your role</span>
+      <a href="#role"><i>1</i>What an Organisation Administrator does</a>
+      <a href="#firstday"><i>2</i>Setting up: your first day</a>
+    </div>
+    <div class="grp"><span>Part 2 · Your organisation</span>
+      <a href="#profile"><i>3</i>Profile, branding and theme</a>
+      <a href="#workspaces"><i>4</i>Workspaces and templates</a>
+    </div>
+    <div class="grp"><span>Part 3 · People and access</span>
+      <a href="#people"><i>5</i>Adding people</a>
+      <a href="#accounts"><i>6</i>Looking after accounts</a>
+      <a href="#roles"><i>7</i>Roles and permissions</a>
+      <a href="#signin"><i>8</i>Passwords, two-step and sign-in</a>
+      <a href="#logs"><i>9</i>The audit and activity logs</a>
+    </div>
+    <div class="grp"><span>Part 4 · How work flows</span>
+      <a href="#lifecycle"><i>10</i>The Project Lifecycle</a>
+      <a href="#workflows"><i>11</i>Workflows and approvals</a>
+      <a href="#types"><i>12</i>Item types, fields and security levels</a>
+      <a href="#slas"><i>13</i>SLAs and the service desk</a>
+      <a href="#automations"><i>14</i>Automations</a>
+    </div>
+    <div class="grp"><span>Part 5 · Connect and inform</span>
+      <a href="#delivery"><i>15</i>Email, Teams and notifications</a>
+      <a href="#connect"><i>16</i>Integrations, links and limits</a>
+      <a href="#yamurai"><i>17</i>Yamurai for your organisation</a>
+    </div>
+    <div class="grp"><span>Part 6 · Reference</span>
+      <a href="#practice"><i>18</i>Good practice and security</a>
+      <a href="#trouble"><i>19</i>Troubleshooting</a>
+      <a href="#ineed"><i>20</i>Quick reference: I need to…</a>
+    </div>
+  </div>
+  <div class="call tip"><p><b>Two kinds of administrator.</b> Some settings belong to the whole organisation and only Organisation Administrators see them. Others belong to one workspace and any Administrator of that workspace can change them. Each chapter's <span class="where">Settings → …</span> label shows where to find the page.</p></div>
+  <div class="call"><p><b>About the pictures.</b> The screenshots come from a demo organisation, Yamurai OmniContact, with made-up projects and people. Your colours, logo and names will be your own.</p></div>
+</section>
+
+<!-- ================= PART 1 ================= -->
+<div class="part">
+  <div class="big">01</div>
+  <div class="lbl">Part 1</div>
+  <h2>Your role</h2>
+  <p>What an Organisation Administrator can do, how that differs from the other levels, and a checklist for setting up a new organisation.</p>
+  <div class="chips"><span>Who does what</span><span>Where your settings are</span><span>First-day checklist</span></div>
+</div>
+
+<section class="wrap chapter" id="role">
+  <div class="chap-head"><div class="chap-num">1</div><div><div class="eyebrow">Your role</div><h2>What an Organisation Administrator does</h2></div></div>
+  <p class="lead">PMS holds several organisations, each completely separate. Inside yours you look after the whole organisation: how it looks, its workspaces, its people and their roles, and the rules everyone signs in under.</p>
+  <div class="levels">
+    <div><small>Above you</small><h4>Platform Administrator</h4><p>Runs PMS itself, from the platform console.</p><ul><li>Creates, renames, suspends and archives organisations</li><li>Gives each its first administrator</li><li>Can't open your organisation's data</li></ul></div>
+    <div class="me"><small>You</small><h4>Organisation Administrator</h4><p>Runs your organisation, from Settings → <b>Organisation</b>.</p><ul><li>Profile, branding, theme</li><li>Workspaces and templates</li><li>People, roles and permissions</li><li>Passwords, two-step, sign-in, Email &amp; Teams</li></ul></div>
+    <div><small>Beside you</small><h4>Workspace Administrator</h4><p>The Administrator role in one workspace, from Settings → <b>This workspace</b>.</p><ul><li>Workflows, item types, fields</li><li>SLAs, automations, service desk</li><li>Integrations and its own audit log</li></ul></div>
+  </div>
+  <p>An Organisation Administrator is usually also the Administrator of each workspace, so you'll normally see both groups of settings. The read-only <b>Viewer</b> role sits at the other end: viewers see what a workspace shows and can change only their own account, notifications and chat.</p>
+
+  <h3>Where your settings are</h3>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings</span></div><div class="canvas"><img src="img/admin-guide/org-profile.jpg" alt="Settings, with the organisation profile open"><i class="pin" style="--x:11.8%;--y:86.8%">1</i><i class="pin" style="--x:25.7%;--y:17.3%">2</i><i class="pin" style="--x:25.3%;--y:63%">3</i></div></div>
+    <figcaption><b>Settings.</b> Everything in this guide starts here.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Settings</b> in the sidebar opens one page with a menu down its left side.</span></li>
+    <li data-n="2"><span><b>Your account:</b> your own profile, appearance and notifications. Everyone has these.</span></li>
+    <li data-n="3"><span><b>Organisation:</b> only Organisation Administrators see this group. Scroll the menu for <b>This workspace</b> and the remaining <b>Settings</b> pages.</span></li>
+  </ol>
+  <table class="tight">
+    <tr><th style="width:24%">Menu group</th><th>Pages</th><th style="width:22%">Applies to</th></tr>
+    <tr><td><b>Organisation</b></td><td>Profile, Branding, Workspaces, Members &amp; roles, Roles &amp; permissions, Templates, Project Lifecycle, Yamurai, Audit log</td><td>Every workspace</td></tr>
+    <tr><td><b>This workspace</b></td><td>Workflows, Item types, SLAs, Fields, Automations, Yamurai documents, Yamurai skills, Users, Audit log, Activity log</td><td>The workspace you have open</td></tr>
+    <tr><td><b>Settings</b></td><td>Password &amp; sign-in, Email &amp; Teams, Workload limits, View-only links, Integrations, Notification schemes, Security levels, Service desk</td><td>Organisation-wide or per workspace, as each page says</td></tr>
+  </table>
+  <div class="call"><p><b>Pick the right workspace first.</b> Pages under <b>This workspace</b> change only the workspace shown in the top bar. To set up another workspace, switch to it with the workspace switcher, then come back to Settings.</p></div>
+</section>
+
+<section class="wrap chapter" id="firstday">
+  <div class="chap-head"><div class="chap-num">2</div><div><div class="eyebrow">Your role</div><h2>Setting up: your first day</h2></div></div>
+  <p class="lead">A Platform Administrator creates your organisation and sends you a sign-in link, your username and a temporary password. A new organisation starts with one workspace, <b>Projects</b>, and standard statuses, workflows, security levels, notification schemes, holidays and service desk request types.</p>
+  <ol class="steps">
+    <li><b>Sign in and choose your password.</b> Open the link (or type your organisation's code on the PMS front page), sign in with the temporary password, and choose your own. Then turn on two-step verification for yourself under <b>Your account → Security &amp; privacy</b>: you need it before you can require it of other administrators.</li>
+  </ol>
+  <p>Then work down this checklist. Each item links to the chapter that explains it.</p>
+  <ul class="check">
+    <li><span><b>Profile</b>Time zone, working days and hours, contact email. SLA clocks and digests depend on them. <a href="#profile">Chapter 3</a></span></li>
+    <li><span><b>Branding and theme</b>Name, logos, icon and colours, then a theme from your logo. <a href="#profile">Chapter 3</a></span></li>
+    <li><span><b>Workspaces</b>One for each team or kind of work, from a template if one fits. <a href="#workspaces">Chapter 4</a></span></li>
+    <li><span><b>Password &amp; sign-in</b>Password rules, two-step for administrators, lock-out limits. <a href="#signin">Chapter 8</a></span></li>
+    <li><span><b>Email &amp; Teams</b>Connect email first, so invitations arrive by themselves. <a href="#delivery">Chapter 15</a></span></li>
+    <li><span><b>Roles &amp; permissions</b>Check what each role may do before people arrive. <a href="#roles">Chapter 7</a></span></li>
+    <li><span><b>Invite people</b>By email, from a CSV file, or with a temporary password. <a href="#people">Chapter 5</a></span></li>
+    <li><span><b>Project Lifecycle</b>Your stages, gates, sign-offs and targets. <a href="#lifecycle">Chapter 10</a></span></li>
+    <li><span><b>Workflows and fields</b>How work items move, and what they record. <a href="#workflows">Chapter 11</a></span></li>
+    <li><span><b>Yamurai</b>Which models, which roles, and monthly budgets. <a href="#yamurai">Chapter 17</a></span></li>
+  </ul>
+  <div class="call warn"><p><b>Remove demo data before connecting email.</b> If the Email &amp; Teams page warns that demo projects are still in PMS, have them removed first. Otherwise staff will get summaries about made-up work.</p></div>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<div class="part">
+  <div class="big">02</div>
+  <div class="lbl">Part 2</div>
+  <h2>Your organisation</h2>
+  <p>Make PMS look and behave like your organisation's own system, and give each team its own workspace.</p>
+  <div class="chips"><span>Profile</span><span>Branding</span><span>Theme from your logo</span><span>Workspaces</span><span>Templates</span></div>
+</div>
+
+<section class="wrap chapter" id="profile">
+  <div class="chap-head"><div class="chap-num">3</div><div><div class="eyebrow">Your organisation</div><h2>Profile, branding and theme</h2></div></div>
+  <p class="lead">The profile tells PMS when your organisation works. Branding and the theme decide how PMS looks to your people, on the sign-in page, inside the app, in emails and on every printed report.</p>
+  <h3>The profile</h3>
+  <p><span class="where">Settings → Organisation → Profile</span></p>
+  <div class="grid3">
+    <div class="card"><h4><span class="dot"></span>Time zone</h4><p>Schedules, digests, automations and SLA clocks all run on it.</p></div>
+    <div class="card"><h4><span class="dot"></span>Working days and hours</h4><p>SLA targets count only these hours, and skip public holidays.</p></div>
+    <div class="card"><h4><span class="dot"></span>Contact email</h4><p>Where PMS and its people can reach your organisation.</p></div>
+  </div>
+
+  <h3>Branding</h3>
+  <p><span class="where">Settings → Organisation → Branding</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Branding</span></div><div class="canvas"><img src="img/admin-guide/branding.jpg" alt="The Branding page"><i class="pin" style="--x:16%;--y:29.2%">1</i><i class="pin" style="--x:39.8%;--y:29.2%">2</i><i class="pin" style="--x:93.6%;--y:29.2%">3</i><i class="pin" style="--x:93.4%;--y:61%">4</i><i class="pin" style="--x:28.1%;--y:71.2%">5</i><i class="pin" style="--x:78.4%;--y:71.2%">6</i></div></div>
+    <figcaption><b>Branding.</b> Changes apply to the whole organisation.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Display name:</b> "Sign in to …", tab titles and emails.</span></li>
+    <li data-n="2"><span><b>Accent colour:</b> main buttons, links, the active page and focus rings.</span></li>
+    <li data-n="3"><span><b>Sign-in tint, sidebar colour and highlight</b> (optional). Without them the sidebar is neutral with your accent.</span></li>
+    <li data-n="4"><span><b>The contrast check.</b> If a colour is too light or dark for a theme, a safe shade is used there. Nothing is refused.</span></li>
+    <li data-n="5"><span><b>Two logos:</b> one for light backgrounds, one (usually white) for dark ones such as the sidebar.</span></li>
+    <li data-n="6"><span><b>Square icon:</b> the browser tab and small places. Without one, your initials stand in.</span></li>
+  </ol>
+  <div class="grid2">
+    <div class="card"><span class="tag">Images</span><h4>What to upload</h4><p>PNG, WebP or JPEG up to 512 KB each; PMS resizes them. SVG isn't accepted. A replaced image is saved at once and everyone sees it at their next page load.</p></div>
+    <div class="card"><span class="tag">Where it shows</span><h4>Far beyond the app</h4><p>Your sign-in page, the sidebar and tab, emails, Teams posts, the executive page, the service desk portal, every printed or PDF report (as a letterhead) and the Excel report.</p></div>
+  </div>
+  <div class="call"><p><b>Some things never change colour.</b> Status colours (on track, at risk, overdue) look the same in every organisation, so nobody misreads them. The PMS front page stays neutral and never lists organisations.</p></div>
+
+  <h3>The theme, generated from your logo</h3>
+  <p>Below Branding, <b>Theme</b> turns your logo into a full colour theme for the sidebar, header, buttons, links and charts, in light and dark.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Branding · Theme</span></div><div class="canvas"><img src="img/admin-guide/branding-3.jpg" alt="The preview and the Theme panel"></div></div>
+    <figcaption><b>Preview and Theme.</b> The preview shows the platform page, your sign-in page and the app in each theme. <b>Generate from the logo</b> starts a theme.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><b>Generate from the logo.</b> PMS shows the colours it found and the role it gave each. A logo with no colour gets a neutral theme: click the primary swatch to pick a brand colour.</li>
+    <li><b>Choose a variation:</b> <b>Subtle</b> (brand on buttons and links, a neutral sidebar), <b>Balanced</b> (recommended: a branded sidebar and header band) or <b>Immersive</b> (gradients and a soft glow).</li>
+    <li><b>Fine-tune</b> if you like: swap primary and secondary, vibrancy, corners and font. The panel checks every colour pair is readable and that chart colours stay distinct for colour-blind people.</li>
+    <li><b>Save draft</b>, then <b>Preview as me</b>. Nobody else sees anything until you <b>Publish</b>; everyone gets it at their next page load.</li>
+  </ol>
+  <p>Every version is kept under <b>History</b>, and <b>Restore</b> publishes an old one again. <b>Turn the theme off</b> goes back to the accent colour. When the logo changes, PMS generates a new theme and keeps it as a draft, and tells the other administrators.</p>
+</section>
+
+<section class="wrap chapter" id="workspaces">
+  <div class="chap-head"><div class="chap-num">4</div><div><div class="eyebrow">Your organisation</div><h2>Workspaces and templates</h2></div></div>
+  <p class="lead">A workspace is an area for one team or kind of work, such as Projects, HR or Marketing. Each has its own projects, work items, workflow, fields and automations, and nothing in one is visible from another.</p>
+  <p><span class="where">Settings → Organisation → Workspaces → Add workspace</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Workspaces</span></div><div class="canvas"><img src="img/admin-guide/workspace-add.jpg" alt="The Add workspace form"><i class="pin" style="--x:12.6%;--y:22.4%">1</i><i class="pin" style="--x:33.6%;--y:22.4%">2</i><i class="pin" style="--x:80.4%;--y:22.4%">3</i><i class="pin" style="--x:13.2%;--y:47.1%">4</i><i class="pin" style="--x:15.6%;--y:60%">5</i><i class="pin" style="--x:77%;--y:87.3%">6</i></div></div>
+    <figcaption><b>Adding a workspace.</b> You become its first member, as its Administrator.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Name</b>, such as Marketing.</span></li>
+    <li data-n="2"><span><b>Key:</b> 2 to 10 capital letters or digits, such as MKT.</span></li>
+    <li data-n="3"><span><b>Visibility:</b> <b>Members only</b>, or <b>Whole organisation</b>, where anyone may open it as a Viewer.</span></li>
+    <li data-n="4"><span><b>Icon</b>, colour and description, shown in the workspace switcher.</span></li>
+    <li data-n="5"><span><b>Start from:</b> a blank workspace, a template, or a copy of another workspace's set-up.</span></li>
+    <li data-n="6"><span><b>Edit</b> or <b>Archive</b> an existing workspace.</span></li>
+  </ol>
+  <div class="grid2">
+    <div class="card"><span class="tag">Copying a workspace</span><h4>What comes across</h4><p>Its workflow, custom fields, automation rules and workload limits. No projects or work items are copied, and the copied rules start <b>switched off</b>: check them before turning them on.</p></div>
+    <div class="card"><span class="tag">Archiving</span><h4>Nothing is deleted</h4><p>Archive closes a workspace to everyone; <b>Reactivate</b> opens it again. You can't archive the last active workspace, or the one you have open.</p></div>
+  </div>
+  <h3>Templates</h3>
+  <p><span class="where">Settings → Organisation → Templates</span> lists the built-in templates and your organisation's own.</p>
+  <table class="tight">
+    <tr><th style="width:26%">Built-in template</th><th>What it gives you</th></tr>
+    <tr><td><b>Software Development</b></td><td>Backlog through to Done, with code review and QA.</td></tr>
+    <tr><td><b>Marketing</b></td><td>Idea through to Reporting, for campaigns, content pieces, social posts and events.</td></tr>
+    <tr><td><b>HR</b></td><td>Requests that are reviewed, then approved or rejected.</td></tr>
+    <tr><td><b>Projects (general)</b></td><td>To Do, In Progress, Blocked, In Review, Done.</td></tr>
+  </table>
+  <p>To make your own, set a workspace up the way you like, then use <b>Save a workspace as a template</b>. A template keeps the workflow, item types and fields, but not projects, work, people or automation rules. Each new workspace gets its own copy, to change freely.</p>
+</section>
+
+<!-- ================= PART 3 ================= -->
+<div class="part">
+  <div class="big">03</div>
+  <div class="lbl">Part 3</div>
+  <h2>People and access</h2>
+  <p>Bring people in, give each the right role in each workspace, keep sign-in safe, and see who changed what.</p>
+  <div class="chips"><span>Invitations</span><span>CSV import</span><span>Accounts</span><span>Roles &amp; permissions</span><span>Two-step</span><span>Audit log</span></div>
+</div>
+
+<section class="wrap chapter" id="people">
+  <div class="chap-head"><div class="chap-num">5</div><div><div class="eyebrow">People and access</div><h2>Adding people</h2></div></div>
+  <p class="lead">Everyone in your organisation is listed on one page, with their role in every workspace. Add people in whichever of three ways suits.</p>
+  <p><span class="where">Settings → Organisation → Members &amp; roles</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Members &amp; roles</span></div><div class="canvas"><img src="img/admin-guide/members.jpg" alt="Members and roles"><i class="pin" style="--x:39.8%;--y:4.2%">1</i><i class="pin" style="--x:32.1%;--y:26.8%">2</i><i class="pin" style="--x:54.6%;--y:26.8%">3</i><i class="pin" style="--x:71.4%;--y:26.8%">4</i><i class="pin" style="--x:3.6%;--y:28.1%">5</i><i class="pin" style="--x:85.7%;--y:26.8%">6</i></div></div>
+    <figcaption><b>Members &amp; roles.</b> One row per person, one column per workspace.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Three ways in:</b> Invite by email, Import CSV, Add with a temporary password.</span></li>
+    <li data-n="2"><span><b>A role per workspace.</b> Change it here at any time; <b>Not in it</b> takes them out.</span></li>
+    <li data-n="3"><span><b>Organisation Admin:</b> manages workspaces, people and organisation settings.</span></li>
+    <li data-n="4"><span><b>Manages organisations:</b> shown only in the owner organisation. See the note below.</span></li>
+    <li data-n="5"><span><b>The pencil</b> edits their account: name, username, email, reset, unlock.</span></li>
+    <li data-n="6"><span><b>Deactivate</b> or <b>Remove</b>. See the next chapter for the difference.</span></li>
+  </ol>
+
+  <h3>Invite by email (recommended)</h3>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Members &amp; roles · Invite</span></div><div class="canvas"><img src="img/admin-guide/invite.jpg" alt="The invitation form"><i class="pin" style="--x:12.4%;--y:27.4%">1</i><i class="pin" style="--x:24.6%;--y:41.1%">2</i><i class="pin" style="--x:68.6%;--y:62.5%">3</i><i class="pin" style="--x:3.1%;--y:69.8%">4</i></div></div>
+    <figcaption><b>Inviting someone.</b> The username comes from the email unless you give one.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><b>Email and full name</b> <b>(1)</b>, and if you like a username and title.</li>
+    <li><b>A role in each workspace</b> <b>(2)</b>, or "Not in it". They need at least one workspace. A Developer works in one workspace only; Administrators, Managers and Projects Assistants can also see every other workspace, read-only.</li>
+    <li><b>Organisation Administrator</b> <b>(3)</b>: tick it only for people who should run the organisation's settings.</li>
+    <li><b>Send invitation</b> <b>(4)</b>. They get their username, your organisation's code and a link to choose a password. The link works once, within 72 hours.</li>
+  </ol>
+  <div class="call"><p><b>No email set up yet?</b> PMS shows the invitation link once instead. Send it to them through a safe channel, never in a public chat.</p></div>
+
+  <h3>Import CSV, for many people at once</h3>
+  <p>The first row names the columns. <code>email</code>, <code>name</code>, <code>workspace</code> and <code>role</code> are required; <code>username</code>, <code>title</code> and <code>orgadmin</code> are optional.</p>
+  <table class="tight keep">
+    <tr><th>email</th><th>name</th><th>workspace</th><th>role</th><th>orgadmin</th></tr>
+    <tr><td><code>t.moyo@example.com</code></td><td>Tendai Moyo</td><td><code>PROJECTS;HR</code></td><td>Manager</td><td></td></tr>
+    <tr><td><code>r.ncube@example.com</code></td><td>Rudo Ncube</td><td><code>PROJECTS</code></td><td>Developer</td><td></td></tr>
+    <tr><td><code>f.dube@example.com</code></td><td>Farai Dube</td><td><code>HR</code></td><td>Administrator</td><td><code>yes</code></td></tr>
+  </table>
+  <ul>
+    <li><b>workspace</b> is the key or the name. Separate several with <code>;</code>, or use one row per workspace for the same email.</li>
+    <li><b>role</b> is the name you see in PMS, such as Developer or Viewer.</li>
+    <li><b>Check the file</b> lists who would be invited. If any row has a problem, every problem is listed and <b>nobody</b> is invited until you fix them. Then <b>Invite</b>.</li>
+  </ul>
+
+  <h3>Add with a temporary password</h3>
+  <p>For someone without email. PMS shows the temporary password once: pass it on safely. They choose their own at their first sign-in.</p>
+  <div class="call"><p><b>Manages organisations</b> appears only in Yamurai OmniContact, the organisation that owns PMS. It lets chosen people create and look after other organisations from Settings, and sign in to them with their own account to help. They must have two-step verification on, and everything they do is recorded in that organisation's audit log under their name. An organisation can turn their access off by deactivating the "platform manager" account that appears in its Members &amp; roles.</p></div>
+</section>
+
+<section class="wrap chapter" id="accounts">
+  <div class="chap-head"><div class="chap-num">6</div><div><div class="eyebrow">People and access</div><h2>Looking after accounts</h2></div></div>
+  <p class="lead">Click the pencil beside anyone's name to change their details, reset their password or unlock them. It works for anyone in the organisation, whichever workspace you have open, and every change goes in the audit log.</p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Members &amp; roles · Edit</span></div><div class="canvas"><img src="img/admin-guide/edit-account.jpg" alt="Editing a person's account"></div></div>
+    <figcaption><b>Editing an account.</b> Full name, username, email, phone and title, with <b>Reset password</b> beside Save.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><span class="tag">Details</span><h4>Changing a username</h4><p>A username already used in the organisation is refused. If you change someone's username, tell them: they sign in with the new one from then on.</p></div>
+    <div class="card"><span class="tag">Locked out</span><h4>Unlock</h4><p>Shows only when too many wrong passwords have locked the account. Use it once you've checked it was them; if it wasn't, reset their password instead.</p></div>
+  </div>
+  <h3>Reset password</h3>
+  <p>Gives them a temporary password, shown to you once. When you reset it:</p>
+  <ul>
+    <li>they're signed out everywhere, and any emailed link they hadn't used stops working;</li>
+    <li>a lock is lifted, and they choose their own password at their next sign-in.</li>
+  </ul>
+  <p>You can't reset your own password here, or a deactivated person's (reactivate them first).</p>
+  <h3>When someone leaves</h3>
+  <table>
+    <tr><th style="width:22%">Action</th><th>What happens</th><th style="width:30%">Use it when</th></tr>
+    <tr><td><b>Not in it</b></td><td>Takes them out of one workspace and ends their sessions there at once.</td><td>They move to another team.</td></tr>
+    <tr><td><b>Deactivate</b></td><td>Signs them out and stops them signing in. Their workspaces, assignments and history stay. <b>Reactivate</b> lets them back with their old password.</td><td>They're away for a while, or until their work is handed over.</td></tr>
+    <tr><td><b>Remove</b></td><td>Takes them out of the organisation for good (type their username to confirm). Their account goes; what they did stays, shown as a former user.</td><td>They've left and their work is handed over.</td></tr>
+  </table>
+  <div class="call warn"><p><b>Deactivate first, remove later.</b> Removing can't be undone. Deactivate on the day someone leaves, hand their open work to others, then remove them.</p></div>
+</section>
+
+<section class="wrap chapter" id="roles">
+  <div class="chap-head"><div class="chap-num">7</div><div><div class="eyebrow">People and access</div><h2>Roles and permissions</h2></div></div>
+  <p class="lead">Each person has one role in each workspace. Roles &amp; permissions decides what each role may do, for the whole organisation. Everyone who signs in can view; the ticks decide what else.</p>
+  <table class="tight">
+    <tr><th style="width:28%">Role</th><th>By default it may</th></tr>
+    <tr><td><b>Administrator</b></td><td>Everything in that workspace, always.</td></tr>
+    <tr><td><b>Manager</b></td><td>Add and remove developers on projects, request updates, propose projects with a Concept Note, log and assign feature requests. Sees other workspaces read-only.</td></tr>
+    <tr><td><b>Team Leader</b></td><td>As a Manager, and also add, delete and edit projects.</td></tr>
+    <tr><td><b>Projects Assistant</b></td><td>Request updates and propose projects. Sees other workspaces read-only.</td></tr>
+    <tr><td><b>Developer</b></td><td>Update their assigned projects, propose projects, log feature requests. One workspace only.</td></tr>
+    <tr><td><b>Standard user</b></td><td>View the workspace and take part in its work items, chat and requests.</td></tr>
+    <tr><td><b>Viewer (read-only)</b></td><td>See what the workspace shows; change nothing; can't be assigned work.</td></tr>
+  </table>
+  <p><span class="where">Settings → Organisation → Roles &amp; permissions</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Roles &amp; permissions</span></div><div class="canvas"><img src="img/admin-guide/roles.jpg" alt="The permissions matrix"></div></div>
+    <figcaption><b>The permissions matrix.</b> Tick what each role may do, such as updating any project, adding developers to projects, requesting updates or proposing projects with a Concept Note, then <b>Save permissions</b>.</figcaption>
+  </figure>
+  <div class="call tip"><p><b>Give the least that works.</b> Start people on the narrower role and widen it when they need more. Use Viewer for leadership who only need to look; or give them an executive link (chapter 16), which needs no account at all.</p></div>
+  <h3>The Users page of a workspace</h3>
+  <p><span class="where">Settings → This workspace → Users</span> shows the people in the open workspace with their role, assigned projects, workload and email, and flags anyone over their workload limit. <b>Add user</b> adds someone straight to this workspace.</p>
+</section>
+
+<section class="wrap chapter" id="signin">
+  <div class="chap-head"><div class="chap-num">8</div><div><div class="eyebrow">People and access</div><h2>Passwords, two-step and sign-in</h2></div></div>
+  <p class="lead">One page sets how strong passwords must be, who must use two-step verification, and how PMS stops people guessing.</p>
+  <p><span class="where">Settings → Password &amp; sign-in</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Password &amp; sign-in</span></div><div class="canvas"><img src="img/admin-guide/password.jpg" alt="The password policy"><i class="pin" style="--x:18.2%;--y:24.2%">1</i><i class="pin" style="--x:56.6%;--y:24%">2</i><i class="pin" style="--x:96.6%;--y:31%">3</i><i class="pin" style="--x:19.2%;--y:54.2%">4</i><i class="pin" style="--x:95.4%;--y:87%">5</i></div></div>
+    <figcaption><b>Password policy.</b> A tighter rule applies to each person the next time they sign in.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Minimum length:</b> 8 to 64. Length is the strongest protection; 12 or more is a good choice.</span></li>
+    <li data-n="2"><span><b>Must include:</b> a letter, upper and lower case, a number, a symbol, and nothing of the person's name or username.</span></li>
+    <li data-n="3"><span><b>Old passwords that can't be used again:</b> 0 to 24.</span></li>
+    <li data-n="4"><span><b>Passwords expire:</b> Never is the default and today's advice, unless a password may have been exposed.</span></li>
+    <li data-n="5"><span><b>Try a password</b> against your rules. Nothing typed here is saved or sent.</span></li>
+  </ol>
+  <h3>Two-step rules</h3>
+  <p>Off by default. Tick a role to require it: people in that role then sign in with a password and a code from an authenticator app, or a passkey. Anyone without it set up is asked to set it up before they can do anything else. The page shows how many in each role have already set it up.</p>
+  <div class="call warn"><p><b>Require two-step for Administrators and Managers.</b> They can see and change the most. You must turn it on for yourself first. The built-in default admin account is the one exception.</p></div>
+  <h3>Sign-in security and sessions</h3>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Password &amp; sign-in</span></div><div class="canvas"><img src="img/admin-guide/password-2.jpg" alt="Sign-in security and sessions"><i class="pin" style="--x:35.2%;--y:35.3%">1</i><i class="pin" style="--x:59.8%;--y:35.3%">2</i><i class="pin" style="--x:96%;--y:46.2%">3</i><i class="pin" style="--x:29.6%;--y:62.8%">4</i></div></div>
+    <figcaption><b>Sign-in security.</b> Both kinds of refusal show the same message as a wrong password, so nobody can tell which usernames exist.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Wrong passwords before an account locks:</b> counted over 15 minutes; wrong two-step codes count too (3 to 20).</span></li>
+    <li data-n="2"><span><b>Minutes an account stays locked:</b> it unlocks itself after this (5 to 1440), or you can unlock it sooner.</span></li>
+    <li data-n="3"><span><b>Failed sign-ins from one address</b> before that address is refused, across every account (10 to 500).</span></li>
+    <li data-n="4"><span><b>Days before people sign in again:</b> how long a sign-in lasts on a device (1 to 30).</span></li>
+  </ol>
+  <p>Locks and unlocks are recorded in the activity log, and administrators are told under the bell.</p>
+</section>
+
+<section class="wrap chapter" id="logs">
+  <div class="chap-head"><div class="chap-num">9</div><div><div class="eyebrow">People and access</div><h2>The audit and activity logs</h2></div></div>
+  <p class="lead">PMS keeps a record of who changed what. Nobody can edit or delete an entry, not even an administrator.</p>
+  <div class="grid2">
+    <div class="card"><span class="tag">Settings → Organisation → Audit log</span><h4>Organisation audit log</h4><p>Every change to the organisation's profile, workspaces, people, roles and permissions: who, when, from which address, and the values before and after. Filter by workspace.</p></div>
+    <div class="card"><span class="tag">Settings → This workspace → Audit log</span><h4>Workspace audit log</h4><p>The same record for one workspace's own settings. Workspace Administrators see this one.</p></div>
+  </div>
+  <h3>The activity log</h3>
+  <p><span class="where">Settings → This workspace → Activity log</span> shows who signed in, who failed to sign in, and who changed what, kept for 12 months. Filter it by kind:</p>
+  <div class="asks"><span>Everything</span><span>Sign-ins</span><span>Failed sign-ins</span><span>Projects</span><span>Feature requests</span><span>Work items</span><span>Workflows &amp; boards</span><span>Sprints</span><span>Filters &amp; dashboards</span><span>Automation</span><span>Integrations &amp; API</span></div>
+  <p>Search by name, detail or internet address, and press <b>CSV</b> to download what you see, for example for an audit.</p>
+  <div class="call tip"><p><b>Check Failed sign-ins now and then.</b> Many failures for one person usually means a forgotten password. Many from one address across different accounts means someone is guessing, and PMS will already be refusing that address.</p></div>
+</section>
+
+<!-- ================= PART 4 ================= -->
+<div class="part">
+  <div class="big">04</div>
+  <div class="lbl">Part 4</div>
+  <h2>How work flows</h2>
+  <p>Shape the path every project takes, how work items move, what they record, how fast they must be answered, and the busywork PMS does for you.</p>
+  <div class="chips"><span>Project Lifecycle</span><span>Workflows</span><span>Approvals</span><span>Item types</span><span>Fields</span><span>Security levels</span><span>SLAs</span><span>Service desk</span><span>Automations</span></div>
+</div>
+
+<section class="wrap chapter" id="lifecycle">
+  <div class="chap-head"><div class="chap-num">10</div><div><div class="eyebrow">How work flows</div><h2>The Project Lifecycle</h2></div></div>
+  <p class="lead">The lifecycle is the set of stages every project goes through, with their gates, sign-offs and targets in business days. New projects get the default lifecycle; a project keeps the version it started with.</p>
+  <p><span class="where">Settings → Organisation → Project Lifecycle</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Project Lifecycle</span></div><div class="canvas"><img src="img/admin-guide/lifecycle.jpg" alt="The Project Lifecycle list"><i class="pin" style="--x:32.1%;--y:70.7%">1</i><i class="pin" style="--x:62.8%;--y:70.4%">2</i><i class="pin" style="--x:90.8%;--y:72.6%">3</i><i class="pin" style="--x:31.1%;--y:85.2%">4</i></div></div>
+    <figcaption><b>Lifecycles.</b> (1) The default, given to new projects. (2) Its versions. (3) <b>Edit draft</b>. (4) <b>New, from the standard 16 stages</b>.</figcaption>
+  </figure>
+  <h3>What you set on each stage</h3>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>The basics</h4><p>Name, code, phase and type; the <b>target</b> in business days; its <b>weight</b> in the project's progress; the roles <b>responsible</b>, and an owner if you like.</p></div>
+    <div class="card"><h4><span class="dot"></span>Exit criteria, the gate</h4><p>What must be true before the project can move on. Choose from the kinds below.</p></div>
+    <div class="card"><h4><span class="dot"></span>Sign-off</h4><p>Signatories by role or by name, each "signs as" (for example Business owner), with an <b>alternate</b> for a named person, and what happens if someone declines.</p></div>
+    <div class="card"><h4><span class="dot"></span>Moves</h4><p>Which earlier stages it <b>can send back to</b>; whether it <b>can be skipped</b> (with a Manager's or Administrator's approval); and whether its checklist becomes work items on entering.</p></div>
+  </div>
+  <table class="tight">
+    <tr><th colspan="2">Kinds of exit criterion</th></tr>
+    <tr><td>Checklist item</td><td>All signatories approve</td></tr>
+    <tr><td>Document attached</td><td>Concept Note complete</td></tr>
+    <tr><td>Document linked to another</td><td>Risk register has entries</td></tr>
+    <tr><td>Work items done</td><td>High and Critical risks mitigated</td></tr>
+    <tr><td>Environments verified (for example Dev, QA, UAT, Prod)</td><td>Test pass rate (a suite and a minimum %)</td></tr>
+    <tr><td>No open security findings</td><td></td></tr>
+  </table>
+  <h3>Settings for the whole lifecycle</h3>
+  <ul>
+    <li><b>Segregation of duties:</b> whoever submitted a document can't sign it off.</li>
+    <li><b>Remind pending signatories</b> after a number of business days.</li>
+    <li><b>Progress from the lifecycle:</b> how much of a project's progress comes from its stages, and how much from its work items.</li>
+    <li><b>Status when closed:</b> Live or Completed.</li>
+  </ul>
+  <div class="call"><p><b>Draft, then publish.</b> Edit a draft as long as you like; nothing changes for anyone until you publish it as a new version. Projects already running stay on their version, so a change never moves the goalposts mid-project.</p></div>
+</section>
+
+<section class="wrap chapter" id="workflows">
+  <div class="chap-head"><div class="chap-num">11</div><div><div class="eyebrow">How work flows</div><h2>Workflows and approvals</h2></div></div>
+  <p class="lead">A workflow is the set of statuses a work item goes through, and the moves allowed between them. Changes are made as a draft and take effect only when you publish them.</p>
+  <p><span class="where">Settings → This workspace → Workflows</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Workflows</span></div><div class="canvas"><img src="img/admin-guide/workflow-diagram.jpg" alt="Workflow statuses, the diagram and the moves table"><i class="pin" style="--x:73.1%;--y:3.6%">1</i><i class="pin" style="--x:34.2%;--y:14%">2</i><i class="pin" style="--x:25.8%;--y:73.2%">3</i><i class="pin" style="--x:91.4%;--y:73.1%">4</i></div></div>
+    <figcaption><b>Editing a workflow.</b> Statuses at the top, then the moves as a diagram and as a table.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Diagram</b> or <b>Table only</b>.</span></li>
+    <li data-n="2"><span><b>Drag from the right edge</b> of one status to another to add a move. Select an arrow and press Delete to remove it.</span></li>
+    <li data-n="3"><span><b>Name each move</b>, such as "Send for review". People see it as a button.</span></li>
+    <li data-n="4"><span><b>Add a rule</b>: who may make the move, what's needed first, and what happens then.</span></li>
+  </ol>
+  <table class="tight">
+    <tr><th style="width:22%">Rule</th><th>Examples</th></tr>
+    <tr><td><b>Who may</b></td><td>A role, the assignee or the reporter.</td></tr>
+    <tr><td><b>Needs first</b></td><td>A comment, an assignee, a field filled in, all sub-tasks done.</td></tr>
+    <tr><td><b>Then</b></td><td>Assign, set the resolution, clear a field, notify.</td></tr>
+    <tr><td><b>Approval is needed</b></td><td>Anyone with a role, a named person, or a number from a list, such as two of three.</td></tr>
+  </table>
+  <ol class="steps">
+    <li><b>Save draft</b> as you go. Nothing changes for anyone yet.</li>
+    <li><b>Publish</b>, with a note of what changed. If you took out a status that has items in it, PMS asks where they should go.</li>
+    <li><b>Versions</b> lists everything published; <b>Restore</b> publishes an old version again, so nothing is lost.</li>
+  </ol>
+  <h3>Approvals</h3>
+  <p>When someone makes a move that needs approval, the item waits with <b>Waiting for approval</b> on its page and the approvers are told. Each can <b>Approve</b>, or <b>Reject</b> with a reason. Once enough approve, the move is made; a rejection ends it and the reason is added as a comment. Whoever asked can cancel.</p>
+  <h3>Who uses which workflow</h3>
+  <p>At the top of the page. The workspace uses one workflow, but a project or an item type can use another of the workspace's workflows, for example a triage workflow for Bugs. An item follows its <b>type's</b> workflow first, then its <b>project's</b>, then the <b>workspace's</b>.</p>
+</section>
+
+<section class="wrap chapter" id="types">
+  <div class="chap-head"><div class="chap-num">12</div><div><div class="eyebrow">How work flows</div><h2>Item types, fields and security levels</h2></div></div>
+  <p class="lead">Decide what kinds of work a workspace tracks, what each one records, and who may see the sensitive ones.</p>
+  <h3>Item types</h3>
+  <p><span class="where">Settings → This workspace → Item types</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Item types</span></div><div class="canvas"><img src="img/admin-guide/item-types.jpg" alt="Item types"></div></div>
+    <figcaption><b>Item types.</b> The five built-in kinds, how many items each has, and whether it's offered for new items. Add your own at the bottom.</figcaption>
+  </figure>
+  <p>Add the kinds of work your team tracks, such as Campaign or Leave Request. Each <b>behaves like</b> a built-in kind: an <b>epic</b> groups other items, a <b>sub-task</b> sits under another item, and <b>story, task and bug</b> are pieces of work. Rename a type, or untick it so it isn't offered for new items (existing items keep it). A type of your own can be deleted once nothing uses it.</p>
+  <h3>Custom fields</h3>
+  <p><span class="where">Settings → This workspace → Fields</span> adds fields to the work items of a workspace. They can be searched by name, filtered, exported to CSV and shown on board cards.</p>
+  <ul>
+    <li><b>Kinds:</b> text, long text, number, money (with a currency), date, single or multi select, person, checkbox and link.</li>
+    <li>A field can be just <b>for some item types</b>, and can have a <b>default value</b> for new items left empty.</li>
+  </ul>
+  <h3>Security levels</h3>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Security levels</span></div><div class="canvas"><img src="img/admin-guide/levels.jpg" alt="Security levels"></div></div>
+    <figcaption><b>Security levels.</b> For example "Confidential, Managers only", "HR only" or "Exec board".</figcaption>
+  </figure>
+  <p>A work item with a security level is seen only by administrators, its assignee and reporter, and the roles and people the level names. That holds everywhere: lists, boards, reports, search, Yamurai, notifications, the API and webhooks. View-only links never show such items.</p>
+</section>
+
+<section class="wrap chapter" id="slas">
+  <div class="chap-head"><div class="chap-num">13</div><div><div class="eyebrow">How work flows</div><h2>SLAs and the service desk</h2></div></div>
+  <p class="lead">An SLA sets how soon work must get a first response and be resolved. The service desk lets people outside the team raise requests through a portal.</p>
+  <p><span class="where">Settings → This workspace → SLAs</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · SLAs</span></div><div class="canvas"><img src="img/admin-guide/slas.jpg" alt="Adding an SLA"></div></div>
+    <figcaption><b>A new SLA.</b> Name, first response and resolution in working hours, when to warn, and which item types and priorities it covers.</figcaption>
+  </figure>
+  <div class="eq">
+    <div><b>Count</b><p>Only working hours: your organisation's days and hours, in its time zone, without public holidays.</p></div>
+    <div><b>Warn</b><p>When the set share of the time is used (80% by default), the assignee is told.</p></div>
+    <div><b>Breach</b><p>The assignee and the workspace's administrators are told. Automations can react too.</p></div>
+  </div>
+  <p>For example, "Urgent bugs: first response in 2 hours, resolved in 2 days" can cover only bugs of Highest priority. On a work item, its SLA shows how much time is used and when it's due.</p>
+  <h3>The service desk</h3>
+  <p><span class="where">Settings → Service desk</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Service desk</span></div><div class="canvas"><img src="img/admin-guide/service-desk.jpg" alt="Service desk settings"></div></div>
+    <figcaption><b>Service desk settings.</b> Choose the project that receives requests, the request types, and the public holidays.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Project that receives requests.</b> Requests from the portal become work items in that project, using the Service desk workflow (To Do, In Progress, Waiting for customer, Resolved, with Change Approval for changes). Until you choose one, the portal is closed.</li>
+    <li><b>Request types</b> (Incident, Service request, Change, Question…): what people can ask for, the questions each asks, and its SLA targets. <b>Add a request type</b> for your own.</li>
+    <li><b>Public holidays.</b> SLA clocks don't run on them. Zimbabwe's 2026 and 2027 holidays are filled in; check them each year.</li>
+  </ul>
+  <div class="call"><p>Service desk SLA clocks stop while a request waits for the customer, warn at 75% and alert on a breach.</p></div>
+</section>
+
+<section class="wrap chapter" id="automations">
+  <div class="chap-head"><div class="chap-num">14</div><div><div class="eyebrow">How work flows</div><h2>Automations</h2></div></div>
+  <p class="lead">An automation rule does routine work for you. Every rule reads the same way:</p>
+  <div class="path"><span>WHEN something happens</span><span>IF the conditions hold</span><span>THEN do these actions</span></div>
+  <p><span class="where">Settings → This workspace → Automations</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Automations · New rule</span></div><div class="canvas"><img src="img/admin-guide/rule-new.jpg" alt="A new automation rule"><i class="pin" style="--x:11.4%;--y:8.3%">1</i><i class="pin" style="--x:13.4%;--y:29.6%">2</i><i class="pin" style="--x:74.6%;--y:43.2%">3</i><i class="pin" style="--x:10.2%;--y:58%">4</i><i class="pin" style="--x:66.2%;--y:77.9%">5</i><i class="pin" style="--x:12.9%;--y:89.9%">6</i></div></div>
+    <figcaption><b>A new rule.</b> Start blank with <b>New rule</b>, or pick a ready-made one with <b>From a preset</b>.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Name</b> and description; <b>On</b> switches it on.</span></li>
+    <li data-n="2"><span><b>When:</b> the trigger, and where it applies.</span></li>
+    <li data-n="3"><span><b>Owner:</b> told if the rule keeps failing.</span></li>
+    <li data-n="4"><span><b>If:</b> conditions; All of these (AND) or Any (OR), in groups.</span></li>
+    <li data-n="5"><span><b>PQL</b> for people who know the query language.</span></li>
+    <li data-n="6"><span><b>Then:</b> up to 10 actions, in order.</span></li>
+  </ol>
+  <table class="tight">
+    <tr><th style="width:22%">Part</th><th>Choices</th></tr>
+    <tr><td><b>When</b></td><td>A work item is created, moved, assigned, changed or commented on, or all its sub-tasks are done; a sprint starts or ends; a due date is near or passed; a schedule (every day, working day, week or month); another system calls the rule's webhook; someone presses the rule's button on an item.</td></tr>
+    <tr><td><b>If</b></td><td>Item type is Bug, Priority is Highest, Assignee is empty, Due date within 2 days… or a PQL condition.</td></tr>
+    <tr><td><b>Then</b></td><td>Move, assign (a person, a role, in turn, or whoever has fewest open items), set or clear a field, label, comment, notify, email, WhatsApp or SMS, escalate, create a sub-task or item, link, call a webhook. Smart values such as <code>{{item.key}}</code> and <code>{{item.assignee.name}}</code> fill in the details.</td></tr>
+  </table>
+  <ol class="steps">
+    <li><b>Test</b> on a real work item. PMS shows which conditions hold and what each action would do, without changing anything.</li>
+    <li><b>Save</b>, then switch it on. Presets are always added switched off, with a list of anything they couldn't match in your workspace.</li>
+    <li>Watch the <b>Run log</b>: what set it off, each condition's result, and what each action did. A failing step is retried a few times before the owner is told.</li>
+  </ol>
+  <div class="call"><p><b>Organisation-wide rules.</b> Organisation Administrators can make a rule for every workspace, or some. Each workspace gets a copy that only Organisation Administrators can change, and new workspaces get it too. <b>WhatsApp and SMS</b> need a provider; until one is connected, the run log shows what would have been sent.</p></div>
+</section>
+
+<!-- ================= PART 5 ================= -->
+<div class="part">
+  <div class="big">05</div>
+  <div class="lbl">Part 5</div>
+  <h2>Connect and inform</h2>
+  <p>Send PMS's news by email and Teams, decide who hears about what, connect other systems, share read-only views, and set up Yamurai for your organisation.</p>
+  <div class="chips"><span>Email &amp; Teams</span><span>Notification schemes</span><span>GitHub</span><span>Webhooks</span><span>View-only links</span><span>Workload limits</span><span>Yamurai</span></div>
+</div>
+
+<section class="wrap chapter" id="delivery">
+  <div class="chap-head"><div class="chap-num">15</div><div><div class="eyebrow">Connect and inform</div><h2>Email, Teams and notifications</h2></div></div>
+  <p class="lead">Everything already appears under the bell in PMS. Connect email and Teams to send it further.</p>
+  <h3>Email and Teams delivery</h3>
+  <p><span class="where">Settings → Email &amp; Teams</span></p>
+  <table class="tight">
+    <tr><th style="width:32%">Setting</th><th>What it's for</th></tr>
+    <tr><td><b>Email: Resend API key</b></td><td>Connects email. Keys are encrypted and can't be read back; paste a new one to replace it.</td></tr>
+    <tr><td><b>Send from</b></td><td>The sender people see, such as <code>PMS &lt;pms@your-company.com&gt;</code>.</td></tr>
+    <tr><td><b>Teams: Workflows webhook address</b></td><td>Posts to one Teams channel for the whole team. Personal digests are never posted there.</td></tr>
+    <tr><td><b>Also email the Monday Briefing to</b></td><td>People without an account, such as directors.</td></tr>
+  </table>
+  <p>Press <b>Send me a test</b> after saving. If a delivery ever fails, the page shows the last failure and its reason. Daily digests go out on weekdays at 07:00 and the Monday Briefing on Mondays at 08:00, per workspace; <b>Send a summary now</b> sends either at once, and nobody gets the same one twice.</p>
+  <h3>Project alerts in chat and Teams</h3>
+  <p>When a project turns critical, goes overdue or is put on hold, its lead and team are told. Two switches on the same page post it for everyone too: <b>in the project's chat</b>, and <b>in the Teams channel</b>.</p>
+  <h3>Notification schemes</h3>
+  <p><span class="where">Settings → Notification schemes</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Notification schemes</span></div><div class="canvas"><img src="img/admin-guide/schemes.jpg" alt="Notification schemes"></div></div>
+    <figcaption><b>Notification schemes.</b> For each work item event, tick who hears about it: assignee, reporter, watchers, project lead, @mentioned people, or everyone with a role.</figcaption>
+  </figure>
+  <p>People only ever hear about items they can see, and never about their own changes. Each person still chooses how they're told (panel, email) in their own notification settings.</p>
+</section>
+
+<section class="wrap chapter" id="connect">
+  <div class="chap-head"><div class="chap-num">16</div><div><div class="eyebrow">Connect and inform</div><h2>Integrations, links and limits</h2></div></div>
+  <h3 style="margin-top:0">Integrations</h3>
+  <p><span class="where">Settings → Integrations</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Integrations</span></div><div class="canvas"><img src="img/admin-guide/integrations.jpg" alt="GitHub and outbound webhooks"></div></div>
+    <figcaption><b>Integrations.</b> GitHub at the top, outbound webhooks below, and the API reference.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><span class="tag">GitHub</span><h4>Commits on work items</h4><p>Commits, branches and pull requests that mention a work item's key (such as <code>INFRA-12</code>) appear on that item. Make a secret, save it, and add a webhook in GitHub following the steps on the page. Each workspace needs its own secret; PMS refuses one another workspace uses.</p></div>
+    <div class="card"><span class="tag">Outbound webhooks</span><h4>Tell other systems</h4><p>PMS posts work item events (created, updated, moved, commented) to other systems, signed so they can check it was PMS. A failed delivery is retried. Items with a security level are never sent.</p></div>
+  </div>
+  <h3>View-only and executive links</h3>
+  <p><span class="where">Settings → View-only links</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · View-only links</span></div><div class="canvas"><img src="img/admin-guide/links.jpg" alt="View-only and executive links"></div></div>
+    <figcaption><b>Links for people without an account.</b> Say who each is for and how long it works, then <b>Create link</b>.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><h4><span class="dot"></span>View-only links</h4><p>Let someone browse this workspace read-only: dashboard, projects, feature requests, Concept Notes. Anyone with the link can see it until it expires, so share it carefully.</p></div>
+    <div class="card"><h4><span class="dot"></span>Executive page links</h4><p>Show leadership the workspace's portfolio as live totals, with no names of projects or people. Each workspace makes its own.</p></div>
+  </div>
+  <p>Turn a link off at any time; it stops working at once.</p>
+  <h3>Workload and stall limits</h3>
+  <p><span class="where">Settings → Workload limits</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Workload limits</span></div><div class="canvas"><img src="img/admin-guide/limits.jpg" alt="Workload and stall limits"></div></div>
+    <figcaption><b>Limits.</b> Projects per developer, open feature requests per developer, days without progress before a project counts as stalled, and each board's work-in-progress limits.</figcaption>
+  </figure>
+  <p>Nobody can be assigned more projects than the limit, and anyone already over it is flagged. Projects still being built with no progress update for too long are flagged as stalled.</p>
+</section>
+
+<section class="wrap chapter" id="yamurai">
+  <div class="chap-head"><div class="chap-num">17</div><div><div class="eyebrow">Connect and inform</div><h2>Yamurai for your organisation</h2></div></div>
+  <p class="lead">Yamurai is PMS's AI assistant. It only ever sees what the person asking may see. You decide whether it's on, which models it may use and for whom, and how much it may spend.</p>
+  <p><span class="where">Settings → Organisation → Yamurai</span></p>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Yamurai</span></div><div class="canvas"><img src="img/admin-guide/yamurai.jpg" alt="Yamurai settings"><i class="pin" style="--x:20.8%;--y:29.6%">1</i><i class="pin" style="--x:36.4%;--y:39.6%">2</i><i class="pin" style="--x:34.4%;--y:67.4%">3</i><i class="pin" style="--x:65.8%;--y:57.9%">4</i></div></div>
+    <figcaption><b>Yamurai settings</b> apply to every workspace.</figcaption>
+  </figure>
+  <ol class="keys">
+    <li data-n="1"><span><b>Yamurai is on:</b> switch it off to stop it for everyone at once.</span></li>
+    <li data-n="2"><span><b>Allow models outside Cloudflare.</b> Off: everything stays on Cloudflare. On: other models your platform offers can be used.</span></li>
+    <li data-n="3"><span><b>Used:</b> tick the models your organisation may use. The Data column says where questions go.</span></li>
+    <li data-n="4"><span><b>Roles:</b> limit a model to some roles. None ticked means everyone.</span></li>
+  </ol>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Yamurai</span></div><div class="canvas"><img src="img/admin-guide/yamurai-2.jpg" alt="Budgets, rate limit and usage"></div></div>
+    <figcaption><b>Budgets, rate limit and usage.</b> At 80% of a budget people see a warning and you're told; at 100% Yamurai stops until next month, or until you raise it.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Monthly budgets</b> for the organisation and for each person, in tokens or US dollars. Empty means no budget.</li>
+    <li><b>Rate limit:</b> how many questions each person may ask in a number of minutes.</li>
+    <li><b>Usage</b> by month: requests, tokens, cost, satisfaction and questions it couldn't answer. Questions themselves aren't kept: only who asked, which model answered, what it used and how long it took.</li>
+  </ul>
+  <h3>Documents and skills, per workspace</h3>
+  <div class="grid2">
+    <div class="card"><span class="tag">This workspace → Yamurai documents</span><h4>What Yamurai can read</h4><p>The text of the workspace's documents: uploaded PDF, Word, Excel and HTML files up to 10 MB, work item attachments, and documents written in PMS. New ones are read as they're added. The page counts what's searchable, waiting, has no text, or failed.</p></div>
+    <div class="card"><span class="tag">This workspace → Yamurai skills</span><h4>One-click starters</h4><p>Buttons in the Yamurai panel, shown where they belong: on a project, a document, a work item, a service desk request. 26 come with PMS; add your own with a name, a prompt using <code>{project}</code>, <code>{document}</code> or <code>{item}</code>, and the tools it may use.</p></div>
+  </div>
+  <figure>
+    <div class="frame"><div class="bar"><i></i><i></i><i></i><span>PMS · Settings · Yamurai skills</span></div><div class="canvas"><img src="img/admin-guide/ai-skills.jpg" alt="Adding a Yamurai skill"></div></div>
+    <figcaption><b>A new skill</b>, such as "Draft the monthly client report" on a project. A skill only uses the tools you tick, and never any the person asking couldn't use.</figcaption>
+  </figure>
+</section>
+
+<!-- ================= PART 6 ================= -->
+<div class="part">
+  <div class="big">06</div>
+  <div class="lbl">Part 6</div>
+  <h2>Reference</h2>
+  <p>Habits that keep your organisation safe, answers to the problems administrators meet most, and a quick map from "I need to…" to the right page.</p>
+  <div class="chips"><span>Good practice</span><span>Troubleshooting</span><span>I need to…</span></div>
+</div>
+
+<section class="wrap chapter" id="practice">
+  <div class="chap-head"><div class="chap-num">18</div><div><div class="eyebrow">Reference</div><h2>Good practice and security</h2></div></div>
+  <p class="lead">PMS keeps organisations and workspaces apart in the database itself, and never reveals whether a username or organisation exists. These habits keep your own corner just as safe.</p>
+  <ul class="check">
+    <li><span><b>Two administrators, both with two-step</b>Never one, and never without an authenticator app or passkey.</span></li>
+    <li><span><b>Require two-step for powerful roles</b>At least Administrators and Managers.</span></li>
+    <li><span><b>Passwords of 12 or more</b>And no forced expiry unless one may have leaked.</span></li>
+    <li><span><b>Pass on passwords and links safely</b>Temporary passwords and invitation links are shown once. Never post them in a group chat.</span></li>
+    <li><span><b>Deactivate on the day someone leaves</b>Remove them once their work is handed over.</span></li>
+    <li><span><b>Least privilege</b>The narrowest role that works; Viewer or an executive link for people who only look.</span></li>
+    <li><span><b>Short-lived links</b>Give view-only links the shortest life that works, and turn them off when done.</span></li>
+    <li><span><b>Security levels for sensitive work</b>HR cases, contracts and board items.</span></li>
+    <li><span><b>Test before switching on</b>Use Test on every automation rule, and keep presets off until checked.</span></li>
+    <li><span><b>Review the logs monthly</b>Failed sign-ins, role changes and new Organisation Administrators.</span></li>
+    <li><span><b>Budgets for Yamurai</b>Set an organisation budget so a busy month never surprises you.</span></li>
+    <li><span><b>Check holidays each year</b>SLA clocks depend on them.</span></li>
+  </ul>
+</section>
+
+<section class="wrap chapter" id="trouble">
+  <div class="chap-head"><div class="chap-num">19</div><div><div class="eyebrow">Reference</div><h2>Troubleshooting</h2></div></div>
+  <table>
+    <tr><th style="width:36%">Problem</th><th>What to do</th></tr>
+    <tr><td><b>Someone can't sign in</b></td><td>Check the code they type is your organisation's. If their account is locked, check it was them, then <b>Unlock</b> (or wait: it unlocks itself). Forgotten password: <b>Reset password</b> and pass on the temporary one safely.</td></tr>
+    <tr><td><b>"We couldn't find that organisation"</b></td><td>The code is wrong, or the organisation is suspended or archived. Send people your sign-in link (<code>…/#/o/your-code</code>) so they never type it.</td></tr>
+    <tr><td><b>An invitation never arrived</b></td><td>Check Email &amp; Teams is connected and <b>Send me a test</b>. Links last 72 hours: invite again, or reset their password and pass it on.</td></tr>
+    <tr><td><b>A CSV import invites nobody</b></td><td>That's on purpose: fix every row in the list of problems and check the file again. Check workspace keys and role names match PMS exactly.</td></tr>
+    <tr><td><b>Someone can't see a workspace</b></td><td>In Members &amp; roles, give them a role in it (not "Not in it"). They switch to it from the top bar.</td></tr>
+    <tr><td><b>Someone can't see a work item</b></td><td>It probably has a security level that doesn't name their role. Check the level, or the item.</td></tr>
+    <tr><td><b>A workflow change hasn't appeared</b></td><td>It's still a draft. <b>Publish</b> it. Check also which workflow that item type or project uses.</td></tr>
+    <tr><td><b>An automation doesn't run</b></td><td>Check it's switched on, then open its <b>Run log</b> to see which condition failed. Use <b>Test</b> on an item it should match.</td></tr>
+    <tr><td><b>The logo looks wrong in the sidebar</b></td><td>Upload a white version as the logo for dark backgrounds.</td></tr>
+    <tr><td><b>The new theme isn't showing</b></td><td>Publish it; people see it at their next page load.</td></tr>
+    <tr><td><b>Yamurai says it's unavailable</b></td><td>Check Yamurai is on, the person's role may use at least one model, and no budget has reached 100%.</td></tr>
+    <tr><td><b>SLA times look too long</b></td><td>SLAs count working hours only. Check the profile's working days, hours, time zone and the public holidays.</td></tr>
+  </table>
+</section>
+
+<section class="wrap chapter" id="ineed">
+  <div class="chap-head"><div class="chap-num">20</div><div><div class="eyebrow">Reference</div><h2>Quick reference: I need to…</h2></div></div>
+  <p class="lead">Where to go for the jobs administrators do most. For everyday use, see the <b>PMS User Guide</b>; for how PMS is built and run, the <b>PMS System Documentation</b>.</p>
+  <table class="tight">
+    <tr><th style="width:44%">I need to…</th><th>Go to</th></tr>
+    <tr><td>Change our logo or colours</td><td>Organisation → Branding</td></tr>
+    <tr><td>Change our time zone or working hours</td><td>Organisation → Profile</td></tr>
+    <tr><td>Add a team's workspace</td><td>Organisation → Workspaces → Add workspace</td></tr>
+    <tr><td>Invite one person, or many</td><td>Organisation → Members &amp; roles → Invite by email / Import CSV</td></tr>
+    <tr><td>Change someone's role</td><td>Organisation → Members &amp; roles, the workspace's column</td></tr>
+    <tr><td>Reset a password or unlock someone</td><td>Organisation → Members &amp; roles → the pencil</td></tr>
+    <tr><td>Make someone an Organisation Administrator</td><td>Organisation → Members &amp; roles → Organisation Admin tick</td></tr>
+    <tr><td>Stop someone signing in</td><td>Organisation → Members &amp; roles → Deactivate</td></tr>
+    <tr><td>Change what a role may do</td><td>Organisation → Roles &amp; permissions</td></tr>
+    <tr><td>Require two-step verification</td><td>Settings → Password &amp; sign-in → Two-step rules</td></tr>
+    <tr><td>See who changed something</td><td>Organisation → Audit log, or This workspace → Activity log</td></tr>
+    <tr><td>Change project stages or sign-offs</td><td>Organisation → Project Lifecycle → Edit draft</td></tr>
+    <tr><td>Change how work items move</td><td>This workspace → Workflows</td></tr>
+    <tr><td>Add a field or item type</td><td>This workspace → Fields / Item types</td></tr>
+    <tr><td>Set response targets</td><td>This workspace → SLAs</td></tr>
+    <tr><td>Automate a routine job</td><td>This workspace → Automations</td></tr>
+    <tr><td>Connect email or Teams</td><td>Settings → Email &amp; Teams</td></tr>
+    <tr><td>Decide who's told about item changes</td><td>Settings → Notification schemes</td></tr>
+    <tr><td>Hide sensitive items</td><td>Settings → Security levels</td></tr>
+    <tr><td>Connect GitHub or another system</td><td>Settings → Integrations</td></tr>
+    <tr><td>Share a read-only view with leadership</td><td>Settings → View-only links</td></tr>
+    <tr><td>Open the service desk portal</td><td>Settings → Service desk</td></tr>
+    <tr><td>Control Yamurai's models and budget</td><td>Organisation → Yamurai</td></tr>
+  </table>
+</section>
+
+</main>
+</body>
+</html>

@@ -258,9 +258,9 @@ export function monogramSvg(name, accent, size = 64) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${fill}"/><text x="32" y="${32 + 64 * fs * 0.35}" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="${64 * fs}" font-weight="800" fill="${textOn(fill)}" text-anchor="middle">${xml(text)}</text></svg>`;
 }
 
-/** The platform's favicon: the letters "PMS", in the neutral ink. */
+/** The platform's favicon: the PMS mark (a "P" whose bowl is a progress ring, with the red "now" dot) on a navy tile. */
 export function platformIconSvg(size = 64) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1f2933"/><text x="32" y="40.5" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="22" font-weight="900" letter-spacing="-0.5" fill="#ffffff" text-anchor="middle">PMS</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1636c4"/><stop offset=".55" stop-color="#0b2499"/><stop offset="1" stop-color="#06125a"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#g)"/><path d="M44 28.5a12 12 0 0 1-12 12h-4.5" fill="none" stroke="#9be0ff" stroke-opacity=".45" stroke-width="9" stroke-linecap="round"/><path d="M18.5 47.5V16.5H32a12 12 0 0 1 12 12" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="28.5" r="7.6" fill="#0b2499"/><circle cx="44" cy="28.5" r="5.6" fill="#ff3b44"/></svg>`;
 }
 
 /** @param {string} svg */

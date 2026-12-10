@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { BRAND } from "../data/brand";
 
 // Pieces shared by the platform page (LandingPage.jsx) and an organisation's sign-in page (Login.jsx): the PMS mark,
@@ -8,23 +8,25 @@ import { BRAND } from "../data/brand";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
 
 /**
- * The PMS mark: a "P" made of three task bars, the first two stacked like a board column, the bowl closing on the
- * right.
+ * The PMS mark: a "P" whose bowl is a progress ring. The solid stroke is work done, the faint one what's left, and
+ * the dot is where the project is now. Drawn in the text colour (currentColor), so it suits any surface; the dot takes
+ * the red. The app icons (scripts/make-icons.mjs, platformIconSvg) draw the same shape on a navy tile.
  * @param {{ small?: boolean }} p
  */
 export function LogoMark({ small = false }) {
+  // A gap around the dot, cut from the strokes so it reads on any background.
+  const gap = `px-mark-gap-${useId().replace(/:/g, "")}`;
   return (
-    <svg className={`px-mark ${small ? "px-mark-sm" : ""}`} viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="px-mark-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--sky-400)" />
-          <stop offset="1" stopColor="var(--econet-blue)" />
-        </linearGradient>
-      </defs>
-      <rect x="4" y="4" width="7" height="24" rx="2.5" fill="url(#px-mark-g)" />
-      <rect x="13" y="4" width="15" height="7" rx="2.5" fill="url(#px-mark-g)" />
-      <rect x="13" y="13" width="10" height="7" rx="2.5" fill="url(#px-mark-g)" opacity=".7" />
-      <rect x="24.5" y="11" width="3.5" height="9" rx="1.75" fill="var(--omni-accent)" />
+    <svg className={`px-mark ${small ? "px-mark-sm" : ""}`} viewBox="11 9 41 46" aria-hidden="true">
+      <mask id={gap} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+        <rect x="0" y="0" width="64" height="64" fill="#fff" />
+        <circle cx="44" cy="28.5" r="7.8" fill="#000" />
+      </mask>
+      <g mask={`url(#${gap})`}>
+        <path className="px-mark-ink" d="M18.5 47.5V16.5H32a12 12 0 0 1 12 12" fill="none" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+        <path className="px-mark-track" d="M44 28.5a12 12 0 0 1-12 12h-4.5" fill="none" strokeWidth="9" strokeLinecap="round" />
+      </g>
+      <circle className="px-mark-dot" cx="44" cy="28.5" r="5.6" />
     </svg>
   );
 }
