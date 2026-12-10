@@ -3,12 +3,13 @@
 // many workspaces and people it has; never anything inside it. Signing in always needs an authenticator app.
 import { BRAND, tabTitle } from "../data/brand";
 import { useEffect, useState } from "react";
-import { Building2, KeyRound, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Building2, KeyRound, LogOut, Plus, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { WEEKDAYS } from "../data/orgAdmin";
 import { ApiError, api } from "../data/api";
 import { QrCode } from "./MfaSetup";
 import { ToastProvider, useConfirm } from "./AdminKit";
 import BrandingSettings from "./BrandingSettings";
+import AssistantIcon from "./AssistantIcon";
 
 /**
  * @typedef {{ id: string; name: string; code: string; status: "active" | "suspended" | "archived"; createdAt: string; deleteAfter?: string; platformOwner?: boolean; workspaces: number; people: number; admins: number; settings?: OrgSettings }} Org
@@ -768,7 +769,7 @@ function AiModels() {
     <div className="platform-wide">
       <div className="platform-head">
         <h1>
-          <Sparkles size={20} aria-hidden="true" /> {BRAND.assistantName} models
+          <AssistantIcon size={20} /> {BRAND.assistantName} models
         </h1>
       </div>
       <p className="platform-muted">

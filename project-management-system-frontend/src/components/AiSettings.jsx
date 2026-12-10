@@ -6,13 +6,14 @@
 //     limit.
 //   - Usage this month (or an earlier one): requests, people, tokens, cost, models, skills, people, satisfaction.
 import { useEffect, useState } from "react";
-import { BarChart3, ShieldCheck, Sparkles } from "lucide-react";
+import { BarChart3, ShieldCheck } from "lucide-react";
 import { api } from "../data/api";
 import { BRAND } from "../data/brand";
 import { ROLE_LABEL } from "../data/roles";
 import { BUILT_IN_SKILLS } from "../data/skills";
 import Panel from "./Panel";
 import { Help, ToastProvider, useConfirm, useToast } from "./AdminKit";
+import AssistantIcon from "./AssistantIcon";
 
 /**
  * @typedef {import("../data/governance").AiSettings} AiSettings
@@ -72,7 +73,7 @@ function Settings() {
   return (
     <Panel
       title={BRAND.assistantName}
-      icon={Sparkles}
+      icon={AssistantIcon}
       action={
         <button className="btn btn-primary sm" disabled={!changed || saving} onClick={save}>
           {saving ? "Saving…" : "Save"}

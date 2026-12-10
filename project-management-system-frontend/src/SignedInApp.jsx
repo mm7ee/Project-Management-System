@@ -13,7 +13,7 @@
 import { BRAND } from "./data/brand";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { lazyRetry } from "./loadable";
-import { AlertOctagon, Palette, ArrowLeft, Building2, Eye, FileText, Gauge, History, LifeBuoy, Link2, LockKeyhole, Menu, Zap, Plug, BellRing, Lock, ListPlus, Headset, Layers, LayoutTemplate, Plus, ScrollText, Shapes, Timer, Search, Send, ShieldCheck, Sparkles, Users, Workflow, Milestone, Globe2 } from "lucide-react";
+import { AlertOctagon, Palette, ArrowLeft, Building2, Eye, FileText, Gauge, History, LifeBuoy, Link2, LockKeyhole, Menu, Zap, Plug, BellRing, Lock, ListPlus, Headset, Layers, LayoutTemplate, Plus, ScrollText, Shapes, Timer, Search, Send, ShieldCheck, Users, Workflow, Milestone, Globe2 } from "lucide-react";
 import { getSchedule } from "./data/systems";
 import { api } from "./data/api";
 import { ALL_WORKSPACES_ROLES, isAssigned } from "./data/roles";
@@ -69,6 +69,7 @@ import OrgMark, { pageSurface } from "./components/OrgMark";
 import VitalSign from "./components/VitalSign";
 import WorkspaceBar from "./components/WorkspaceBar";
 import NotificationBell from "./components/NotificationBell";
+import AssistantIcon from "./components/AssistantIcon";
 
 // Settings → Platform → Organisations (the platform owner's people who may manage organisations): the platform console's
 // screen, loaded only when opened.
@@ -616,7 +617,7 @@ export default function Dashboard({ data, reload }) {
             }}
           />
           <button className="ask-btn" onClick={() => setAsking(true)} title="Ask a question about projects, people and deadlines">
-            <Sparkles size={17} /> <span>{BRAND.assistantName}</span>
+            <AssistantIcon size={20} /> <span>{BRAND.assistantName}</span>
           </button>
         </header>
         {data.viewOnly && (
@@ -799,7 +800,7 @@ export default function Dashboard({ data, reload }) {
                       ...(can("manage_users") ? [{ group: ORG, key: "roles", label: "Roles & permissions", icon: ShieldCheck, content: <UsersPage section="roles" {...usersPageProps} /> }] : []),
                       { group: ORG, key: "org-templates", label: "Templates", icon: LayoutTemplate, content: <OrgAdmin me={me} section="templates" /> },
                       { group: ORG, key: "org-lifecycle", label: "Project Lifecycle", icon: Milestone, content: <LifecycleSettings users={users} /> },
-                      { group: ORG, key: "org-ai", label: BRAND.assistantName, icon: Sparkles, content: <AiSettings /> },
+                      { group: ORG, key: "org-ai", label: BRAND.assistantName, icon: AssistantIcon, content: <AiSettings /> },
                       { group: ORG, key: "org-audit", label: "Audit log", icon: ScrollText, content: <OrgAdmin me={me} section="audit" /> },
                     ]
                   : []),
@@ -812,7 +813,7 @@ export default function Dashboard({ data, reload }) {
                   : []),
                 ...(can("manage_schemes") ? [{ group: WS, key: "fields", label: "Fields", icon: ListPlus, content: <CustomFieldsSection workspaces={data.workspaces} /> }] : []),
                 ...(can("manage_automation") ? [{ group: WS, key: "automation", label: "Automations", icon: Zap, content: <AutomationSettings users={users} systems={systems} workspaces={data.workspaces} now={now} orgAdmin={orgAdmin} /> }] : []),
-                ...(["admin", "manager", "team_lead"].includes(me.role) || can("manage_systems") ? [{ group: WS, key: "ai-documents", label: `${BRAND.assistantName} documents`, icon: Sparkles, content: <AskAiDocuments /> }] : []),
+                ...(["admin", "manager", "team_lead"].includes(me.role) || can("manage_systems") ? [{ group: WS, key: "ai-documents", label: `${BRAND.assistantName} documents`, icon: AssistantIcon, content: <AskAiDocuments /> }] : []),
                 ...(orgAdmin ? [{ group: WS, key: "ai-skills", label: `${BRAND.assistantName} skills`, icon: Zap, content: <AskAiSkills /> }] : []),
                 ...(can("manage_users") ? [{ group: WS, key: "people", label: "Users", icon: Users, content: <UsersPage section="people" {...usersPageProps} /> }] : []),
                 ...(can("audit_log")

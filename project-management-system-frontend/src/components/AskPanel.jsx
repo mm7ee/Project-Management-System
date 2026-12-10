@@ -4,7 +4,7 @@
 /** @import { User } from '../data/roles' */
 import { BRAND } from "../data/brand";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, History, MessageSquarePlus, Plus, Printer, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, History, MessageSquarePlus, Plus, Printer, RotateCcw, ThumbsDown, ThumbsUp, Users, X, Zap } from "lucide-react";
 import { tableToProposal } from "../data/actions";
 import { ApiError, api, shareToken } from "../data/api";
 import { isLate, isOpen } from "../data/features";
@@ -323,6 +323,7 @@ function AnswerTableView({ table, canWrite }) {
 }
 import AskToPql from "./AskToPql";
 import AskThreads from "./AskThreads";
+import AssistantIcon from "./AssistantIcon";
 /** Source links the app can open (a project and its tabs, a chat, reports). */
 /** Where the panel remembers the model picked (this browser only). */
 const MODEL_STORE = "pms:ask-model";
@@ -745,7 +746,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
       <aside className="drawer ask" role="dialog" aria-label={BRAND.assistantName} onClick={(e) => e.stopPropagation()}>
         <header className="ask-head">
           <span className="ask-badge">
-            <Sparkles size={18} />
+            <AssistantIcon size={40} />
           </span>
           <div>
             <h2>{BRAND.assistantName}</h2>

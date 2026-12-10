@@ -22,6 +22,7 @@ import { Choice, Section } from "./SettingsParts";
 import { InstallSection, NotificationPrefs, ProjectAlertPrefs } from "./NotificationSettings";
 import { ApiTokensSection, NotificationOptOuts } from "./AdminSettings";
 import { RETENTION } from "../data/retention";
+import AssistantIcon from "./AssistantIcon";
 const PAGE_STORE = "pms:settings-page"; // the page last opened, per browser
 /** @type {Record<Prefs["glass"], string>} */ const GLASS_LABEL = { 1: "See-through", 2: "Frosted", 3: "Heavy frost", 4: "Nearly solid", 5: "Solid" };
 /**
@@ -57,7 +58,7 @@ export default function SettingsPage({ me, prefs, permissions, projects, mfaRequ
           // (When two-step is required but missing, PMS shows its setup screen instead of Settings.)
           alert: twoStep.app && recoveryCodesLeft < 3 ? "You're running low on recovery codes" : undefined,
         },
-        { key: "ai-memory", label: `${BRAND.assistantName} memory`, icon: Sparkles },
+        { key: "ai-memory", label: `${BRAND.assistantName} memory`, icon: AssistantIcon },
         { key: "phone", label: "Phone app", icon: Smartphone },
       ];
   const everyPage = [...pages, ...adminPages];
