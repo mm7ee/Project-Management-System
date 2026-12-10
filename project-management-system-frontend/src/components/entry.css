@@ -489,3 +489,90 @@
 :root[data-motion="reduced"] .px-js [data-reveal] { opacity: 1; transform: none; }
 :root[data-motion="reduced"] .px-pv-mover, :root[data-motion="reduced"] .px-mini-mover { display: none; }
 @media print { .px-nav, .px-hero-bg, .px-preview-wrap { display: none; } }
+
+/* ---------- The platform page in the Yamurai colours ---------- */
+/* The logo's royal blue as the page (the same navy the organisation's sign-in panel mixes from it), its red "ai" tile as
+   the one accent for calls to action, live dots and highlights, orange kept for badges and the Today line, and a red →
+   ice-blue sweep on "Deliver it." as on the sign-in page. Scoped to .landing: an organisation's own sign-in page keeps
+   its own branding. Red on navy text is #ff4a50 (4.9:1); the red button is #d90b16 with white text (5.3:1). */
+.landing.px {
+  --navy-950: #091c77;
+  --navy-900: #0a2189;
+  --navy-800: #1531a6;
+  --econet-blue: #0b2499;
+  --yam-red: #d90b16;
+  --yam-red-hi: #ff4a50;
+  --yam-ice: #9be0ff;
+  --sky-400: var(--yam-red-hi);
+  --omni-accent: #f7941d;
+  --on-dark-2: #c3ccf2;
+  --focus-ring: var(--yam-ice);
+  --mark-ink: #ffffff;
+  --shadow-lg: 0 30px 80px -20px rgba(3, 10, 70, 0.55), 0 10px 30px -10px rgba(3, 10, 70, 0.35);
+}
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing.px {
+  --surface: #0f2183;
+  --surface-2: #08185f;
+  --line: rgba(255, 255, 255, 0.14);
+}
+/* The mark: white bars and the red tile, like the logo's lettering and its "ai". */
+.landing .px-mark rect { fill: var(--mark-ink); }
+.landing .px-mark rect:nth-child(5) { fill: var(--yam-red-hi); }
+/* Calls to action in the red. */
+.landing .px-solid, .landing .px-accent { background: var(--yam-red); color: #fff; box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--yam-red) 75%, transparent); }
+.landing .px-solid:hover:not(:disabled), .landing .px-accent:hover { background: #ec1420; box-shadow: 0 16px 32px -12px color-mix(in srgb, var(--yam-red) 85%, transparent); }
+.landing .px-skip { background: var(--yam-red); }
+.landing .px-live { background: var(--yam-red-hi); box-shadow: 0 0 0 0 color-mix(in srgb, var(--yam-red-hi) 60%, transparent); }
+.landing .px-grad { background-image: linear-gradient(100deg, #ff2a33 0%, #e2475a 30%, #c98aa8 62%, var(--yam-ice) 100%); }
+/* The hero's light: a blue bloom top left, a warm red one bottom right; the dotted graph in ice blue with red stops. */
+.landing .px-glow-a { background: radial-gradient(circle, rgba(52, 86, 255, 0.6), transparent 60%); }
+.landing .px-glow-b { background: radial-gradient(circle, rgba(245, 10, 60, 0.3), transparent 60%); opacity: 0.5; }
+.landing .px-graph path { stroke: color-mix(in srgb, var(--yam-ice) 40%, transparent); }
+.landing .px-graph circle { fill: var(--yam-red-hi); }
+/* A field in focus glows ice blue, not red (red means a problem). */
+.landing .px-signin-input:focus-within { border-color: var(--yam-ice); box-shadow: 0 0 0 4px color-mix(in srgb, var(--yam-ice) 25%, transparent); }
+.landing .px-signin-help .px-textlink, .landing .px-hero .px-textlink { color: var(--yam-ice); }
+/* The product picture: navy-to-red timeline bars as on the sign-in page; workload bars in ice blue, orange when over. */
+.landing .px-pv-gantt i, .landing .px-mini-gantt i { background: linear-gradient(90deg, #3a56e8, var(--yam-red-hi)); }
+.landing .px-pv-gantt span:nth-child(4) i { background: var(--omni-accent); }
+.landing .px-mini-load i { background: #8fb0ff; }
+.landing .px-mini-load i.over { background: var(--yam-red-hi); }
+.landing .px-mini-chart i { background: linear-gradient(180deg, #8fb0ff, #3a56e8); }
+.landing .px-mini-chart i:last-child { background: linear-gradient(180deg, #ff7a80, var(--yam-red)); }
+.landing .px-tile-ico { background: color-mix(in srgb, #3a56e8 30%, transparent); }
+.landing .px-flow::before { background: linear-gradient(90deg, #3a56e8, var(--yam-red-hi), var(--omni-accent)); }
+@media (max-width: 899px) { .landing .px-flow::before { background: linear-gradient(180deg, #3a56e8, var(--yam-red-hi), var(--omni-accent)); } }
+.landing .px-flow-n { color: var(--yam-red-hi); }
+.landing .px-fact:first-child .px-num { color: var(--yam-red-hi); }
+
+/* The light theme: white and pale-blue bands, the royal blue for text and icons, the red for actions and highlights. */
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing.px { --surface-2: #f4f6ff; --line: #dfe4fa; --focus-ring: #0b2499; --mark-ink: #0b2499; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing :is(.px-nav, .px-hero, .px-facts, .px-sec-dark, .px-security, .px-final, .px-foot) {
+  --sky-400: #0b2499;
+  --glass: rgba(11, 36, 153, 0.05);
+  --glass-line: rgba(11, 36, 153, 0.14);
+}
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-hero {
+  background: radial-gradient(900px 520px at 85% 0%, #dfe5ff, transparent 70%), radial-gradient(700px 420px at 0% 100%, #ffe8ea, transparent 70%), linear-gradient(180deg, #f7f8ff, #eceffd);
+}
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-hero .px-preview {
+  --sky-400: var(--yam-red-hi);
+  --on-dark-2: #c3ccf2;
+  background: linear-gradient(160deg, #1531a6, #091c77);
+}
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-grad { background-image: linear-gradient(100deg, #e00a14 0%, #b3123f 45%, #0b2499 100%); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing :is(.px-sec-dark, .px-final) { background: #eef1ff; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-flow-dot { box-shadow: 0 0 0 6px #eef1ff; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing :is(.px-flow-n, .px-fact:first-child .px-num) { color: var(--yam-red); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-graph path { stroke: rgba(11, 36, 153, 0.3); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-graph circle { fill: var(--yam-red); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing :is(.px-signin-help .px-textlink, .px-hero .px-textlink) { color: #0b2499; }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-signin-input:focus-within { border-color: #0b2499; box-shadow: 0 0 0 4px rgba(11, 36, 153, 0.16); }
+:root:not([data-theme="dark"]):not([data-theme="futuristic"]) .landing .px-sec-list li { background: #f4f6ff; }
+/* The template chips keep their colour (no grey filter); in the dark themes the light-band labels and icons, drawn in
+   the royal blue for white pages, take the red and ice blue so they read on navy. */
+.landing .px-templates li { filter: none; }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing .px-sec .px-kicker { color: var(--yam-red-hi); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing .px-role .px-tile-ico { color: var(--yam-ice); background: color-mix(in srgb, #3a56e8 30%, transparent); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing .px-templates li:hover { color: #fff; border-color: var(--yam-red-hi); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .landing .px-role:hover { border-color: color-mix(in srgb, var(--yam-red-hi) 45%, var(--line)); }
