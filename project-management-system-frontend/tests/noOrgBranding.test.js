@@ -31,9 +31,12 @@ describe("no organisation's branding in the product", () => {
   });
 
   it("the product never names Omni Contact as itself", () => {
+    // The one exception: the platform's credit line, "Powered by Yamurai OmniContact" (BRAND.poweredBy, chosen
+    // 2026-12-10). The exact text only, so nothing else may name it.
+    const credit = "Powered by Yamurai OmniContact";
     const hits = product
       .filter((f) => !f.endsWith(".sql"))
-      .filter((f) => /Omni ?Contact|OMNI CONTACT/.test(readFileSync(f, "utf8")))
+      .filter((f) => /Omni ?Contact|OMNI CONTACT/.test(readFileSync(f, "utf8").split(credit).join("")))
       .map((f) => relative(join(FRONT, ".."), f));
     expect(hits).toEqual([]);
   });
