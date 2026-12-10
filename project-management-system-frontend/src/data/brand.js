@@ -14,8 +14,8 @@ export const BRAND = Object.freeze({
   tagline: "Plan, track and deliver your organisation's work in one place.",
   /** Where people can ask for help with the platform itself. Empty until one is set: then it isn't shown. */
   supportEmail: "",
-  /** The AI assistant's name. Neutral, so it reads well under any organisation's brand. */
-  assistantName: "Navi",
+  /** The AI assistant's name: the platform owner's (a decision, 2026-12-10). */
+  assistantName: "Yamurai",
   /** The quiet credit on organisation-branded pages, emails and exports: the platform's owner (a decision, 2026-12-10). */
   poweredBy: "Powered by Yamurai OmniContact",
 });

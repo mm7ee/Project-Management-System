@@ -259,7 +259,7 @@ export async function platformApi(env, req, path) {
   throw new HttpError(404, "Not found");
 }
 /**
- * An organisation's settings as given when it is made or changed: its profile, limits and Navi. Each part is optional;
+ * An organisation's settings as given when it is made or changed: its profile, limits and Yamurai. Each part is optional;
  * what isn't given keeps `before`.
  * @param {Record<string, unknown>} b
  * @param {OrgSettings} before
@@ -323,7 +323,7 @@ export async function organizationsApi({ env, req, path, method, base, me, opera
   if (path !== `${base}/organizations` && !path.startsWith(`${base}/organizations/`)) return null;
   const db = env.ROOT;
   const sub = path.slice(`${base}/organizations`.length);
-  // What a new organisation can start with: the built-in workspace templates, and the models Navi may be given.
+  // What a new organisation can start with: the built-in workspace templates, and the models Yamurai may be given.
   if (sub === "/options" && method === "GET") {
     const models = /** @type {{ id: string; label: string; provider: string; enabled: number }[]} */ ((await db.prepare("SELECT id, label, provider, enabled FROM ai_models ORDER BY position, id").all()).results);
     return json({
@@ -479,7 +479,7 @@ export async function organizationsApi({ env, req, path, method, base, me, opera
     return json({ ok: true });
   }
   // Rename, suspend (nobody in it can sign in or use a link or token until it's active again), archive, or change
-  // its settings: profile, limits and Navi.
+  // its settings: profile, limits and Yamurai.
   if (!orgMatch[2] && method === "PATCH") {
     const b = /** @type {{ name?: unknown; status?: unknown } & Record<string, unknown>} */ (await body(req));
     const name = b.name === undefined ? org.name : text(b.name, "The organisation's name", 80);

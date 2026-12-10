@@ -68,7 +68,7 @@
 <h1>PMS System Documentation</h1>
 <p class="meta">Project Management System · as of 10 December 2026 · replaces the edition of 7 December 2026</p>
 
-<p class="lede">PMS is a multi-tenant project management system. Each organisation signs in to its own branded space and works in one or more workspaces. PMS follows every project from a Concept Note through its lifecycle stages to live maintenance, with work items, boards, sprints, a service desk, chat and reports. <strong>Navi</strong> is an assistant that answers questions from the live data, reads documents and proposes changes, which the person must confirm.</p>
+<p class="lede">PMS is a multi-tenant project management system. Each organisation signs in to its own branded space and works in one or more workspaces. PMS follows every project from a Concept Note through its lifecycle stages to live maintenance, with work items, boards, sprints, a service desk, chat and reports. <strong>Yamurai</strong> is an assistant that answers questions from the live data, reads documents and proposes changes, which the person must confirm.</p>
 <p>It runs as one Cloudflare Worker that serves both the React app and its JSON API, backed by Postgres on Neon. The address is <code>https://pms.utsa--wanza--ortfolio.workers.dev</code>; the old <code>pulse.…</code> address redirects there.</p>
 
 <nav class="toc">
@@ -81,7 +81,7 @@
   <li><a href="#data">Data model</a></li>
   <li><a href="#security">Security and access control</a></li>
   <li><a href="#features">Feature modules</a></li>
-  <li><a href="#ai">Navi</a></li>
+  <li><a href="#ai">Yamurai</a></li>
   <li><a href="#jobs">Notifications and scheduled jobs</a></li>
   <li><a href="#api">API reference summary</a></li>
   <li><a href="#ops">Development, release and operations</a></li>
@@ -93,8 +93,8 @@
 <p><strong>Who uses it.</strong> Three kinds of people, kept apart:</p>
 <ul>
   <li><strong>Platform Administrators</strong> run the platform at <code>/platform</code>. They create, suspend and archive organisations, but can never open an organisation's data.</li>
-  <li><strong>Organisation managers</strong> are chosen people of the owner organisation, Yamurai OmniContact (code <code>omnicontact</code>), marked "Manages organisations" in Members &amp; roles. They do the same from Settings → Platform → Organisations, with two-step verification on, and also set each organisation's limits and Navi. They can also sign in to any active organisation with their own account and two-step verification, as its Organisation Administrator.</li>
-  <li><strong>Organisation Administrators</strong> manage their own organisation: its profile and branding, workspaces, members, roles, sign-in rules, delivery, Navi and lifecycle templates.</li>
+  <li><strong>Organisation managers</strong> are chosen people of the owner organisation, Yamurai OmniContact (code <code>omnicontact</code>), marked "Manages organisations" in Members &amp; roles. They do the same from Settings → Platform → Organisations, with two-step verification on, and also set each organisation's limits and Yamurai. They can also sign in to any active organisation with their own account and two-step verification, as its Organisation Administrator.</li>
+  <li><strong>Organisation Administrators</strong> manage their own organisation: its profile and branding, workspaces, members, roles, sign-in rules, delivery, Yamurai and lifecycle templates.</li>
   <li><strong>Members</strong> hold a role in each workspace they belong to: Administrator, Manager, Team Leader, Projects Assistant, Developer, Standard user, or Viewer (read-only). A Developer works in one workspace only; Administrators, Managers and Projects Assistants can also open the organisation's other workspaces, read-only.</li>
 </ul>
 <p>People outside an organisation never get an account. They use view-only links, executive links or the customer portal.</p>
@@ -107,7 +107,7 @@
 <tr><td>Project page</td><td class="wrap">One page per project with these tabs: Overview, Work, Lifecycle, Timeline, Risks &amp; Security, Testing, Documents, Team, Activity and Chat. The Overview has KPI tiles, what needs attention, forecasts, charts, an AI-written summary and a printable one-pager.</td></tr>
 <tr><td>Documents</td><td class="wrap">Concept Note, BRS, BSS, UAT script, Change Request, Release Notes and Changelog, written from the organisation's templates and printed under its letterhead. Every project file and link keeps its versions, with a document history for the audit trail.</td></tr>
 <tr><td>Delivery</td><td class="wrap">Work items (each workspace's own item types over five built-in kinds), feature requests, workflows edited on a diagram with versions and approvals, Kanban and Scrum boards, backlog, sprints, timeline with the critical path, time logging, work item SLAs</td></tr>
-<tr><td>Insight</td><td class="wrap">PQL search, saved filters and subscriptions, custom dashboards, Reports (BI Dashboard, Projects with an Excel workbook of dashboard, insights and charts, feature requests, delivery, service desk), daily digests, the Monday Briefing, Navi</td></tr>
+<tr><td>Insight</td><td class="wrap">PQL search, saved filters and subscriptions, custom dashboards, Reports (BI Dashboard, Projects with an Excel workbook of dashboard, insights and charts, feature requests, delivery, service desk), daily digests, the Monday Briefing, Yamurai</td></tr>
 <tr><td>Automation</td><td class="wrap">When / If / Then rules on events, due dates, schedules, incoming webhooks and buttons, tested before use, retried and logged. Also outbound webhooks, GitHub links and personal API tokens.</td></tr>
 <tr><td>Service desk</td><td class="wrap">Request types, queues, SLA targets in business hours, a staff portal and a customer portal</td></tr>
 <tr><td>Collaboration</td><td class="wrap">Comments with @mentions, watchers, notifications (bell, email, Teams), project alerts (critical, overdue, on hold) to the lead and team, chat (direct, group and project channels) with files, reactions, replies, pins and search</td></tr>
@@ -154,7 +154,7 @@
 <tr><td>App Worker <code>omni-tracker</code></td><td class="wrap">Serves the front end's <code>dist/</code> (single-page fallback), runs <code>/api/*</code> first, and runs the scheduled handler. Placement is pinned to <code>aws:ap-southeast-1</code>, next to the database.</td><td><code>wrangler.jsonc</code></td></tr>
 <tr><td>Hyperdrive <code>pulse-db</code></td><td class="wrap">Pooled connection to Postgres, caching off</td><td>binding <code>HYPERDRIVE</code></td></tr>
 <tr><td>Postgres 18 on Neon</td><td class="wrap">All data. Branches: <code>production</code> (live) and <code>dev</code> (local work, QA accounts, the demo organisation).</td><td>Neon project <code>wild-sunset-31993352</code>, AWS Singapore</td></tr>
-<tr><td>Workers AI</td><td class="wrap">Navi, embeddings, document conversion, the project summary and digest openings</td><td>binding <code>AI</code></td></tr>
+<tr><td>Workers AI</td><td class="wrap">Yamurai, embeddings, document conversion, the project summary and digest openings</td><td>binding <code>AI</code></td></tr>
 <tr><td>Rate limit binding</td><td class="wrap">First line against branding lookups (30 a minute); the real limit is counted in Postgres</td><td><code>BRANDING_LIMIT</code></td></tr>
 <tr><td>D1 <code>omni-tracker</code></td><td class="wrap">The pre-Postgres database. It stopped receiving changes on 2026-11-16 and is not a usable fallback any more.</td><td>binding <code>D1</code></td></tr>
 <tr><td>Resend, Teams</td><td class="wrap">Email and channel posts, connected by an Organisation Administrator</td><td>Settings → Delivery (keys sealed)</td></tr>
@@ -166,7 +166,7 @@
 <div class="table-wrap"><table>
 <tr><th>Level</th><th>Holds</th></tr>
 <tr><td>Platform</td><td class="wrap">Organisations, Platform Administrators and their activity, the AI model registry</td></tr>
-<tr><td>Organisation</td><td class="wrap">People (accounts), sign-in and two-step rules, delivery, roles and permissions, statuses, security levels, notification schemes, holidays, lifecycle templates, branding and themes, Navi settings, budgets and usage, memories</td></tr>
+<tr><td>Organisation</td><td class="wrap">People (accounts), sign-in and two-step rules, delivery, roles and permissions, statuses, security levels, notification schemes, holidays, lifecycle templates, branding and themes, Yamurai settings, budgets and usage, memories</td></tr>
 <tr><td>Workspace</td><td class="wrap">All project data and everything made from it: projects, work items, workflows, boards, sprints, filters, automation, service desk, chat, documents, AI conversations and skills</td></tr>
 </table></div>
 
@@ -243,7 +243,7 @@
     <ul>
       <li>A forced password change allows only that and sign-out (<code>password_change_required</code>).</li>
       <li>A role that requires two-step without one set up allows only setup (<code>mfa_setup_required</code>).</li>
-      <li>A Viewer (<code>reader</code>) is refused everything except GET with <code>403 read_only</code>. The exceptions are their own account, notifications, chat, search and Navi reads. This is checked before any route.</li>
+      <li>A Viewer (<code>reader</code>) is refused everything except GET with <code>403 read_only</code>. The exceptions are their own account, notifications, chat, search and Yamurai reads. This is checked before any route.</li>
     </ul>
   </li>
   <li><strong>Permissions.</strong> The role's permissions come from the organisation's matrix; Administrators always hold all. Organisation-wide settings need <code>org_admin</code> (<code>403 org_admin_only</code>).</li>
@@ -257,12 +257,12 @@
 <div class="table-wrap"><table>
 <tr><th>Path</th><th>What it holds</th></tr>
 <tr><td><code>project-management-system-frontend/src/</code></td><td class="wrap"><code>App.jsx</code> (the platform and sign-in pages), <code>SignedInApp.jsx</code> (the signed-in shell, loaded on demand), <code>components/</code> (one file per page or panel), <code>styles.css</code></td></tr>
-<tr><td><code>…-frontend/src/data/</code></td><td class="wrap">Shared rules and types: roles and permissions, PQL, workflows, lifecycle gates, work calendar, health and forecasts, document kits, retention, Navi's grounding rules, model routing, governance, the <code>api()</code> client</td></tr>
+<tr><td><code>…-frontend/src/data/</code></td><td class="wrap">Shared rules and types: roles and permissions, PQL, workflows, lifecycle gates, work calendar, health and forecasts, document kits, retention, Yamurai's grounding rules, model routing, governance, the <code>api()</code> client</td></tr>
 <tr><td><code>…-frontend/tests/</code></td><td class="wrap">Vitest tests of the shared logic</td></tr>
 <tr><td><code>project-management-system-backend/src/</code></td><td class="wrap">The Worker: <code>index.js</code> (identity, gates, dispatch, the scheduled handler, older routes) and a module per area</td></tr>
 <tr><td><code>…-backend/database/migrations/</code></td><td class="wrap">Postgres migrations <code>0001</code>–<code>0041</code>, recorded in <code>schema_migrations</code>. Reverses are in <code>down/</code>, run by hand. <code>migrations-d1/</code> is history only.</td></tr>
 <tr><td><code>…-backend/scripts/</code></td><td class="wrap"><code>db.mjs</code> (migrate, status, backup, exec), <code>dev-api.mjs</code> and <code>dev-all.mjs</code> (local Worker on the dev branch), <code>platform-admin.mjs</code>, <code>demo-org.mjs</code>, <code>demo-cockpit.mjs</code>, <code>demo-assistant.mjs</code>, <code>ai-eval.mjs</code>, lifecycle migration and report scripts</td></tr>
-<tr><td><code>…-backend/tests/</code></td><td class="wrap">Vitest tests that run the real Worker against every migration on PGlite (with pgvector). <code>tests/eval/cases.json</code> holds the Navi evaluation cases.</td></tr>
+<tr><td><code>…-backend/tests/</code></td><td class="wrap">Vitest tests that run the real Worker against every migration on PGlite (with pgvector). <code>tests/eval/cases.json</code> holds the Yamurai evaluation cases.</td></tr>
 <tr><td><code>…-backend/gateway/</code></td><td class="wrap">The <code>pms</code>/<code>pulse</code> gateway Worker</td></tr>
 <tr><td><code>…-backend/docs/API.md</code>, <code>postman/</code></td><td class="wrap">The API reference and the Postman collection</td></tr>
 <tr><td><code>docs/</code></td><td class="wrap"><code>DECISIONS.md</code> (rules later work must follow), <code>UPGRADE-LOG.md</code>, plans, guides, design mock-ups and screenshots</td></tr>
@@ -288,7 +288,7 @@
 <tr><td><code>projectReports.js</code>, <code>projectWorkbook.js</code>, <code>reportInsights.js</code>, <code>xlsx.js</code></td><td class="wrap">Reports → Projects; its Excel workbook (dashboard, insights, attention list, data tables); the findings written from the figures; the dependency-free Excel writer (styles, tables, conditional formats, charts, links, formulas)</td></tr>
 <tr><td><code>servicedesk.js</code>, <code>integrations.js</code>, <code>chat.js</code></td><td class="wrap">Service desk and portals; GitHub, tokens and outbound webhooks; chat</td></tr>
 <tr><td><code>notify.js</code>, <code>projectAlerts.js</code>, <code>digest.js</code>, <code>schedule.js</code>, <code>retention.js</code></td><td class="wrap">Bell, email and Teams; project alerts (critical, overdue, on hold); digests and the briefing; what the cron runs; clean-up</td></tr>
-<tr><td><code>assistant.js</code>, <code>actions.js</code>, <code>toolkit.js</code></td><td class="wrap">Navi's tool loop and read tools; write tools as proposals; argument checking</td></tr>
+<tr><td><code>assistant.js</code>, <code>actions.js</code>, <code>toolkit.js</code></td><td class="wrap">Yamurai's tool loop and read tools; write tools as proposals; argument checking</td></tr>
 <tr><td><code>docIndex.js</code>, <code>extract.js</code>, <code>skills.js</code></td><td class="wrap">Document passages and semantic search; extraction and traceability; skills</td></tr>
 <tr><td><code>models.js</code>, <code>governance.js</code>, <code>threads.js</code>, <code>ask.js</code></td><td class="wrap">The model registry, Auto and fallback; organisation settings, budgets and usage; conversations and memory; the earlier snapshot answer and question-to-PQL</td></tr>
 </table></div>
@@ -297,7 +297,7 @@
 <p>There are about 130 tables in one Postgres schema, every one tenant-scoped by row-level security apart from the platform's own. <code>work_items</code> is at the centre: feature requests and service desk requests are work items too, told apart by <code>source</code>. Projects are rows in <code>systems</code> with their details as JSON in <code>systems.data</code>.</p>
 <div class="table-wrap"><table>
 <tr><th>Area</th><th>Tables</th></tr>
-<tr><td>Platform</td><td class="wrap"><code>organizations</code> (with <code>platform_owner</code>, the people and workspace limits, and Navi's switch and models), <code>platform_admins</code>, <code>platform_sessions</code>, <code>platform_challenges</code>, <code>platform_activity</code>, <code>ai_models</code></td></tr>
+<tr><td>Platform</td><td class="wrap"><code>organizations</code> (with <code>platform_owner</code>, the people and workspace limits, and Yamurai's switch and models), <code>platform_admins</code>, <code>platform_sessions</code>, <code>platform_challenges</code>, <code>platform_activity</code>, <code>ai_models</code></td></tr>
 <tr><td>Tenancy</td><td class="wrap"><code>workspaces</code>, <code>workspace_members</code>, <code>org_settings</code>, <code>workspace_settings</code>; <code>tenancy_report</code>, <code>tenancy_orphans</code>, <code>tenancy_legacy</code> from the migration</td></tr>
 <tr><td>People and access</td><td class="wrap"><code>accounts</code> (with the <code>users</code> view; <code>platform_operator</code>, <code>password_changed_at</code>), <code>sessions</code>, <code>password_history</code>, <code>password_resets</code>, <code>login_failures</code>, <code>mfa_challenges</code>, <code>mfa_recovery</code>, <code>mfa_help_requests</code>, <code>passkeys</code>, <code>webauthn_challenges</code>, <code>share_links</code>, <code>showcase_links</code>, <code>api_tokens</code>, <code>api_token_usage</code></td></tr>
 <tr><td>Branding</td><td class="wrap"><code>organization_branding</code>, <code>organization_themes</code></td></tr>
@@ -313,7 +313,7 @@
 <tr><td>Integrations</td><td class="wrap"><code>integration_secrets</code>, <code>dev_links</code>, <code>github_deliveries</code>, <code>webhooks</code>, <code>webhook_deliveries</code></td></tr>
 <tr><td>Service desk</td><td class="wrap"><code>service_desk_config</code>, <code>request_types</code>, <code>request_type_fields</code>, <code>request_type_field_options</code>, <code>sla_targets</code>, <code>public_holidays</code>, <code>portal_links</code>, <code>sd_requests</code>, <code>sd_answers</code>, <code>sd_pauses</code></td></tr>
 <tr><td>Chat</td><td class="wrap"><code>chat_conversations</code>, <code>chat_members</code>, <code>chat_messages</code>, <code>chat_files</code>, <code>chat_file_chunks</code>, <code>chat_reactions</code></td></tr>
-<tr><td>Navi</td><td class="wrap"><code>doc_passages</code> (pgvector, 1,024 dimensions, HNSW cosine), <code>doc_index</code>, <code>ai_skills</code>, <code>ai_actions</code>, <code>ai_settings</code>, <code>ai_runs</code>, <code>ai_feedback</code>, <code>ai_threads</code>, <code>ai_messages</code>, <code>ai_memories</code></td></tr>
+<tr><td>Yamurai</td><td class="wrap"><code>doc_passages</code> (pgvector, 1,024 dimensions, HNSW cosine), <code>doc_index</code>, <code>ai_skills</code>, <code>ai_actions</code>, <code>ai_settings</code>, <code>ai_runs</code>, <code>ai_feedback</code>, <code>ai_threads</code>, <code>ai_messages</code>, <code>ai_memories</code></td></tr>
 <tr><td>Notifications and audit</td><td class="wrap"><code>notifications</code>, <code>activity</code> (the activity log), <code>audit_log</code> (append-only administration audit)</td></tr>
 <tr><td>Bookkeeping</td><td class="wrap"><code>schema_migrations</code>; the old <code>settings</code> table is closed to <code>pulse_app</code></td></tr>
 </table></div>
@@ -326,9 +326,9 @@
 <tr><td>0017–0020</td><td class="wrap">The administrator module: Viewer role and audit log, the workflow designer and item types, the automation engine, SLAs, approvals and webhook payloads</td></tr>
 <tr><td>0021–0024</td><td class="wrap">Branding, the sidebar colours, themes generated from the logo</td></tr>
 <tr><td>0025–0028</td><td class="wrap">Project lifecycles, Omnicontact's lifecycle and the stage mapping, project documents, the project page (summaries, stage comments)</td></tr>
-<tr><td>0029–0034</td><td class="wrap">Navi: document passages, skills, write proposals, the model registry, governance, conversations and memory</td></tr>
+<tr><td>0029–0034</td><td class="wrap">Yamurai: document passages, skills, write proposals, the model registry, governance, conversations and memory</td></tr>
 <tr><td>0035–0037</td><td class="wrap">Developers in one workspace (the clean-up and the rule), the password policy (<code>accounts.password_changed_at</code>), document versions (<code>document_versions</code> and the triggers that write it)</td></tr>
-<tr><td>0038–0040</td><td class="wrap">Organisations from Settings (the owner flag, <code>accounts.platform_operator</code>, limits and Navi columns, their triggers), project alerts (<code>project_alert_state</code>), notification links that open on the person</td></tr>
+<tr><td>0038–0040</td><td class="wrap">Organisations from Settings (the owner flag, <code>accounts.platform_operator</code>, limits and Yamurai columns, their triggers), project alerts (<code>project_alert_state</code>), notification links that open on the person</td></tr>
 <tr><td>0041</td><td class="wrap">Platform managers sign in to any organisation: <code>accounts.operator_home</code> (the linked account's home account), <code>mfa_challenges.operator_org</code>, one link per organisation, the link check trigger, the people limit leaving linked accounts out, and the <code>users</code> view</td></tr>
 </table></div>
 
@@ -345,10 +345,10 @@
 <tr><th>Kept for</th><th>What</th></tr>
 <tr><td>24 hours</td><td class="wrap">Sign-in failures, API usage counters</td></tr>
 <tr><td>30 days</td><td class="wrap">Webhook deliveries</td></tr>
-<tr><td>90 days</td><td class="wrap">Notifications, share links, two-step help requests, automation runs, Navi proposals, expired tokens</td></tr>
-<tr><td>180 days after the last message</td><td class="wrap">Navi conversations</td></tr>
+<tr><td>90 days</td><td class="wrap">Notifications, share links, two-step help requests, automation runs, Yamurai proposals, expired tokens</td></tr>
+<tr><td>180 days after the last message</td><td class="wrap">Yamurai conversations</td></tr>
 <tr><td>365 days</td><td class="wrap">The activity log</td></tr>
-<tr><td>400 days</td><td class="wrap">Navi usage records</td></tr>
+<tr><td>400 days</td><td class="wrap">Yamurai usage records</td></tr>
 </table></div>
 <p>Project data is kept for the life of the project.</p>
 
@@ -375,7 +375,7 @@
 <h3>Other ways in</h3>
 <div class="table-wrap"><table>
 <tr><th>Way in</th><th>Who</th><th>What it can do</th><th>Lifetime</th></tr>
-<tr><td>View-only link (<code>/view/&lt;secret&gt;</code>)</td><td>Anyone with it</td><td class="wrap">Read one workspace's dashboard, projects, items and boards; Navi reads; request updates</td><td>1–90 days, revocable</td></tr>
+<tr><td>View-only link (<code>/view/&lt;secret&gt;</code>)</td><td>Anyone with it</td><td class="wrap">Read one workspace's dashboard, projects, items and boards; Yamurai reads; request updates</td><td>1–90 days, revocable</td></tr>
 <tr><td>Executive link</td><td>Leadership</td><td class="wrap">One workspace's totals; never cached by shared caches</td><td>7–365 days, revocable</td></tr>
 <tr><td>Personal API token</td><td>Other systems</td><td class="wrap">What the owner may do in one workspace, if the role keeps <code>use_api</code>; 120 requests a minute</td><td>7–365 days, revocable</td></tr>
 <tr><td>Customer portal link</td><td>Customers</td><td class="wrap">Raise and follow their own service desk requests</td><td>Until expired or revoked</td></tr>
@@ -399,7 +399,7 @@
   <li>Developers without <code>manage_features</code> see only items assigned to or reported by them.</li>
   <li>An item with a security level is visible only to the roles and people on that level, Administrators, and its assignee and reporter.</li>
 </ul>
-<p>It applies everywhere items are read: search, boards, reports, digests, the project page's figures, and every Navi tool. It can't simply be negated, because an unassigned item makes part of it NULL. "Can't see" is written <code>NOT COALESCE(rule, FALSE)</code>.</p>
+<p>It applies everywhere items are read: search, boards, reports, digests, the project page's figures, and every Yamurai tool. It can't simply be negated, because an unassigned item makes part of it NULL. "Can't see" is written <code>NOT COALESCE(rule, FALSE)</code>.</p>
 
 <h3>Audit</h3>
 <ul>
@@ -438,7 +438,7 @@
 <tr><td>Manage users, roles and permissions</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
 <tr><td>View the activity log</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
 </table></div>
-<p>Everyone signed in, whatever the role, may chat, raise service desk requests, comment on and watch items, and use Navi if the organisation allows their role. Viewers may only read.</p>
+<p>Everyone signed in, whatever the role, may chat, raise service desk requests, comment on and watch items, and use Yamurai if the organisation allows their role. Viewers may only read.</p>
 
 <h2 id="features">8. Feature modules</h2>
 <p>Each area has its own Worker module and page. They share one core: work items, the visibility rule in <code>access.js</code>, the notification path in <code>notify.js</code>, and automation events.</p>
@@ -483,8 +483,8 @@
 <tr><td>Project alerts</td><td class="wrap">When a project turns critical (Red for a reason other than its date), goes overdue or is put on hold, its lead and developers are told: at once, weekly while it lasts, and when it's over. Rules in <code>src/data/projectAlerts.js</code>, shared with Settings; <code>project_alert_state</code> makes sure nothing is said twice.</td></tr>
 </table></div>
 
-<h2 id="ai">9. Navi</h2>
-<p>Navi is a panel in the app (and a full page) that answers questions from live data, reads documents, runs skills and proposes changes. Its rules:</p>
+<h2 id="ai">9. Yamurai</h2>
+<p>Yamurai is a panel in the app (and a full page) that answers questions from live data, reads documents, runs skills and proposes changes. Its rules:</p>
 <ul>
   <li><strong>It acts as the person.</strong></li>
   <li><strong>Writes need their confirmation.</strong></li>
@@ -496,7 +496,7 @@
 <h3>How a question is answered</h3>
 <ol>
   <li><strong>Request.</strong> The panel calls <code>POST /api/assistant</code> with the question, the open page and the chosen model (or Auto). The reply streams as events.</li>
-  <li><strong>Refusals first.</strong> The organisation's settings are checked before any model is called: Navi on or off, the role's models, budgets and the rate limit (by default 20 questions per person in 10 minutes, counted in <code>ai_runs</code>). A request is refused, never quietly downgraded.</li>
+  <li><strong>Refusals first.</strong> The organisation's settings are checked before any model is called: Yamurai on or off, the role's models, budgets and the rate limit (by default 20 questions per person in 10 minutes, counted in <code>ai_runs</code>). A request is refused, never quietly downgraded.</li>
   <li><strong>Tools</strong> (<code>src/assistant.js</code>) are the same code the API uses, run with the person's context, so RLS and <code>itemAccess</code> apply.
     <ul>
       <li><strong>Read tools:</strong> <code>find_projects</code>, <code>get_project_overview</code>, <code>search_items</code>, <code>get_work_item</code>, <code>get_report</code>, <code>get_workload</code>, <code>get_activity</code>, <code>get_lifecycle_status</code>, <code>get_lifecycle_report</code>, <code>list_signoffs_pending</code>, <code>get_risks</code>, <code>get_security_findings</code>, <code>get_test_results</code>, <code>list_documents</code>, <code>get_document</code>, <code>search_documents</code>, <code>extract_from_document</code>, <code>check_traceability</code>, <code>search_chat</code>.</li>
@@ -552,7 +552,7 @@
 
 <h3>Governance, conversations and memory</h3>
 <ul>
-  <li><strong>Organisation settings</strong> (Settings → Organisation → Navi, Organisation Administrators only):
+  <li><strong>Organisation settings</strong> (Settings → Organisation → Yamurai, Organisation Administrators only):
     <ul>
       <li>the on/off switch</li>
       <li>whether data may leave Cloudflare</li>
@@ -565,7 +565,7 @@
   <li><strong>Conversations</strong> are kept on the server (<code>ai_threads</code>, <code>ai_messages</code>) for 180 days. They can be shared only with members who can see every item the answers touched, checked again on each open.</li>
   <li><strong>Memory</strong> (<code>ai_memories</code>) is opt-in and the person's own. Notes holding secrets or contact details are refused.</li>
   <li><strong>Answers</strong> can become a comment (confirmed) or a PDF.</li>
-  <li><strong>Navi's own activity</strong> (<code>assistant_*</code>) is kept out of project history and the activity tool.</li>
+  <li><strong>Yamurai's own activity</strong> (<code>assistant_*</code>) is kept out of project history and the activity tool.</li>
 </ul>
 
 <h3>The free Workers AI allowance</h3>
@@ -595,7 +595,7 @@
   <li>automation "notify" actions and filter subscriptions</li>
   <li>project alerts: critical, overdue and on hold, to the project's lead and developers, also as a line from PMS in the project's chat channel and a Teams post (Settings → Email &amp; Teams); each person chooses "Panel and email", "Panel only" or "Off" per kind</li>
   <li>security: lockouts and password help, to Organisation Administrators; opening one goes to that person in Users, with the reset or unlock ready</li>
-  <li>Navi budgets at 80%</li>
+  <li>Yamurai budgets at 80%</li>
   <li>chat messages</li>
   <li>the daily digest and the Monday Briefing</li>
 </ul>
@@ -626,7 +626,7 @@
 <tr><td>Work items</td><td class="wrap"><code>/api/items</code>, <code>/api/features</code>, <code>/api/statuses</code>, <code>/api/item-types</code>, <code>/api/workflows</code>, <code>/api/workflow-assignments</code>, <code>/api/approvals</code>, <code>/api/sla-policies</code>, <code>/api/custom-fields</code>, <code>/api/security-levels</code></td></tr>
 <tr><td>Agile</td><td class="wrap"><code>/api/boards</code>, <code>/api/backlog</code>, <code>/api/sprints</code>, <code>/api/timeline</code>, <code>/api/reports/agile/*</code>, <code>/api/reports/projects</code></td></tr>
 <tr><td>Search</td><td class="wrap"><code>/api/search</code>, <code>/api/search/fields</code>, <code>/api/filters</code>, <code>/api/dashboards</code></td></tr>
-<tr><td>Navi</td><td class="wrap"><code>/api/assistant</code> (streamed), <code>/api/assistant/actions</code>, <code>/documents</code>, <code>/skills</code>, <code>/models</code>, <code>/settings</code>, <code>/usage</code>, <code>/feedback</code>, <code>/threads</code>; <code>/api/ask</code>, <code>/api/ask/pql</code></td></tr>
+<tr><td>Yamurai</td><td class="wrap"><code>/api/assistant</code> (streamed), <code>/api/assistant/actions</code>, <code>/documents</code>, <code>/skills</code>, <code>/models</code>, <code>/settings</code>, <code>/usage</code>, <code>/feedback</code>, <code>/threads</code>; <code>/api/ask</code>, <code>/api/ask/pql</code></td></tr>
 <tr><td>Automation and integrations</td><td class="wrap"><code>/api/automation/rules</code>, <code>/presets</code>, <code>/test</code>, <code>/manual</code>, <code>/targets</code>, <code>/api/integrations/github</code>, <code>/api/webhooks</code>, <code>/api/tokens</code></td></tr>
 <tr><td>Service desk</td><td class="wrap"><code>/api/service-desk/*</code> (config, types, holidays, portal links, queues, requests, my requests, reports), <code>/api/portal/*</code></td></tr>
 <tr><td>Collaboration</td><td class="wrap"><code>/api/notifications</code>, <code>/api/notification-schemes</code>, <code>/api/chat/*</code></td></tr>
@@ -638,7 +638,7 @@
 
 <h3>Local set-up</h3>
 <ul>
-  <li><strong>Prerequisites:</strong> Node 22 and <code>npm run install:all</code> at the root. Run <code>npx wrangler@4 login</code> once, because Navi's Workers AI binding runs on Cloudflare even locally.</li>
+  <li><strong>Prerequisites:</strong> Node 22 and <code>npm run install:all</code> at the root. Run <code>npx wrangler@4 login</code> once, because Yamurai's Workers AI binding runs on Cloudflare even locally.</li>
   <li><strong><code>project-management-system-backend/.dev.vars</code></strong> is never committed. It holds:
     <ul>
       <li><code>MFA_KEY</code></li>
@@ -694,10 +694,10 @@ git push origin main                                       # then deploy the cod
   <li><strong>Migrations go first:</strong> numbered, never edited after release. Order: dev, then tests, a live backup, a dry run, live, and only then push the code.</li>
   <li><strong>Develop only against the Neon dev branch.</strong> The live database is touched only to release.</li>
   <li><strong>Slow work goes after the response</strong> through <code>defer</code>, <code>alert</code> or <code>emit</code>, and must never fail the request.</li>
-  <li><strong>Audit changes, not reading.</strong> Chat content and Navi questions are never logged.</li>
+  <li><strong>Audit changes, not reading.</strong> Chat content and Yamurai questions are never logged.</li>
   <li><strong>Notify others, never the actor,</strong> and give repeating alerts a dedupe key.</li>
   <li><strong>Share rules between browser and Worker</strong> through <code>src/data/</code> (roles, PQL, gates, health, grounding), so both agree.</li>
-  <li><strong>Navi acts as the person.</strong> It changes nothing without a confirmed proposal, cites its sources, and has every figure checked against the data.</li>
+  <li><strong>Yamurai acts as the person.</strong> It changes nothing without a confirmed proposal, cites its sources, and has every figure checked against the data.</li>
   <li><strong>The platform is Yamurai OmniContact's</strong> ("Powered by Yamurai OmniContact"), and never shows another organisation's branding as its own or lists organisations; the product name lives only in <code>brand.js</code>. Status colours never follow a brand.</li>
   <li><strong>Secrets are sealed with <code>MFA_KEY</code></strong> and never returned. Don't rename <code>omni-tracker</code>; the older internal names (<code>pulse_app</code>, <code>pulse_</code> tokens, <code>X-Pulse-Signature</code>, cookies) are kept on purpose.</li>
   <li><strong>Stay on the free plans:</strong> no new cron triggers, no polling while hidden, Hyperdrive caching off, and no paid service without the owner's decision.</li>

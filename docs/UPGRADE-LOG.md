@@ -1973,3 +1973,14 @@ Screenshots: `docs/design/assistant/threads-*.png`, `memory-*.png`.
 - The platform's credit line (`BRAND.poweredBy` in `src/data/brand.js`) now reads **Powered by Yamurai OmniContact**:
   under the sign-in box, on the platform page, in Settings, on service desk portals, in emails, and on printed and
   Excel reports, for every organisation. Earlier entries keep the old wording as history.
+
+## Landing page, loading screen and the assistant in the Yamurai colours and name (2026-12-10)
+
+- **Platform page** (`components/entry.css`, scoped to `.landing`): Yamurai royal-blue navy, red calls to action
+  (`#d90b16`, white text 5.3:1), red-to-ice-blue "Deliver it.", orange kept for badges; a light theme to match.
+  Organisations' own sign-in pages keep their own branding.
+- **Loading screen**: the PMS mark assembles inside a turning red-to-ice-blue ring on the navy, with the name, the line,
+  a progress sweep and changing status lines. Drawn by `index.html` before any script, and `Splash` in
+  `src/loadable.jsx` carries on from it. Still for reduced motion. `tests/splash.test.js` keeps the two the same.
+- **The assistant is Yamurai** (`BRAND.assistantName`, was Navi): everywhere it is named, including the model's own
+  prompts. The documentation says Yamurai; earlier entries keep Navi as history.

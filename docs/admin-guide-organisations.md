@@ -70,10 +70,10 @@ They then have Settings → **Platform → Organisations**:
      gives the plain "Projects".
    - **Limits:** the most active people and active workspaces (blank for no limit). Invitations, imports and
      reactivations can't go past them.
-   - **Navi:** on or off, and which models it may use. The organisation's own administrators can narrow this, not
+   - **Yamurai:** on or off, and which models it may use. The organisation's own administrators can narrow this, not
      widen it.
 2. Its **Branding** opens straight after: the logos, accent, sidebar colour and highlight, which its sign-in page uses.
-3. On each organisation's row: **Settings** (profile, limits, Navi), Branding, Rename, Suspend, Archive, Delete and Add
+3. On each organisation's row: **Settings** (profile, limits, Yamurai), Branding, Rename, Suspend, Archive, Delete and Add
    admin. Yamurai OmniContact itself can't be suspended, archived or deleted from here.
 
 Every action is recorded in the platform's activity with the person's name.

@@ -15,7 +15,7 @@ import { DEFAULT_SETTINGS, ROLES_FOR_MODELS, WARN_AT, budgetState, cleanSettings
 
 /**
  * What the platform allows this organisation (migration 0038, set in Settings → Platform or the platform console):
- * Navi on or off, and the models it may use (null: any the platform offers). Above the organisation's own settings.
+ * Yamurai on or off, and the models it may use (null: any the platform offers). Above the organisation's own settings.
  * @param {D1Database} db
  * @returns {Promise<{ enabled: boolean; models: string[] | null }>}
  */
@@ -31,7 +31,7 @@ export async function platformCeiling(db) {
 
 /**
  * The organisation's settings (the defaults when it has none), with what the platform allows it: `enabled` is off
- * when either has switched Navi off, and the models the platform doesn't allow it are among `modelsOff`. `own` is
+ * when either has switched Yamurai off, and the models the platform doesn't allow it are among `modelsOff`. `own` is
  * what its administrators chose, for Settings → AI.
  * @param {D1Database} db
  * @returns {Promise<AiSettings & { warned: Record<string, boolean>; platform: { enabled: boolean; models: string[] | null }; own: AiSettings }>}

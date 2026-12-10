@@ -1,7 +1,7 @@
 // Organisations managed from Settings (migration 0038), through the real Worker on PGlite (or the Neon dev branch with
 // PMS_DB=dev): only the platform owner's people given "Can manage organisations", with two-step verification on, may
 // make and configure organisations; a new organisation gets its profile, starting workspaces from the templates,
-// limits and Navi settings; the limits hold whatever path adds people or workspaces; and the platform's Navi
+// limits and Yamurai settings; the limits hold whatever path adds people or workspaces; and the platform's Yamurai
 // settings sit above the organisation's own.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hashPassword } from "../src/auth.js";
@@ -82,7 +82,7 @@ describe("managing organisations from Settings", () => {
     expect(list.data.organizations.find((/** @type {any} */ o) => o.id === owner).platformOwner).toBe(true);
   }, SLOW);
 
-  it("makes an organisation with its profile, starting workspaces, limits and Navi, and logs it", async () => {
+  it("makes an organisation with its profile, starting workspaces, limits and Yamurai, and logs it", async () => {
     const options = (await as("op", "/api/operator/organizations/options")).data;
     expect(options.templates.map((/** @type {any} */ t) => t.id)).toEqual(expect.arrayContaining(["software", "hr"]));
     const model = options.models[0].id;
@@ -116,7 +116,7 @@ describe("managing organisations from Settings", () => {
     expect(logged.actor).toContain("op");
   }, SLOW);
 
-  it("holds the limits whatever adds people or workspaces, and the platform's Navi settings sit above the organisation's", async () => {
+  it("holds the limits whatever adds people or workspaces, and the platform's Yamurai settings sit above the organisation's", async () => {
     const [{ id: orgId }] = await db`SELECT id FROM organizations WHERE code = ${newCode}`;
     // ada is one person; one more fits, a third doesn't.
     const hash = await hashPassword(PASSWORD);
@@ -135,7 +135,7 @@ describe("managing organisations from Settings", () => {
     // Raising the limit lets it in.
     expect((await as("op", `/api/operator/organizations/${orgId}`, { method: "PATCH", body: { limits: { maxPeople: 3 } } })).status).toBe(200);
     expect((await add(`cy-${tag}`.slice(0, 32))).status).toBe(201);
-    // Navi: switched off by the platform, it is off whatever the organisation chose; its own setting is kept.
+    // Yamurai: switched off by the platform, it is off whatever the organisation chose; its own setting is kept.
     expect((await as("op", `/api/operator/organizations/${orgId}`, { method: "PATCH", body: { navi: { enabled: false } } })).status).toBe(200);
     const s = await api.call("/api/assistant/settings", { cookie: adaCookie ?? "" });
     expect(s.status, JSON.stringify(s.data)).toBe(200);

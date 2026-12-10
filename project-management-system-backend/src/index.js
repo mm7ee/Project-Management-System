@@ -3313,7 +3313,7 @@ async function api(req, env, path, ctx) {
     }
     await db.batch(stmts);
     await audit(db, req, me, "document_version_added", doc.system_id, { name: system.name, document: doc.name, revision: Number(doc.revision) + 1, ...(note ? { note } : {}) });
-    // The new version is what Navi reads from now on.
+    // The new version is what Yamurai reads from now on.
     if (doc.kind === "file") indexLater(itemCtx, doc.id);
     return json({ ok: true, revision: Number(doc.revision) + 1 }, 201);
   }

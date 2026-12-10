@@ -4,7 +4,7 @@ A multi-tenant project management system, **PMS** for short. Each organisation s
 logo, name and colour); the platform itself stays neutral. The name lives in one place,
 `project-management-system-frontend/src/data/brand.js`. It follows every project from idea to live: progress, feature requests from
 clients, work items on boards and sprints, blockers, documents, Concept Notes and sign-offs, a service desk, and
-team chat. Managers get reports and insights on top of it all, and **Navi** answers questions about the live
+team chat. Managers get reports and insights on top of it all, and **Yamurai** answers questions about the live
 data in plain English.
 
 **Live:** https://pms.utsa--wanza--ortfolio.workers.dev (the old pulse.… and omni-tracker.… addresses redirect there)
@@ -35,7 +35,7 @@ data in plain English.
 Browser ──► "pms" Worker (gateway) ──► "omni-tracker" Worker ──► Hyperdrive ──► Postgres on Neon (Singapore)
                                            │  serves the React app (static assets)
                                            │  and the JSON API under /api
-                                           └─► Workers AI (Navi) · Resend (email) · Teams webhook
+                                           └─► Workers AI (Yamurai) · Resend (email) · Teams webhook
 ```
 
 - **Front end:** React 18 and Vite, in JavaScript with JSDoc types that `npm run build` checks (`tsc --checkJs`), with hand-written SVG charts. Routing uses the URL hash.
@@ -89,7 +89,7 @@ You need Node 22 and access to the Neon project.
    git clone https://github.com/mm7ee/Project-Management-System.git "Project Management System"
    cd "Project Management System"
    npm run install:all      # npm install in both folders
-   npx wrangler@4 login     # once: Navi's Workers AI binding runs on Cloudflare even locally
+   npx wrangler@4 login     # once: Yamurai's Workers AI binding runs on Cloudflare even locally
    ```
 2. Create `project-management-system-backend/.dev.vars` with these values. Ask the project owner for them; never commit this file.
    ```

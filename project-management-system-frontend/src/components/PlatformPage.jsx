@@ -507,7 +507,7 @@ const zones = (() => {
 })();
 
 /**
- * An organisation's profile, limits and Navi: when it's made, and in its Settings.
+ * An organisation's profile, limits and Yamurai: when it's made, and in its Settings.
  * @param {{ initial: OrgSettings; options: OrgOptions; saveLabel?: string; onSave?: (s: OrgSettings) => Promise<void>; onChange?: (s: OrgSettings) => void }} p
  *   onSave: a form of its own with a Save button; onChange: part of a bigger form (New organisation)
  */

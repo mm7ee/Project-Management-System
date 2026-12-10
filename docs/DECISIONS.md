@@ -1916,6 +1916,13 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   and reports. This updates "The platform is Omnicontact's" (2026-12-01). The guard test that keeps organisation names
   out of the product's code allows this exact sentence and nothing else.
 
+## The assistant is Yamurai (2026-12-10)
+
+- The AI assistant (`BRAND.assistantName`) is now **Yamurai**, the platform owner's name, in place of the neutral
+  "Navi". Like the credit line, it is the same for every organisation. One change in `src/data/brand.js` renames it
+  everywhere: its panel and button, Settings, the platform page, the audit wording, its answers (the system prompts
+  tell the model its name) and the documentation. Earlier entries keep the old name as history.
+
 ## Bind 1 or 0, never a boolean, and compare with "= 1" (2026-12-10)
 
 - **Found:** replacing a logo or icon in Branding kept the old image (while the audit log said "replaced"), and
