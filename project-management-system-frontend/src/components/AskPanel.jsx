@@ -753,7 +753,6 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
           </span>
           <div>
             <h2>{BRAND.assistantName}</h2>
-            <p>{developer ? "Your work assistant: priorities, drafts, task breakdowns and tech help." : "Plain-English answers from the live project data."}</p>
           </div>
           {!shareToken && (
             <button className={`ask-clear ask-history${showThreads ? " on" : ""}`} onClick={() => setShowThreads(!showThreads)} title="Your conversations" aria-label="Your conversations" aria-pressed={showThreads}>
