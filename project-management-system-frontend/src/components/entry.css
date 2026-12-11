@@ -419,6 +419,16 @@
 .px-float-field label { position: absolute; left: 42px; top: 50%; transform: translateY(-50%); color: var(--ink-2); font-size: 15px; pointer-events: none; transition: transform 0.18s ease, font-size 0.18s ease, top 0.18s ease, color 0.18s; }
 .px-float-field input:focus + label, .px-float-field input:not(:placeholder-shown) + label { top: 14px; transform: none; font-size: 11.5px; font-weight: 600; color: var(--econet-blue); }
 .px-float-field.bad label { color: var(--danger); }
+/* Saved passwords: the browser's autofill paints its own box behind the text and the label; keep the field's colours. */
+.px-float-field input:-webkit-autofill { -webkit-text-fill-color: var(--ink); caret-color: var(--ink); -webkit-box-shadow: 0 0 0 100px var(--surface) inset; box-shadow: 0 0 0 100px var(--surface) inset; transition: background-color 9999s ease-out 0s; }
+.px-float-field input:-webkit-autofill + label { top: 14px; transform: none; font-size: 11.5px; font-weight: 600; color: var(--econet-blue); }
+/* In the dark themes the accent can be as dark as the card (a navy brand), so the risen label, the focus ring and the
+   icons use a light tint of it instead. */
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .px-float-field { --field-hi: color-mix(in srgb, var(--econet-blue) 25%, #d6e4ff); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .px-float-field:focus-within { border-color: var(--field-hi); box-shadow: 0 0 0 4px color-mix(in srgb, var(--field-hi) 22%, transparent); color: var(--field-hi); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) :is(.px-float-field input:focus + label, .px-float-field input:not(:placeholder-shown) + label, .px-float-field input:-webkit-autofill + label) { color: var(--field-hi); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .px-float-field.bad label { color: #ff9a9a; }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .px-eye:hover { color: var(--field-hi); background: color-mix(in srgb, var(--field-hi) 12%, transparent); }
 .px-eye { display: grid; place-items: center; width: 36px; height: 36px; margin-right: -6px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; }
 .px-eye:hover { background: color-mix(in srgb, var(--econet-blue) 10%, transparent); color: var(--econet-blue); }
 .px-caps { display: inline-flex; align-items: center; gap: 6px; margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #8a6500; }
