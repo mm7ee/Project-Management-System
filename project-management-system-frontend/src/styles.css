@@ -1578,6 +1578,11 @@ a.nav-item { text-decoration: none; }
 }
 .ask-body { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 18px; }
 .ask-empty p { font-size: 14.5px; color: var(--muted); line-height: 1.5; }
+.ask-greet { margin: 4px 0 14px; animation: ask-greet-in .45s ease-out both; }
+.ask-empty .ask-greet-hi { font-size: 21px; font-weight: 650; line-height: 1.3; color: var(--text); letter-spacing: -.01em; }
+.ask-empty .ask-greet-line { font-size: 15px; margin-top: 4px; }
+@keyframes ask-greet-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-greet { animation: none; } }
 .ask-examples { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .ask-examples button {
   text-align: left; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--canvas);

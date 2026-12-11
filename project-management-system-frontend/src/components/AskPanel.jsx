@@ -11,6 +11,7 @@ import { isLate, isOpen } from "../data/features";
 import { modelLabel, readEvents } from "../data/assistant";
 import { toCsv } from "../data/extraction";
 import { CONTEXT_LABELS } from "../data/skills";
+import { greeting } from "../data/greeting";
 /** @type {Record<string, string>} */
 const SKILL_HEADINGS = { ...CONTEXT_LABELS, document: "For this project's documents", project: "For this project", item: "For this work item", request: "For this request" };
 /**
@@ -468,6 +469,8 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+  // A fresh greeting each time the panel opens, fitting the time of day.
+  const hi = useMemo(() => greeting({ name: me?.name, assistant: BRAND.assistantName }), [open, me?.name]);
   // Starter questions use real names from the data, so they always have an answer.
   const examples = useMemo(() => {
     if (developer) {
@@ -799,6 +802,12 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
           )}
           {!showThreads && turns.length === 0 && (
             <div className="ask-empty">
+              <div className="ask-greet">
+                <p className="ask-greet-hi">
+                  {hi.hello}! {hi.intro}
+                </p>
+                <p className="ask-greet-line">{hi.line}</p>
+              </div>
               {skills.length > 0 ? (
                 // Skills for where the person is: the first context's first (a project, a document, an item…).
                 [...new Set(skills.map((s) => s.context))].map((ctx) => (
@@ -818,7 +827,6 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
                 ))
               ) : (
                 <>
-                  <p>{developer ? "Plan your day, draft updates and messages, break requests into tasks, or get technical help with your work. Try:" : "Ask about projects, people, clients, feature requests, blockers or deadlines. Try:"}</p>
                   <div className="ask-examples">
                     {examples.map((e) => (
                       <button key={e} onClick={() => ask(e)}>
