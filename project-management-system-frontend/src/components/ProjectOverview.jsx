@@ -134,7 +134,8 @@ export function AttentionPanel({ data, system, readOnly, canContribute, canUpdat
 }
 
 /**
- * The summary: three plain sentences, written by AI from this project's figures (as the viewer sees them), or the
+ * The summary: four plain sentences, written by AI from this project's information, figures and documents (as the
+ * viewer sees them), or the
  * plain one when the AI text can't be backed up.
  * @param {{ system: System; stamp: string; readOnly: boolean; now: number }} p
  */
@@ -178,7 +179,7 @@ export function SummaryCard({ system, stamp, readOnly, now }) {
       {s ? <p className="ck-sum-text">{s.text}</p> : error ? <p className="form-error">{error}</p> : <p className="ck-sum-wait">Writing the summary…</p>}
       {s && (
         <p className="ck-foot">
-          <span>{s.source === "ai" ? "Written by AI from this project's figures only; every number checked against them" : "Written from this project's figures"}</span>
+          <span>{s.source === "ai" ? "Written by AI from this project's details, figures and documents; every number checked against them" : "Written from this project's details and figures"}</span>
           <span title={new Date(s.generatedAt).toLocaleString("en-GB")}>{timeAgo(s.generatedAt, now)}</span>
         </p>
       )}

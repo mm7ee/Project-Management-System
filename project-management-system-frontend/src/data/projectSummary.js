@@ -1,27 +1,57 @@
-// The project page's summary: three plain sentences on where the project stands. Workers AI writes them from the
-// project's facts only (the overview, as the viewer may see it), the way the digests do; text that quotes a number
+// The project page's summary: four plain sentences on what the project is for and where it stands. Workers AI writes
+// them from the project's facts only: its own information (description, owner, Concept Note), its figures (the
+// overview, as the viewer may see it) and the opening of the documents the viewer may open. Text that quotes a number
 // the facts don't have, or spells one out, is thrown away for the plain summary worked out here. Shared by the Worker
 // (src/projectPage.js) and the tests.
 import { seedOf } from "./forecast";
 
-export const SUMMARY_INSTRUCTIONS = `You write the status summary at the top of a project's page in an organisation's project management system.
-Using ONLY the FACTS, write exactly 3 short, plain sentences for a manager: where the project is and whether it's on time; what is holding it up or waiting on someone; and what comes next or when it should finish.
-Write names exactly as given. Quote numbers and dates exactly as written in the FACTS; never count, add up or work anything out, and never write a number in words. No greeting, headings, lists or markdown. Don't invent causes, advice or people.`;
+export const SUMMARY_INSTRUCTIONS = `You write the summary at the top of a project's page in an organisation's project management system.
+Using ONLY the FACTS (the project's information, its status figures and excerpts of its documents), write exactly 4 short, plain sentences for a manager:
+1. what the project is and what it is meant to achieve, from its description, Concept Note and documents;
+2. where it is in its lifecycle and whether it is on time;
+3. what is holding it up or waiting on someone;
+4. what comes next or when it should finish.
+Take status, stage, dates and counts only from the status figures, never from the documents. If the FACTS don't say what the project is for, start with where it is.
+Write names exactly as given. Quote numbers and dates exactly as written in the FACTS; never count, add up or work anything out, and never write a number in words. No greeting, headings, lists or markdown. Don't invent causes, advice, people or features.`;
 /** Number words can't be checked against the facts, so the summary may not use them. */
 export const SPELLED_NUMBER = /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|several|dozen|couple|half|twice)\b/i;
 const plural = (/** @type {number} */ n, /** @type {string} */ one, /** @type {string} */ many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "30 Jan 2027" @param {string} iso */
 export const longDate = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
+/** Whitespace folded, cut at a word near max characters ("" stays ""). @param {unknown} t @param {number} max */
+const clip = (t, max) => {
+  const v = String(t ?? "").replace(/\s+/g, " ").trim();
+  if (v.length <= max) return v;
+  const cut = v.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 40))}…`;
+};
+
 /**
- * The facts the summary may use, one per line, from GET /api/systems/:id/overview.
+ * The facts the summary may use, one per line: the project's own information, the figures from GET
+ * /api/systems/:id/overview, and the opening of each document the viewer may open.
  * @param {any} o
+ * @param {{ name: string; version?: number | null; text: string }[]} [docs]
  * @returns {string}
  */
-export function summaryFacts(o) {
+export function summaryFacts(o, docs = []) {
   const k = o.kpis;
   const life = o.lifecycle;
-  /** @type {string[]} */ const lines = [`Project: ${o.project.name}`, `Status: ${o.project.status}`, `Health: ${o.health.label}`];
+  const about = o.project.about ?? {};
+  /** @type {string[]} */ const lines = ["PROJECT", `Project: ${o.project.name}`];
+  if (about.description) lines.push(`Description: ${clip(about.description, 600)}`);
+  if (o.project.lead?.name) lines.push(`Project lead: ${o.project.lead.name}`);
+  if (about.owner) lines.push(`Owner: ${clip(about.owner, 120)}`);
+  const pcn = about.pcn;
+  if (pcn) {
+    if (pcn.type) lines.push(`Concept Note type: ${clip(pcn.type, 80)}`);
+    if (pcn.background) lines.push(`Concept Note background: ${clip(pcn.background, 500)}`);
+    if (pcn.concept) lines.push(`Concept Note concept: ${clip(pcn.concept, 500)}`);
+    if (pcn.objectives) lines.push(`Concept Note objectives: ${clip(pcn.objectives, 500)}`);
+    if (pcn.mainPillar) lines.push(`Strategic pillar: ${clip(pcn.mainPillar, 120)}`);
+  }
+  lines.push("", "STATUS", `Status: ${o.project.status}`, `Health: ${o.health.label}`);
+  if (about.hold) lines.push(`On hold because: ${clip(about.hold, 300)}`);
   if (o.health.reasons.length && o.health.rag !== "NONE") lines.push(`Health reasons: ${o.health.reasons.join("; ")}`);
   if (life) {
     if (life.closed) lines.push("Lifecycle: closed");
@@ -45,7 +75,25 @@ export function summaryFacts(o) {
   if (f.varianceDays) lines.push(`Forecast against the due date: ${Math.abs(f.varianceDays)} days ${f.varianceDays > 0 ? "late" : "early"}`);
   const soon = o.upcoming[0];
   if (soon) lines.push(`Next date: ${soon.title} on ${longDate(soon.date)}`);
+  if (docs.length) {
+    lines.push("", "DOCUMENTS (the opening of each)");
+    for (const d of docs) lines.push(`Document "${d.name}${d.version ? ` v${d.version}` : ""}": ${clip(d.text, 1500)}`);
+  }
   return lines.join("\n");
+}
+
+/**
+ * What the project is for, in one sentence, from its description or else its Concept Note's objectives or concept:
+ * the plain summary's opening, or "" when it has none.
+ * @param {any} o
+ */
+export function purposeSentence(o) {
+  const about = o.project.about ?? {};
+  const raw = clip(about.description || about.pcn?.objectives || about.pcn?.concept || "", 400);
+  if (!raw) return "";
+  const first = (raw.match(/^.+?[.!?](?=\s|$)/) ?? [raw])[0].replace(/…$/, "").trim();
+  const body = first.replace(/[.!?]+$/, "");
+  return body.length < 8 ? "" : `${body}.`;
 }
 
 /**
@@ -67,11 +115,11 @@ export function plainSummary(o) {
   const hold = waits.length ? `It has ${waits.join("; ")}.` : k.openItems.value ? `${plural(k.openItems.value, "work item")} ${k.openItems.value === 1 ? "is" : "are"} open and nothing is holding it up.` : "Nothing is holding it up.";
   const f = k.forecast;
   const next = f.finish ? `It is forecast to finish on ${longDate(f.finish)}${f.varianceDays ? `, ${plural(Math.abs(f.varianceDays), "day")} ${f.varianceDays > 0 ? "after" : "before"} its due date` : f.target ? ", on its due date" : ""}.` : life && !life.closed && life.stages[life.stage.n] ? `Next comes ${life.stages[life.stage.n].name}.` : f.items?.status === "insufficient" ? "There isn't enough history yet to forecast when it will finish." : "";
-  return [where, hold, next].filter(Boolean).join(" ");
+  return [purposeSentence(o), where, hold, next].filter(Boolean).join(" ");
 }
 
 /**
- * The model's text if it can be trusted, else null: plain, 3 sentences or so, every number one the facts have, and no
+ * The model's text if it can be trusted, else null: plain, 4 sentences or so, every number one the facts have, and no
  * number written in words.
  * @param {unknown} raw
  * @param {string} facts
@@ -79,10 +127,10 @@ export function plainSummary(o) {
  */
 export function checkSummary(raw, facts) {
   const text = raw === undefined || raw === null ? "" : String(raw).replace(/\*\*|__|^#+\s*/gm, "").replace(/\s+/g, " ").trim();
-  if (text.length < 40 || text.length > 900) return null;
+  if (text.length < 40 || text.length > 1100) return null;
   if (/([^\s\-=_*#`.])\1{19,}/.test(text) || /^\s*[-*•]\s/m.test(String(raw))) return null;
   const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
-  if (sentences.length > 4) return null;
+  if (sentences.length > 5) return null;
   const known = new Set(facts.match(/\d+(?:\.\d+)?/g) ?? []);
   if ((text.match(/\d+(?:\.\d+)?/g) ?? []).some((n) => !known.has(n))) return null;
   if (SPELLED_NUMBER.test(text)) return null;

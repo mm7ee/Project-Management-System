@@ -189,6 +189,26 @@ describe("documents for Ask AI", () => {
     expect(r.told).toMatch(/"sources":\[\{"id":"S1"/);
   }, SLOW);
 
+  it("the project summary reads the project's details and the openings of its documents, only those the viewer may open", async () => {
+    expect((await as("ada", `/api/systems/${systemId}`, { method: "PATCH", body: { description: "Replaces hand-printed payslips with emailed PDF payslips for every employee." } })).status).toBeLessThan(300);
+    const factsFor = async (/** @type {string} */ who) => {
+      reply = () => ({ response: "Done." });
+      chats = [];
+      const r = await as(who, `/api/systems/${systemId}/summary`, { method: "POST" });
+      expect(r.status, JSON.stringify(r.data)).toBe(200);
+      return String(chats.at(-1)?.messages.find((/** @type {any} */ m) => m.role === "user")?.content ?? "");
+    };
+    const mia = await factsFor("mia");
+    expect(mia).toContain("Description: Replaces hand-printed payslips with emailed PDF payslips");
+    expect(mia).toContain("DOCUMENTS");
+    expect(mia).toMatch(/Document "scope\.md": .*The payroll system sends the employee list to the CRM/);
+    expect(mia).toContain("Email payslips to staff as PDF");
+    expect(mia).not.toContain("Salary bands for the board");
+    expect(mia).not.toContain("Rival");
+    // An administrator may open the restricted item's attachment, so it's among their facts.
+    expect(await factsFor("ada")).toContain("Salary bands for the board");
+  }, SLOW);
+
   it("deleting a document deletes its passages", async () => {
     expect(Number((await db`SELECT COUNT(*) AS n FROM doc_passages WHERE document_id = ${docs.pdf}`)[0].n)).toBe(1);
     expect((await as("ada", `/api/documents/${docs.pdf}`, { method: "DELETE" })).status).toBe(200);

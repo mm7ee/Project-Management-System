@@ -215,6 +215,60 @@ export async function documentText(c, documentId, section) {
 }
 
 /**
+ * The opening of each of a project's documents the person may open, for the project summary: the project's own
+ * documents before work item attachments, the newest first, only the latest version of a deliverable (BRS v2, not v1),
+ * each cut to about perDoc characters and all of them to about total. A view-only link gets none: it can't open them.
+ * @param {ItemContext} c
+ * @param {string} systemId
+ * @param {{ docs?: number; perDoc?: number; total?: number }} [o]
+ * @returns {Promise<{ name: string; version: number | null; text: string }[]>}
+ */
+export async function projectDocumentExcerpts(c, systemId, o = {}) {
+  if (c.guest) return [];
+  const { docs = 6, perDoc = 1200, total = 6000 } = o;
+  const vis = VISIBLE(c);
+  const rows = /** @type {{ document_id: string; seq: number; section: string; text: string; name: string; version: number | null }[]} */ (
+    (
+      await c.db
+        .prepare(
+          `SELECT p.document_id, p.seq, p.section, p.text, d.name, d.version
+           FROM doc_passages p JOIN documents d ON d.id = p.document_id LEFT JOIN work_items w ON w.id = d.work_item_id
+           WHERE p.system_id = ? AND p.seq < 3 AND ${vis.sql}
+             AND (d.deliverable_key IS NULL OR NOT EXISTS (SELECT 1 FROM documents n WHERE n.system_id = d.system_id AND n.deliverable_key = d.deliverable_key AND n.version > d.version))
+           ORDER BY (d.work_item_id IS NULL) DESC, d.uploaded_at DESC, p.document_id, p.seq
+           LIMIT ?`,
+        )
+        .bind(systemId, ...vis.args, docs * 3)
+        .all()
+    ).results
+  );
+  /** @type {Map<string, { name: string; version: number | null; parts: string[] }>} */ const byDoc = new Map();
+  for (const r of rows) {
+    const d = byDoc.get(r.document_id) ?? { name: r.name, version: r.version === null ? null : Number(r.version), parts: [] };
+    byDoc.set(r.document_id, d);
+    // A passage carrying the end of the one before starts with "…" and that end: leave it out.
+    d.parts.push(r.text.startsWith("…") && r.text.includes("\n\n") ? r.text.slice(r.text.indexOf("\n\n") + 2) : r.text);
+  }
+  /** @type {{ name: string; version: number | null; text: string }[]} */ const out = [];
+  let left = total;
+  for (const d of [...byDoc.values()].slice(0, docs)) {
+    if (left < 200) break;
+    const text = clip(d.parts.join(" "), Math.min(perDoc, left));
+    if (!text) continue;
+    out.push({ name: d.name, version: d.version, text });
+    left -= text.length;
+  }
+  return out;
+}
+/** Whitespace folded, cut at a word near max characters. @param {string} t @param {number} max */
+const clip = (t, max) => {
+  const s = t.replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 40))}…`;
+};
+
+/**
  * A document the person may open (the same rule as downloading it), or null.
  * @param {ItemContext} c
  * @param {string} documentId

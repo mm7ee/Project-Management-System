@@ -365,6 +365,13 @@ export async function projectOverview(c, systemId) {
       startedAt: sys.startedAt,
       dueAt: sys.dueAt ?? null,
       lead: lead ? { id: lead.id, name: lead.name } : null,
+      // What the project is: its description, owner, why it's on hold, and its Concept Note's case (for the summary).
+      about: {
+        description: sys.description ?? "",
+        owner: sys.owner ?? "",
+        hold: sys.hold?.reason ?? "",
+        pcn: sys.pcn ? { type: sys.pcn.type ?? "", background: sys.pcn.background ?? "", concept: sys.pcn.concept ?? "", objectives: sys.pcn.objectives ?? "", mainPillar: sys.pcn.mainPillar ?? "" } : null,
+      },
       team: teamIds.filter((id) => id !== sys.lead).map((id) => ({ id, name: nameOf(id), role: people.get(id)?.role ?? null })),
     },
     health: { rag: health.rag, label: RAG_META[health.rag].label, reasons: health.reasons },

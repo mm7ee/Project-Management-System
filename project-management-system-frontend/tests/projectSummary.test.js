@@ -46,6 +46,41 @@ describe("the summary's facts", () => {
   });
 });
 
+describe("the project's own information and its documents", () => {
+  const about = {
+    description: "Lets customers reach the contact centre on WhatsApp.   Replaces the SMS line.",
+    owner: "Customer Experience",
+    hold: "",
+    pcn: { type: "New product", background: "", concept: "", objectives: "Cut call volumes by moving simple queries to chat.", mainPillar: "Customer first" },
+  };
+  const withAbout = () => overview({ project: { ...overview().project, about, lead: { id: "u1", name: "Tafadzwa" } } });
+  it("the facts start with what the project is, then its figures, then its documents' openings", () => {
+    const f = summaryFacts(withAbout(), [{ name: "BRS", version: 2, text: "The channel answers balance queries.\n\nIt hands over to an agent." }]);
+    expect(f).toContain("Description: Lets customers reach the contact centre on WhatsApp. Replaces the SMS line.");
+    expect(f).toContain("Project lead: Tafadzwa");
+    expect(f).toContain("Concept Note objectives: Cut call volumes by moving simple queries to chat.");
+    expect(f).toContain('Document "BRS v2": The channel answers balance queries. It hands over to an agent.');
+    expect(f.indexOf("PROJECT")).toBeLessThan(f.indexOf("STATUS"));
+    expect(f.indexOf("STATUS")).toBeLessThan(f.indexOf("DOCUMENTS"));
+    // Empty parts are left out, and a long document is cut at a word.
+    expect(summaryFacts(overview())).not.toContain("DOCUMENTS");
+    const long = summaryFacts(overview(), [{ name: "Spec", text: "word ".repeat(600) }]);
+    expect(long).toMatch(/Document "Spec": (word ){100,}word…/);
+    // A document changing changes the fingerprint, so the summary is written again.
+    expect(factsHash(f)).not.toBe(factsHash(summaryFacts(withAbout(), [{ name: "BRS", version: 3, text: "Changed." }])));
+  });
+  it("the plain summary opens with what the project is for", () => {
+    expect(plainSummary(withAbout())).toMatch(/^Lets customers reach the contact centre on WhatsApp\. WhatsApp Customer Channel is at risk: /);
+    const objectives = overview({ project: { ...overview().project, about: { ...about, description: "" } } });
+    expect(plainSummary(objectives)).toMatch(/^Cut call volumes by moving simple queries to chat\. WhatsApp/);
+  });
+  it("a fourth sentence, for what the project is, passes the check", () => {
+    const facts = summaryFacts(withAbout());
+    const four = "WhatsApp Customer Channel lets customers reach the contact centre on WhatsApp. It is at BRS Sign Off, at risk and 2 business days over its target. It has 1 open blocker and BRS v2 is waiting on Waraidzo. It is forecast to finish on 30 Jan 2027.";
+    expect(checkSummary(four, facts)).toBe(four);
+  });
+});
+
 describe("the plain summary", () => {
   it("three sentences: where it is, what's holding it up, when it finishes", () => {
     expect(plainSummary(overview())).toBe(
@@ -76,7 +111,7 @@ describe("checking the AI's text", () => {
   it("throws away numbers in words, lists, too many sentences, and too little", () => {
     expect(checkSummary("WhatsApp Customer Channel is at BRS Sign Off. It has four overdue work items and an open blocker. It should finish in January.", facts)).toBeNull();
     expect(checkSummary("- At BRS Sign Off\n- Blocked\n- Late, but the team is working through the open items now", facts)).toBeNull();
-    expect(checkSummary("It is at BRS Sign Off. It is late. It is blocked. It is waiting. It will finish later than planned.", facts)).toBeNull();
+    expect(checkSummary("It is at BRS Sign Off. It is late. It is blocked. It is waiting. It needs a sign-off. It will finish later than planned.", facts)).toBeNull();
     expect(checkSummary("Late.", facts)).toBeNull();
     expect(checkSummary(null, facts)).toBeNull();
   });
