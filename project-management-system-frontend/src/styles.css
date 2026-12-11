@@ -1618,6 +1618,40 @@ a.nav-item { text-decoration: none; }
   background: var(--navy); color: #fff; cursor: pointer;
 }
 .ask-send:disabled { opacity: .4; cursor: default; }
+/* Files for the assistant: the paperclip, what's waiting to be sent, what a question carried, dropping files in. */
+.ask-form { padding-left: 6px; }
+.ask-attach {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); cursor: pointer; transition: background .15s, color .15s;
+}
+.ask-attach:hover:not(:disabled) { background: var(--tint-cyan); color: var(--cyan-ink); }
+.ask-attach:disabled { opacity: .4; cursor: default; }
+.ask-attached { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 22px 8px; }
+.ask-attached-file {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 5px 6px 5px 6px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--card); color: var(--text); font-size: 13px;
+}
+.ask-attached-file img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+.ask-attached-file > svg { margin: 0 2px 0 4px; color: var(--cyan-ink); flex: none; }
+.ask-attached-name { display: flex; flex-direction: column; min-width: 0; max-width: 180px; line-height: 1.25; }
+.ask-attached-name, .ask-attached-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-attached-name small { color: var(--faint); font-size: 11.5px; }
+.ask-attached-file button {
+  display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+.ask-attached-file button:hover { background: var(--tint-red); color: var(--red-ink); }
+.ask-file-error { flex-basis: 100%; font-size: 12.5px; color: var(--red-ink); }
+.ask-q-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+.ask-q-files img { max-width: 160px; max-height: 120px; border-radius: 10px; object-fit: cover; border: 1px solid rgba(255, 255, 255, .25); }
+.ask-file-chip {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 220px; padding: 4px 9px; border-radius: 8px;
+  background: rgba(255, 255, 255, .16); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ask-drop {
+  position: absolute; inset: 10px; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px;
+  border: 2px dashed var(--cyan); border-radius: 18px; background: color-mix(in srgb, var(--card) 88%, transparent);
+  color: var(--cyan-ink); font-weight: 600; font-size: 15px; pointer-events: none;
+}
 .ask-note { padding: 8px 22px 16px; font-size: 12px; color: var(--faint); text-align: center; }
 @media (max-width: 900px) {
   .ask-btn span { display: none; }

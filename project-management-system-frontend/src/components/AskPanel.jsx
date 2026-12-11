@@ -4,7 +4,7 @@
 /** @import { User } from '../data/roles' */
 import { BRAND } from "../data/brand";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, History, MessageSquarePlus, Plus, Printer, RotateCcw, ThumbsDown, ThumbsUp, Users, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowUp, Check, CircleCheck, Copy, Download, FileText, History, MessageSquarePlus, Paperclip, Plus, Printer, RotateCcw, ThumbsDown, ThumbsUp, Users, X, Zap } from "lucide-react";
 import { tableToProposal } from "../data/actions";
 import { ApiError, api, shareToken } from "../data/api";
 import { isLate, isOpen } from "../data/features";
@@ -12,6 +12,7 @@ import { modelLabel, readEvents } from "../data/assistant";
 import { toCsv } from "../data/extraction";
 import { CONTEXT_LABELS } from "../data/skills";
 import { greeting } from "../data/greeting";
+import { ACCEPT, ATTACH_LIMITS, attachKind, fileSize } from "../data/attachments";
 /** @type {Record<string, string>} */
 const SKILL_HEADINGS = { ...CONTEXT_LABELS, document: "For this project's documents", project: "For this project", item: "For this work item", request: "For this request" };
 /**
@@ -370,6 +371,47 @@ async function askSnapshot(question, history, patch) {
   if (stuck) throw new ApiError(502, "The assistant got stuck on that one. Ask again, perhaps in different words.");
   patch(() => ({ a: answer.trim() || "Sorry, I couldn't put an answer together. Try asking another way." }));
 }
+/** A file as a data URL. @param {Blob} f @returns {Promise<string>} */
+const dataUrl = (f) =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(f);
+  });
+/**
+ * A file ready to send: pictures made smaller (the longest side at most ATTACH_LIMITS.imageSide, as JPEG), others
+ * as they are.
+ * @param {File} f
+ * @returns {Promise<Attached>}
+ */
+async function prepareFile(f) {
+  const kind = attachKind(f.name, f.type);
+  if (!kind) throw new Error(`${f.name}: attach a picture, PDF, Word, Excel or text file`);
+  if (kind === "image") {
+    try {
+      const bmp = await createImageBitmap(f);
+      const scale = Math.min(1, ATTACH_LIMITS.imageSide / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * scale);
+      canvas.height = Math.round(bmp.height * scale);
+      const g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+      if (blob) {
+        const url = await dataUrl(/** @type {Blob} */ (blob));
+        return { id: crypto.randomUUID(), name: f.name, kind, type: "image/jpeg", size: /** @type {Blob} */ (blob).size, data: url, preview: url };
+      }
+    } catch {
+      // Sent as it is below.
+    }
+  }
+  if (f.size > ATTACH_LIMITS.fileBytes) throw new Error(`${f.name} is larger than ${ATTACH_LIMITS.fileBytes / 1024 / 1024} MB`);
+  const url = await dataUrl(f);
+  return { id: crypto.randomUUID(), name: f.name, kind, type: f.type, size: f.size, data: url, ...(kind === "image" ? { preview: url } : {}) };
+}
 const PRIORITY_ORDER = /** @type {const} */ ({ CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 });
 /**
  * Copies an answer; "Draft:" sections are copied on their own when there is one.
@@ -445,6 +487,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
         );
       }
       setTurns(next);
+      setCarried([]);
       setThreadId(t.own ? id : null);
       setSharedBy(t.own ? "" : String(owner ?? "someone"));
       setShowThreads(false);
@@ -455,6 +498,32 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
   };
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  // Files waiting to go with the next question, and those the conversation has (sent again with follow-ups:
+  // documents as the text the server read, pictures as they are).
+  const [files, setFiles] = useState(/** @type {Attached[]} */ ([]));
+  const [carried, setCarried] = useState(/** @type {Carried[]} */ ([]));
+  const [fileError, setFileError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const picker = useRef(/** @type {HTMLInputElement | null} */ (null));
+  /** @param {Iterable<File>} list */
+  const attach = async (list) => {
+    setFileError("");
+    const incoming = [...list];
+    if (!incoming.length) return;
+    if (files.length + incoming.length > ATTACH_LIMITS.files) {
+      setFileError(`Attach up to ${ATTACH_LIMITS.files} files at a time`);
+      incoming.splice(Math.max(0, ATTACH_LIMITS.files - files.length));
+    }
+    for (const f of incoming) {
+      try {
+        const ready = await prepareFile(f);
+        setFiles((x) => (x.length >= ATTACH_LIMITS.files ? x : [...x, ready]));
+      } catch (e) {
+        setFileError(e instanceof Error ? e.message : `${f.name} couldn't be read`);
+      }
+    }
+    input.current?.focus();
+  };
   const input = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const end = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => {
@@ -546,6 +615,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
     tables: event.tables ?? [],
     actions: event.actions ?? [],
     unverified: event.unverified ?? [],
+    ...(event.pictures ? { pictures: true } : {}),
     meta: { model: String(event.modelLabel ?? modelLabel(String(event.model))), tools: (event.tools ?? []).length, ms: Number(event.ms), route: event.route, failed: event.failed ?? [] },
     ...(event.runId ? { runId: String(event.runId) } : {}),
     ...(event.budget ? { budget: /** @type {{ who: string; share: number }} */ (event.budget) } : {}),
@@ -589,20 +659,26 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
   /** @param {string} question @param {SkillButton} [skill] */
   const ask = async (question, skill) => {
     const q = (skill ? skill.prompt : question).trim();
-    if (!q || busy) return;
+    const sending = files;
+    if ((!q && !sending.length) || busy) return;
     setDraft("");
+    setFiles([]);
+    setFileError("");
+    // This question's files, and the conversation's earlier ones (the newest few).
+    /** @type {Carried[]} */ const fresh = sending.map((f) => ({ name: f.name, type: f.type, data: f.data, kind: f.kind }));
+    const attachments = [...carried.filter((c) => !fresh.some((f) => f.name === c.name)), ...fresh].slice(-ATTACH_LIMITS.files);
     const history = turns
       .filter((t) => t.a)
       .slice(-4)
       .map((t) => ({ q: t.q, a: /** @type {NonNullable<typeof t.a>} */ (t.a) }));
-    setTurns((t) => [...t, { q, steps: [], ...(skill ? { skill: skill.label, skillId: skill.id } : {}) }]);
+    setTurns((t) => [...t, { q, steps: [], ...(sending.length ? { files: sending.map((f) => ({ name: f.name, kind: f.kind, size: f.size, ...(f.preview ? { preview: f.preview } : {}) })) } : {}), ...(skill ? { skill: skill.label, skillId: skill.id } : {}) }]);
     setBusy(true);
     /** @param {(t: Turn) => Partial<Turn>} f */
     const patch = (f) => setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, ...f(x) } : x)));
     try {
       // The assistant looks things up with tools, as the person asking, and cites what it found.
       // A skill sends only its id: the server builds its question and decides its tools.
-      const res = await post("/api/assistant", { ...(skill ? { skill: skill.id } : { question: q }), history, context, model: picked, ...(threadId ? { threadId } : {}) });
+      const res = await post("/api/assistant", { ...(skill ? { skill: skill.id } : { question: q }), history, context, model: picked, ...(threadId ? { threadId } : {}), ...(attachments.length ? { attachments: attachments.map((a) => (a.text !== undefined ? { name: a.name, text: a.text } : { name: a.name, type: a.type, data: a.data })) } : {}) });
       let answered = false;
       // The usage limit: the earlier answer shares it, so say so rather than try it.
       let limit = "";
@@ -614,6 +690,12 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
           if (event.type === "answer") {
             answered = true;
             patch(() => answerOf(event));
+            // Documents the server read come back as text: follow-ups send that, not the file again.
+            const read = /** @type {{ name: string; text: string }[]} */ (event.files ?? []);
+            setCarried(attachments.map((a) => {
+              const r = a.text === undefined && a.kind === "document" ? read.find((x) => x.name === a.name) : undefined;
+              return r ? { name: a.name, kind: a.kind, text: r.text } : a;
+            }));
             // The conversation is saved: the next question continues it.
             if (event.threadId) {
               setThreadId(String(event.threadId));
@@ -621,8 +703,10 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
             }
           }
         });
-      } else if (![404, 405, 503].includes(res.status)) throw await failure(res);
+      } else if (![404, 405, 503].includes(res.status) || attachments.length) throw await failure(res);
       if (limit) throw new ApiError(503, limit, "ai_quota");
+      // The earlier way can't read files: say so rather than answer without them.
+      if (!answered && attachments.length) throw new ApiError(502, "The assistant couldn't read the files this time. Try again in a moment.");
       if (!answered) await askSnapshot(q, history.slice(-2), patch);
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : "Couldn't reach the server. Check your connection.";
@@ -746,7 +830,31 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
   if (!open) return null;
   return (
     <div className="backdrop drawer-backdrop ask-backdrop no-print" onClick={onClose}>
-      <aside className="drawer ask" role="dialog" aria-label={BRAND.assistantName} onClick={(e) => e.stopPropagation()}>
+      <aside
+        className={`drawer ask${dragging ? " ask-dragging" : ""}`}
+        role="dialog"
+        aria-label={BRAND.assistantName}
+        onClick={(e) => e.stopPropagation()}
+        onDragOver={(e) => {
+          if (shareToken || !e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget))) setDragging(false);
+        }}
+        onDrop={(e) => {
+          if (shareToken) return;
+          e.preventDefault();
+          setDragging(false);
+          attach(e.dataTransfer.files);
+        }}
+      >
+        {dragging && (
+          <div className="ask-drop" aria-hidden="true">
+            <Paperclip size={22} /> Drop files for {BRAND.assistantName} to read
+          </div>
+        )}
         <header className="ask-head">
           <span className="ask-badge">
             <AssistantIcon size={40} />
@@ -764,6 +872,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
               className="ask-clear"
               onClick={() => {
                 setTurns([]);
+                setCarried([]);
                 setThreadId(null);
                 setSharedBy("");
                 setShowThreads(false);
@@ -789,6 +898,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
               onDeleted={(id) => {
                 if (id === threadId) {
                   setTurns([]);
+                setCarried([]);
                   setThreadId(null);
                 }
               }}
@@ -845,6 +955,19 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
                     <Zap size={12} aria-hidden="true" /> {t.skill}
                   </span>
                 )}
+                {t.files && (
+                  <span className="ask-q-files">
+                    {t.files.map((f) =>
+                      f.preview ? (
+                        <img key={f.name} src={f.preview} alt={f.name} title={f.name} />
+                      ) : (
+                        <span key={f.name} className="ask-file-chip" title={f.name}>
+                          <FileText size={13} aria-hidden="true" /> {f.name}
+                        </span>
+                      ),
+                    )}
+                  </span>
+                )}
                 {t.q}
               </div>
               {t.a && (
@@ -893,6 +1016,10 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
                       {t.unverified?.length ? (
                         <span className="ask-unverified" title="These figures weren't in anything the assistant looked up. Check them before you rely on them.">
                           <AlertTriangle size={13} /> Check {t.unverified.slice(0, 4).join(", ")}: not found in the data
+                        </span>
+                      ) : t.pictures ? (
+                        <span className="ask-unverified" title="Figures read from a picture can't be checked automatically.">
+                          <AlertTriangle size={13} /> Read from your picture: check the figures
                         </span>
                       ) : (
                         <span className="ask-verified">
@@ -972,6 +1099,23 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
           </div>
         )}
 
+        {(files.length > 0 || fileError) && (
+          <div className="ask-attached" aria-label="Attached files">
+            {files.map((f) => (
+              <span key={f.id} className="ask-attached-file">
+                {f.preview ? <img src={f.preview} alt="" /> : <FileText size={16} aria-hidden="true" />}
+                <span className="ask-attached-name">
+                  {f.name}
+                  <small>{fileSize(f.size)}</small>
+                </span>
+                <button type="button" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))} aria-label={`Remove ${f.name}`} title="Remove">
+                  <X size={13} />
+                </button>
+              </span>
+            ))}
+            {fileError && <p className="ask-file-error">{fileError}</p>}
+          </div>
+        )}
         <form
           className="ask-form"
           onSubmit={(e) => {
@@ -979,14 +1123,39 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
             ask(draft);
           }}
         >
+          {!shareToken && (
+            <>
+              <button type="button" className="ask-attach" onClick={() => picker.current?.click()} disabled={busy || files.length >= ATTACH_LIMITS.files} aria-label="Attach files" title="Attach pictures or documents">
+                <Paperclip size={18} />
+              </button>
+              <input
+                ref={picker}
+                type="file"
+                multiple
+                accept={ACCEPT}
+                hidden
+                onChange={(e) => {
+                  attach(e.target.files ?? []);
+                  e.target.value = "";
+                }}
+              />
+            </>
+          )}
           <textarea
             ref={input}
             rows={1}
             value={draft}
             maxLength={400}
-            placeholder={turns.length ? "Ask a follow-up…" : "Ask a question…"}
+            placeholder={files.length ? "Ask about the files, or just send…" : turns.length ? "Ask a follow-up…" : "Ask a question, or attach a file…"}
             aria-label="Your question"
             onChange={(e) => setDraft(e.target.value)}
+            onPaste={(e) => {
+              // Pictures pasted from the clipboard (a screenshot) are attached.
+              const pasted = [...e.clipboardData.files];
+              if (!pasted.length || shareToken) return;
+              e.preventDefault();
+              attach(pasted);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
@@ -994,7 +1163,7 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
               }
             }}
           />
-          <button type="submit" className="ask-send" disabled={!draft.trim() || busy} aria-label="Ask">
+          <button type="submit" className="ask-send" disabled={(!draft.trim() && !files.length) || busy} aria-label="Ask">
             <ArrowUp size={18} strokeWidth={2.5} />
           </button>
         </form>
@@ -1044,6 +1213,16 @@ export default function AskPanel({ open, onClose, systems, users, features, me, 
  * @property {{ who: string; share: number }} [budget]  a budget at 80% or more
  * @property {{ label: string; a?: string; sources?: Source[]; meta?: Turn["meta"]; unverified?: string[]; error?: string }} [alt]  the same question with another model
  * @property {import("../data/actions").ActionCard[]} [actions]  changes proposed, waiting for the person to confirm
+ * @property {{ name: string; kind: "image" | "document"; size: number; preview?: string }[]} [files]  attached to the question
+ * @property {boolean} [pictures]  the answer read pictures: its figures couldn't be checked
+ */
+/**
+ * A file attached in the panel, ready to send.
+ * @typedef {{ id: string; name: string; kind: "image" | "document"; type: string; size: number; data: string; preview?: string }} Attached
+ */
+/**
+ * A file the conversation carries into follow-ups: as sent, or (a document) as the text the server read.
+ * @typedef {{ name: string; kind: "image" | "document"; type?: string; data?: string; text?: string }} Carried
  */
 /**
  * A skill the server offers for where the person is.
