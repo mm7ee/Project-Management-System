@@ -408,6 +408,28 @@
 .px-split-card { width: min(440px, 100%); display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 1000px) { .px-split-card { padding: 36px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 30px 70px -30px rgba(10, 14, 58, 0.25); } }
 .px-split-card .lp-card { box-shadow: none; }
+/* The cards that follow the sign-in (choosing a workspace, two-step, a new password) take the page's own colours,
+   not the older landing palette. Set on the column, so they win over that palette wherever it's declared. */
+.px-split-main {
+  --lp-card: var(--surface);
+  --lp-ink: var(--ink);
+  --lp-dim: var(--ink-2);
+  --lp-line: var(--line);
+  --lp-input: var(--surface-2);
+  --focus: var(--econet-blue);
+}
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .px-split-main { --focus: color-mix(in srgb, var(--econet-blue) 25%, #d6e4ff); }
+/* On a wide screen the white (or navy) card is already the frame: no second box inside it. */
+@media (min-width: 1000px) { .px-split-card .lp-card { padding: 0; border: 0; background: transparent; backdrop-filter: none; } }
+.px-split-main .lp-card-icon { background: color-mix(in srgb, var(--econet-blue) 12%, transparent); color: var(--econet-blue); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .px-split-main .lp-card-icon { background: color-mix(in srgb, var(--focus) 14%, transparent); color: var(--focus); }
+.px-split-main .lp-workspace { transition: border-color 0.2s, background 0.2s, transform 0.2s; }
+.px-split-main .lp-workspace:hover:not(:disabled) { background: color-mix(in srgb, var(--focus) 8%, var(--lp-input)); transform: translateX(2px); }
+.px-split-main .lp-workspace svg { color: var(--focus); }
+/* Their buttons and links match the sign-in form's: the red button, and links like "Forgot password?". */
+.px-split-main .lp-submit { background: var(--yam-red, var(--econet-blue)); color: #fff; }
+.px-split-main .lp-link { color: var(--econet-blue); }
+:root:is([data-theme="dark"], [data-theme="futuristic"]) .px-split-main .lp-link { color: var(--sky-400); }
 .px-form { display: flex; flex-direction: column; gap: 14px; }
 .px-form-head h1 { margin: 0; font: 800 clamp(1.7rem, 3vw, 2.1rem)/1.1 var(--font-head); letter-spacing: -0.025em; color: var(--ink); }
 .px-form-head p { margin: 8px 0 6px; color: var(--ink-2); font-size: 15px; }
