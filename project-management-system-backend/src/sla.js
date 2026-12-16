@@ -6,7 +6,7 @@
 // matching policy (in order) applies to an item.
 //   First response: the first comment, or status change, by someone other than the reporter.
 //   Resolution: the item reaching a Done status.
-// Every cron run (every 5 minutes) looks at the workspace's open items: when a target reaches its warning point, the
+// Every cron run (src/schedule.js) looks at the workspace's open items: when a target reaches its warning point, the
 // assignee is told; when it's breached, the assignee and the workspace's administrators are. Each happens once per
 // item and target (item_sla_events), and also sets off automation rules ("An SLA is about to be breached",
 // "An SLA was breached").

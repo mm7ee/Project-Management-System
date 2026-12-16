@@ -1143,7 +1143,7 @@ export async function lifecycleReport(c) {
 
 // ---------- the clock: overdue stages and pending sign-offs ----------
 /**
- * Every 5 minutes (index.js scheduled): a stage at 80% of its target warns the people responsible, once; an
+ * Every cron run (index.js scheduled; src/schedule.js): a stage at 80% of its target warns the people responsible, once; an
  * overdue stage is escalated to the Manager(s), once; a sign-off pending longer than the template's reminder days is
  * reminded (then again after as many days).
  * @param {Env} env  a workspace's

@@ -4017,7 +4017,7 @@ export default {
       return json({ error: "Something went wrong" }, 500);
     }
   },
-  // One hourly trigger (wrangler.jsonc); worker/schedule.ts says what's due. Every hour: filter subscriptions
+  // One trigger every 15 minutes (wrangler.jsonc); src/schedule.js says what's due. Every hour: filter subscriptions
   // and scheduled automation rules. Weekdays at 07:00 Harare: the retention clean-up and daily digests.
   // Mondays at 08:00 Harare: the Monday Briefing.
   /**
@@ -4025,8 +4025,10 @@ export default {
    * @param {Env} rawEnv
    */
   async scheduled(event, rawEnv) {
-    const env = withDatabase(rawEnv);
     const due = dueJobs(event.scheduledTime ?? Date.now());
+    // Nothing due: no query at all, so the database can sleep (src/schedule.js).
+    if (!due.every) return;
+    const env = withDatabase(rawEnv);
     // Deleting by age is the same for everyone: done once, as the owner.
     if (due.dailyDigest) await purgeExpired(env.ROOT).catch((e) => console.error("Retention clean-up failed", e));
     // Archived organisations whose 30 days have passed are deleted, for good (worker/platform.js).
@@ -4043,7 +4045,7 @@ export default {
       const tenv = tenantEnv(env, { orgId: w.organization_id, workspaceId: w.id });
       if (due.dailyDigest) await runDailyDigests(tenv).catch((e) => noteFailure(tenv.DB, "Daily digest", e));
       if (due.mondayBriefing) await runBriefing(tenv).catch((e) => noteFailure(tenv.DB, "Monday Briefing", e));
-      // Every run (every 5 minutes): automation's schedules and due dates, and its jobs waiting to be tried again.
+      // Every run (every 15 minutes in working hours, hourly otherwise): automation's schedules and due dates, and its jobs waiting to be tried again.
       await runTimeTriggers(tenv).catch((e) => console.error("Time-based automation failed", w.id, e));
       await retryAutomationJobs(tenv).catch((e) => console.error("Automation retries failed", w.id, e));
       // Work item SLAs: warnings and breaches, each told once (worker/sla.js).
