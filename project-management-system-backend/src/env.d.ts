@@ -58,7 +58,6 @@ interface Env {
   ROOT: TenantDatabase; // the owner: identity, cron loops, clean-up. Never for reading a tenant's data on its behalf
   PG_ROOT?: TenantDatabase; // tests: a ready database instead of HYPERDRIVE
   HYPERDRIVE?: Hyperdrive; // Postgres on Neon
-  D1?: D1Database; // the old D1 database: retired (Phase 1), still bound, never used
   DATABASE?: "postgres" | "d1"; // must be "postgres"; "d1" is refused since multi-tenancy
   ASSETS: Fetcher;
   AI?: Ai; // Workers AI binding, for the assistant (Ask AI)
