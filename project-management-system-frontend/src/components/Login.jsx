@@ -21,6 +21,18 @@ const motionOk = () => !window.matchMedia("(prefers-reduced-motion: reduce)").ma
 
 /** One message for every code nobody may see: unknown, suspended, archived, mistyped. */
 const NOT_FOUND = "We couldn't find that organisation. Check the code with your administrator.";
+/** The server answered, but with a fault of its own: the code may well be right. */
+const UNAVAILABLE = "Sign-in is temporarily unavailable. Your code may be fine. Please try again in a few minutes.";
+
+/**
+ * What to say when looking up an organisation fails.
+ * @param {unknown} err
+ */
+export function orgLookupError(err) {
+  if (!(err instanceof ApiError)) return "Couldn't reach the server. Check your connection and try again.";
+  if (err.status === 404) return NOT_FOUND;
+  return err.status === 429 ? err.message : UNAVAILABLE;
+}
 
 /**
  * Signing in, in two states (docs/branding-plan.md):
@@ -100,7 +112,7 @@ export default function Login({ onSignedIn }) {
         setOrgDraft(orgCode);
         setOrgCode("");
         setFloodFrom(null);
-        setError(err instanceof ApiError && err.status === 429 ? err.message : err instanceof ApiError ? NOT_FOUND : "Couldn't reach the server. Check your connection and try again.");
+        setError(orgLookupError(err));
         setErrorKey((k) => k + 1);
       });
     return () => {

@@ -77,7 +77,12 @@ async function tables() {
 }
 
 async function status() {
-  const applied = await sql`SELECT name, applied_at FROM schema_migrations ORDER BY name`.catch(() => []);
+  const applied = await sql`SELECT name, applied_at FROM schema_migrations ORDER BY name`.catch((e) => {
+    // No schema_migrations table: a new database, so everything really is pending. Any other error (over quota, wrong
+    // password, no network) says nothing about the migrations, so it is reported instead.
+    if (e.code === "42P01") return [];
+    throw e;
+  });
   const files = readdirSync(join(root, "database", "migrations")).filter((f) => f.endsWith(".sql")).sort();
   console.log(`${label}`);
   for (const f of files) {
