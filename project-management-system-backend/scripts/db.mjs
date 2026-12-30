@@ -1,6 +1,8 @@
 // the system's database tool for Postgres (Neon). Reads the connection strings from .dev.vars (never committed):
 //   PG_MAIN=postgresql://…   the live database (Neon branch "main")
 //   PG_DEV=postgresql://…    for local testing (Neon branch "dev")
+//   PG_STANDBY, PG_SUPABASE  the spare database, and Supabase while moving to it (scripts/standby.mjs): "standby" and
+//                            "supabase" below. A migration goes to the spare as well as to main, or copies stop.
 //
 //   node scripts/db.mjs migrate main|dev          apply new files in migrations/, in order, once each
 //   node scripts/db.mjs status  main|dev          which migrations are applied, and row counts
@@ -26,8 +28,8 @@ function fail(message) {
 }
 
 function connectionString(which) {
-  const key = { main: "PG_MAIN", dev: "PG_DEV" }[which];
-  if (!key) fail(`Say which database: main (live) or dev. Usage: node scripts/db.mjs ${command ?? "<command>"} main|dev`);
+  const key = { main: "PG_MAIN", dev: "PG_DEV", standby: "PG_STANDBY", supabase: "PG_SUPABASE" }[which];
+  if (!key) fail(`Say which database: main (live), standby, supabase or dev. Usage: node scripts/db.mjs ${command ?? "<command>"} main|standby|supabase|dev`);
   if (process.env[key]) return process.env[key];
   let vars = "";
   try {
@@ -50,7 +52,8 @@ const host = (() => {
     return "(unreadable address)";
   }
 })();
-const sql = postgres(url, { max: 1, onnotice: () => undefined, types: { bigint: postgres.BigInt } });
+// Always encrypted: Neon's addresses ask for it themselves, Supabase's don't.
+const sql = postgres(url, { max: 1, ssl: "require", onnotice: () => undefined, types: { bigint: postgres.BigInt } });
 const label = `${target} (${host})`;
 
 async function migrate() {

@@ -43,5 +43,7 @@
       "binding": "HYPERDRIVE",
       "id": "477f668798e640ce9af8d41f9cef1042" // "pulse-db"
     }
+    // The spare database, used view-only while the main one doesn't answer (src/failover.js). Add it here, as binding
+    // "HYPERDRIVE_STANDBY", once scripts/standby.mjs has copied to it. Without it there is no failover.
   ]
 }

@@ -733,6 +733,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--amber); color: var(--navy-900); font-weight: 800; cursor: pointer;
 }
 
+/* PMS is view-only (the main database is down): stays until it is back. The reload notice sits above it. */
+.view-only-banner {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 79; padding: 9px 16px; text-align: center;
+  background: #7a4a00; color: #fff; font-size: 14px; font-weight: 600;
+}
+.view-only-banner ~ .update-banner { bottom: 64px; }
+
 /* ---------- Graphical reports ---------- */
 .viz-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .seg { display: inline-flex; padding: 3px; border-radius: 99px; background: var(--card); border: 1px solid var(--border); }

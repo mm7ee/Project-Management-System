@@ -57,7 +57,11 @@ interface Env {
   DB: TenantDatabase; // scoped to the request's tenant once known; before that, to no tenant (sees nothing). Set by withDatabase()
   ROOT: TenantDatabase; // the owner: identity, cron loops, clean-up. Never for reading a tenant's data on its behalf
   PG_ROOT?: TenantDatabase; // tests: a ready database instead of HYPERDRIVE
-  HYPERDRIVE?: Hyperdrive; // Postgres on Neon
+  HYPERDRIVE?: Hyperdrive; // the main database
+  HYPERDRIVE_STANDBY?: Hyperdrive; // the spare, when there is one (src/failover.js)
+  PG_STANDBY_ROOT?: TenantDatabase; // tests: a ready spare instead of HYPERDRIVE_STANDBY
+  READ_ONLY?: string; // "1" makes PMS view-only on the main database, while it is being moved
+  VIEW_ONLY?: boolean; // set per request: on the spare, or READ_ONLY
   DATABASE?: "postgres" | "d1"; // must be "postgres"; "d1" is refused since multi-tenancy
   ASSETS: Fetcher;
   AI?: Ai; // Workers AI binding, for the assistant (Ask AI)

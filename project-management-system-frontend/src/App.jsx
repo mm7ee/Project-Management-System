@@ -9,6 +9,7 @@ import Login from "./components/Login";
 import ForcePasswordChange from "./components/ForcePasswordChange";
 import ForceMfaSetup from "./components/ForceMfaSetup";
 import UpdateBanner from "./components/UpdateBanner";
+import ViewOnlyBanner from "./components/ViewOnlyBanner";
 import { LoadBoundary, Splash, lazyRetry } from "./loadable";
 
 const SignedInApp = lazyRetry(() => import("./SignedInApp"));
@@ -52,6 +53,7 @@ function Tracker() {
       ) : (
         <Login onSignedIn={reload} />
       )}
+      <ViewOnlyBanner />
       <UpdateBanner />
     </>
   );
