@@ -32,6 +32,7 @@ import { newChallenge, readClientData, verifyAssertion, verifyRegistration } fro
 import { noteFailure, pause, postToTeams, raise, readDelivery, securityEmail, sendEmail, emailFor } from "./notify";
 import { runBriefing, runDailyDigests } from "./digest";
 import { toFeature } from "./rows";
+import { chooseDatabase, markViewOnly, refuseChanges } from "./failover";
 import { NO_TENANT, pgDatabase, tenantEnv } from "./pg";
 import { organizationsApi, platformApi, purgeDueOrganizations } from "./platform";
 import { alertChannels, runProjectAlerts } from "./projectAlerts";
@@ -286,6 +287,8 @@ async function checkSecondFactor(db, env, row, code) {
   }
   const recovery = normalizeRecoveryCode(code);
   if (recovery.length !== 8) return null;
+  // Each recovery code works once. Used up on the spare, it would work again on the main database.
+  if (env.VIEW_ONLY) throw new HttpError(503, "Recovery codes can't be used while PMS is view-only. Use your authenticator app or a passkey, or try again later.", "database_view_only");
   const spent = await db
     .prepare("UPDATE mfa_recovery SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL")
     .bind(new Date().toISOString(), row.id, await tokenHash(recovery))
@@ -1662,6 +1665,7 @@ async function api(req, env, path, ctx) {
     // A workspace they aren't in: they join it as a Viewer (read-only), which the organisation's administrators see
     // (and can change) like any other membership.
     if (!member.role) {
+      if (env.VIEW_ONLY) throw new HttpError(503, "PMS is view-only at the moment, so you can't join another workspace yet.", "database_view_only");
       await odb.prepare("INSERT INTO workspace_members (workspace_id, user_id, role, joined_at) VALUES (?, ?, 'reader', ?) ON CONFLICT (workspace_id, user_id) DO NOTHING").bind(target, me.id, new Date().toISOString()).run();
       await adminAudit(odb, req, me, { action: "member_joined_open_workspace", type: "membership", id: me.id, workspaceId: target, after: { workspace: member.name, role: "reader" } });
     }
@@ -3952,20 +3956,51 @@ async function api(req, env, path, ctx) {
   throw new HttpError(404, "Not found");
 }
 /**
- * The database this deploy uses: Postgres (Neon, through Hyperdrive) unless DATABASE is "d1", which
- * switches back to the old D1 database. The rest of the Worker only ever sees env.DB.
+ * The databases this deploy has: the main one, and the spare when there is one (src/failover.js).
  * @param {Env} env
- * @returns {Env}
+ * @returns {{ main: TenantDatabase; spare: TenantDatabase | null }}
  */
-function withDatabase(env) {
+function databases(env) {
   // D1 has no tenants, rows or roles to scope by: it was retired in Phase 1 and can't be switched back to.
   if (env.DATABASE === "d1") throw new Error("The D1 database is retired; DATABASE must be postgres");
-  const root = env.PG_ROOT ?? (env.HYPERDRIVE ? pgDatabase(env.HYPERDRIVE.connectionString) : null);
-  if (!root) throw new Error("No database: the HYPERDRIVE binding is missing");
+  const main = env.PG_ROOT ?? (env.HYPERDRIVE ? pgDatabase(env.HYPERDRIVE.connectionString) : null);
+  if (!main) throw new Error("No database: the HYPERDRIVE binding is missing");
+  const spare = env.PG_STANDBY_ROOT ?? (env.HYPERDRIVE_STANDBY ? pgDatabase(env.HYPERDRIVE_STANDBY.connectionString) : null);
+  return { main, spare };
+}
+/**
+ * The rest of the Worker only ever sees env.DB and env.ROOT.
+ * @param {Env} env
+ * @param {TenantDatabase} root
+ * @param {boolean} [viewOnly=false]
+ * @returns {Env}
+ */
+function withDatabase(env, root, viewOnly = false) {
   // DB starts scoped to no tenant, so anything that runs before the tenant is known sees nothing (fails closed).
   // ROOT is the owner: used on purpose, for identity, the cron's loops and the clean-up.
-  return { ...env, ROOT: root, DB: root.withScope(NO_TENANT) };
+  return { ...env, ROOT: root, DB: root.withScope(NO_TENANT), VIEW_ONLY: viewOnly };
 }
+/**
+ * One API request on the database chosen for it; view-only on the spare, or while READ_ONLY is set.
+ * @param {Request} req
+ * @param {Env} env
+ * @param {string} path
+ * @param {ExecutionContext} ctx
+ * @param {{ root: TenantDatabase; copiedAt: string | null }} chosen
+ */
+async function answer(req, env, path, ctx, { root, copiedAt }) {
+  const since = copiedAt ?? (env.READ_ONLY === "1" ? "now" : null);
+  if (!since) return api(req, withDatabase(env, root), path, ctx);
+  try {
+    refuseChanges(req.method, path);
+    return markViewOnly(await api(req, withDatabase(env, root, true), path, ctx), since);
+  } catch (e) {
+    if (e instanceof HttpError) return markViewOnly(refusal(e), since);
+    throw e;
+  }
+}
+/** @param {HttpError} e */
+const refusal = (e) => json({ error: e.message, ...(e.code ? { code: e.code } : {}), ...(e.extra ?? {}) }, e.status);
 /**
  * A database handle for one organisation's own records (sign-in rules, its administrators), before anyone
  * has a workspace open: signing in, resetting a password.
@@ -4004,10 +4039,22 @@ export default {
     const path = new URL(req.url).pathname;
     if (!path.startsWith("/api/")) return rawEnv.ASSETS.fetch(req);
     try {
-      const env = withDatabase(rawEnv);
-      return await api(req, env, path, ctx);
+      const { main, spare } = databases(rawEnv);
+      const chosen = await chooseDatabase(main, spare, ctx);
+      try {
+        return await answer(req, rawEnv, path, ctx, chosen);
+      } catch (e) {
+        // Something broke on the main database: was it the database itself? Then a read is answered from the spare.
+        if (e instanceof HttpError || !spare || chosen.copiedAt) throw e;
+        const again = await chooseDatabase(main, spare, ctx, true);
+        if (!again.copiedAt) throw e;
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          throw new HttpError(503, "The main database stopped answering, so this may not have been saved. PMS is view-only for now; check again once it's back.", "database_view_only");
+        }
+        return await answer(req, rawEnv, path, ctx, again);
+      }
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message, ...(e.code ? { code: e.code } : {}), ...(e.extra ?? {}) }, e.status);
+      if (e instanceof HttpError) return refusal(e);
       // Migration 0035's rule, refused by the database itself.
       if (e instanceof Error && e.message.includes("A developer works in one workspace only")) return json({ error: ONE_WORKSPACE_MESSAGE, code: "developer_one_workspace" }, 409);
       // Migration 0038's limits on people and workspaces, set by the platform.
@@ -4023,12 +4070,17 @@ export default {
   /**
    * @param {{ cron: string; scheduledTime?: number }} event
    * @param {Env} rawEnv
+   * @param {ExecutionContext} ctx
    */
-  async scheduled(event, rawEnv) {
+  async scheduled(event, rawEnv, ctx) {
     const due = dueJobs(event.scheduledTime ?? Date.now());
     // Nothing due: no query at all, so the database can sleep (src/schedule.js).
     if (!due.every) return;
-    const env = withDatabase(rawEnv);
+    // Never on the spare: its reminders and digests would be sent again by the main database, which wouldn't know.
+    if (rawEnv.READ_ONLY === "1") return;
+    const { main, spare } = databases(rawEnv);
+    if ((await chooseDatabase(main, spare, ctx, true)).copiedAt) return console.error("Scheduled jobs skipped: the main database is down");
+    const env = withDatabase(rawEnv, main);
     // Deleting by age is the same for everyone: done once, as the owner.
     if (due.dailyDigest) await purgeExpired(env.ROOT).catch((e) => console.error("Retention clean-up failed", e));
     // Archived organisations whose 30 days have passed are deleted, for good (worker/platform.js).

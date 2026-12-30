@@ -1,0 +1,37 @@
+# Copies the main database over the spare every night, all or nothing (project-management-system-backend/scripts/
+# standby.mjs). PMS uses the spare, view-only, when the main database is down (src/failover.js).
+# Off until the repository variable STANDBY_COPY is "on". Needs the repo secrets PG_MAIN and PG_STANDBY.
+# A failed run leaves the last good copy in place. After a migration, migrate the spare too (npm run db:migrate:standby),
+# or copies stop.
+name: Copy to the spare database
+
+on:
+  schedule:
+    - cron: "17 23 * * *" # 01:17 in Harare
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: standby-copy
+
+jobs:
+  copy:
+    if: vars.STANDBY_COPY == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: project-management-system-backend/package-lock.json
+      - run: npm ci
+        working-directory: project-management-system-backend
+      - run: node scripts/standby.mjs copy PG_MAIN PG_STANDBY
+        working-directory: project-management-system-backend
+        env:
+          PG_MAIN: ${{ secrets.PG_MAIN }}
+          PG_STANDBY: ${{ secrets.PG_STANDBY }}

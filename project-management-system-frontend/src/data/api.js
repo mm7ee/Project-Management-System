@@ -5,6 +5,7 @@
 /** @import { MfaPolicy, Permission, Prefs, RolePermissions, UpdateRequest, User } from './roles' */
 /** @import { SigninRules } from './signin' */
 import { useCallback, useEffect, useState } from "react";
+import { noteViewOnly } from "./viewOnly";
 /** @extends Error */
 export class ApiError extends Error {
   /**
@@ -39,6 +40,7 @@ export async function api(path, method = "GET", data) {
     },
     body: data !== undefined ? JSON.stringify(data) : undefined,
   });
+  noteViewOnly(res.headers.get("x-pms-view-only"));
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, payload.error ?? `Request failed (${res.status})`, payload.code, payload);
   return /** @type {T} */ (payload);

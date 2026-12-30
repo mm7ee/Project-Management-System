@@ -1947,3 +1947,37 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
   the row stays until the usual 90-day clean-up.
 - **Why not delete:** repeating alerts (project alerts, reminders) are stopped by their dedupe key, which lives on the
   row. Deleting it would let the same alert come straight back.
+
+## A spare database, for when the main one is down (2026-12-30)
+
+Neon's free plan ran out of quota and PMS was down with it. Decided: **Supabase becomes the main database, and Neon
+the spare**. PMS uses the spare, view-only, while the main one doesn't answer. Code written and tested on PGlite;
+**not switched on yet**.
+
+- **Copies, not live replication.** Replication would keep Neon awake all the time and use up its quota. A GitHub
+  Actions job (`standby-copy.yml`) copies everything nightly, so the spare can be up to a day behind.
+- **A copy is all or nothing** (`scripts/standby-copy.mjs`): one transaction, every table's row count and checksum
+  compared before it commits. It only ever replaces a database marked as the spare, and never copies from one.
+- **View-only on the spare** (`src/failover.js`): signing in, reading and searching work. Every change is refused, as
+  the next copy would wipe it. Recovery codes are refused too: used there, they would work again on the main database.
+  Scheduled jobs don't run. A strip at the bottom of the page says how old the data is.
+- **Known limits.** Someone deactivated, or signed out, since the last copy can still read on the spare. People may
+  have to sign in again when PMS moves to the spare or back. Webhooks received meanwhile are refused.
+- **Supabase's web API is closed** to every PMS table by each copy: PMS doesn't use it, and some tables have no
+  row-level security.
+- **Migrations go to both databases**: `npm run db:migrate`, then `npm run db:migrate:standby`. Otherwise copies stop,
+  and the last good one stays.
+
+Switching over, in `project-management-system-backend/`, once Neon answers and `PG_SUPABASE` is in `.dev.vars`:
+
+1. `npm run db:status`, then `npm run db:backup -- database/backups/<file>.sql`.
+2. `node scripts/db.mjs migrate supabase`, then `node scripts/standby.mjs prepare PG_SUPABASE` (it asks for a
+   confirmation).
+3. Deploy with `"READ_ONLY": "1"` in wrangler.jsonc's `vars`, so nothing changes during the move.
+4. `node scripts/standby.mjs copy PG_MAIN PG_SUPABASE`, then `node scripts/standby.mjs promote PG_SUPABASE`.
+5. In `.dev.vars`: `PG_STANDBY` = the Neon address, `PG_MAIN` = the Supabase one. Then
+   `node scripts/standby.mjs prepare PG_STANDBY`: from here Neon's contents get replaced by each copy.
+6. `npm run standby:copy`, for the first copy on the spare.
+7. Make a Hyperdrive configuration for Supabase. In wrangler.jsonc, `HYPERDRIVE` = Supabase and
+   `HYPERDRIVE_STANDBY` = the existing Neon one. Remove `READ_ONLY` and deploy.
+8. GitHub: secrets `PG_MAIN` and `PG_STANDBY`, variable `STANDBY_COPY` = `on`; run the workflow once by hand.
