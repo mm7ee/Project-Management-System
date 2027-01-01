@@ -1,6 +1,6 @@
 // the system's app Worker, reached through the "pulse" Worker (gateway/). Keep this name: the MFA_KEY secret
 // lives here and can't be read back to move it. One Worker serves the Vite build (assets) and the /api backend,
-// backed by Postgres on Neon through Cloudflare Hyperdrive. Deploy with `npm run deploy`; apply schema
+// backed by Postgres on Supabase through Cloudflare Hyperdrive. Deploy with `npm run deploy`; apply schema
 // changes with `npm run db:migrate` (live Postgres) before deploying code that depends on them.
 {
   "name": "omni-tracker",
@@ -8,7 +8,7 @@
   "compatibility_date": "2026-10-06",
   // The Postgres driver needs Node's Buffer and sockets.
   "compatibility_flags": ["nodejs_compat"],
-  // The database is in Singapore (Neon, aws-ap-southeast-1). The Worker is pinned there, so a page's several
+  // The database is in Singapore (Supabase, aws-ap-southeast-1; the spare on Neon is there too). The Worker is pinned there, so a page's several
   // database calls are each a short hop; only the one trip from the browser is long. Smart Placement was
   // tried first but kept the Worker in Johannesburg (Cf-Placement: local-JNB), where each query took ~0.8 s
   // and signing in ~5 s. If the database ever moves, move this region with it.
@@ -27,7 +27,7 @@
   "vars": {
     // The address people use (the "pms" gateway), for links in emails and Teams posts. Update it if it ever changes.
     "PUBLIC_URL": "https://pms.utsa--wanza--ortfolio.workers.dev",
-    // The database: Postgres on Neon, through HYPERDRIVE. (The old D1 database, unused since the move to Postgres on
+    // The database: Postgres on Supabase, through HYPERDRIVE, since 2027-01-01 (Neon before that). (The old D1 database, unused since the move to Postgres on
     // 2026-11-16, was deleted on 2026-12-16.)
     "DATABASE": "postgres"
   },
@@ -36,14 +36,18 @@
   // (weekdays 06:00–18:00 Harare) and hourly otherwise, so the database can sleep at night and at weekends; daily
   // digests at 07:00 Harare on weekdays, the Monday Briefing at 08:00, and filter subscriptions hourly.
   "triggers": { "crons": ["*/15 * * * *"] },
-  // Postgres on Neon (project wild-sunset-31993352, branch "production"; PG_MAIN in .dev.vars). Locally, `npm run dev:api` points this at the
-  // Neon "dev" branch instead (PG_DEV in .dev.vars).
+  // The main database: Postgres on Supabase (project oixvlaqpkebkcdlqcgpe "pms"; PG_MAIN in .dev.vars).
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
+      "id": "d24820fafc6a4243908903ec6661240a" // "pms-supabase"
+    },
+    // The spare, used view-only while the main one doesn't answer (src/failover.js): Postgres on Neon (project
+    // wild-sunset-31993352, branch "production"; PG_STANDBY in .dev.vars). Used only once scripts/standby.mjs has
+    // copied to it.
+    {
+      "binding": "HYPERDRIVE_STANDBY",
       "id": "477f668798e640ce9af8d41f9cef1042" // "pulse-db"
     }
-    // The spare database, used view-only while the main one doesn't answer (src/failover.js). Add it here, as binding
-    // "HYPERDRIVE_STANDBY", once scripts/standby.mjs has copied to it. Without it there is no failover.
   ]
 }

@@ -1951,8 +1951,12 @@ sources**; **figures must be in the data** (any that aren't are flagged); **exte
 ## A spare database, for when the main one is down (2026-12-30)
 
 Neon's free plan ran out of quota and PMS was down with it. Decided: **Supabase becomes the main database, and Neon
-the spare**. PMS uses the spare, view-only, while the main one doesn't answer. Code written and tested on PGlite;
-**not switched on yet**.
+the spare**. PMS uses the spare, view-only, while the main one doesn't answer.
+
+**Done on 2027-01-01:** PMS moved to Supabase (free plan, Singapore, Postgres 17; project `oixvlaqpkebkcdlqcgpe`),
+steps 1 to 5 below, with every table's checksum matching. Cloudflare reaches it directly (Hyperdrive `pms-supabase`).
+**Not done yet:** Neon isn't marked as the spare and the nightly copy is off (the second half of step 5, steps 6 and 8),
+so there is no failover. Until then Neon keeps the data as it was at the move.
 
 - **Copies, not live replication.** Replication would keep Neon awake all the time and use up its quota. A GitHub
   Actions job (`standby-copy.yml`) copies everything nightly, so the spare can be up to a day behind.
@@ -1968,7 +1972,7 @@ the spare**. PMS uses the spare, view-only, while the main one doesn't answer. C
 - **Migrations go to both databases**: `npm run db:migrate`, then `npm run db:migrate:standby`. Otherwise copies stop,
   and the last good one stays.
 
-Switching over, in `project-management-system-backend/`, once Neon answers and `PG_SUPABASE` is in `.dev.vars`:
+Switching over, in `project-management-system-backend/`, as it was done:
 
 1. `npm run db:status`, then `npm run db:backup -- database/backups/<file>.sql`.
 2. `node scripts/db.mjs migrate supabase`, then `node scripts/standby.mjs prepare PG_SUPABASE` (it asks for a

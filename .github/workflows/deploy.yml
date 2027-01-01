@@ -2,7 +2,7 @@
 # "omni-tracker", then the gateway (project-management-system-backend/gateway) twice: as "pms", the address people use
 # (https://pms.utsa--wanza--ortfolio.workers.dev), and as "pulse", the old address, which redirects to it.
 # Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
-# Database migrations are NOT run here: the database is Postgres on Neon and its connection string
+# Database migrations are NOT run here: the database is Postgres on Supabase and its connection string
 # lives only in .dev.vars on the machine that runs them. Apply them first with `npm run db:migrate`
 # (project-management-system-backend/) before pushing code that needs a new column, or the deployed Worker will fail on it.
 name: Deploy to Cloudflare

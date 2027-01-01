@@ -1,5 +1,5 @@
-// the system's database tool for Postgres (Neon). Reads the connection strings from .dev.vars (never committed):
-//   PG_MAIN=postgresql://…   the live database (Neon branch "main")
+// the system's database tool for Postgres (Supabase; the spare on Neon). Reads the connection strings from .dev.vars (never committed):
+//   PG_MAIN=postgresql://…   the live database (Supabase since 2027-01-01)
 //   PG_DEV=postgresql://…    for local testing (Neon branch "dev")
 //   PG_STANDBY, PG_SUPABASE  the spare database, and Supabase while moving to it (scripts/standby.mjs): "standby" and
 //                            "supabase" below. A migration goes to the spare as well as to main, or copies stop.
