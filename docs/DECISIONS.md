@@ -1954,9 +1954,9 @@ Neon's free plan ran out of quota and PMS was down with it. Decided: **Supabase 
 the spare**. PMS uses the spare, view-only, while the main one doesn't answer.
 
 **Done on 2027-01-01:** PMS moved to Supabase (free plan, Singapore, Postgres 17; project `oixvlaqpkebkcdlqcgpe`),
-steps 1 to 5 below, with every table's checksum matching. Cloudflare reaches it directly (Hyperdrive `pms-supabase`).
-**Not done yet:** Neon isn't marked as the spare and the nightly copy is off (the second half of step 5, steps 6 and 8),
-so there is no failover. Until then Neon keeps the data as it was at the move.
+steps 1 to 4 and 7 below, with every table's checksum matching. Cloudflare reaches it directly (Hyperdrive `pms-supabase`).
+**The same day, steps 5 to 8:** Neon was marked as the spare and had its first copy, and the nightly copy was turned
+on. Neon no longer keeps the data as it was at the move; the backup file from step 1 does.
 
 - **Copies, not live replication.** Replication would keep Neon awake all the time and use up its quota. A GitHub
   Actions job (`standby-copy.yml`) copies everything nightly, so the spare can be up to a day behind.
